@@ -31,8 +31,8 @@ import { rubricAverage, STAGE_LABEL } from '@/lib/format'
 import { isProviderUrl } from '@/lib/validation'
 import { nowIso, uid } from '@/lib/ids'
 
-export const STORAGE_KEY = 'skillbridge-ai'
-export const STORAGE_VERSION = 1
+export const STORAGE_KEY = 'pow-app'
+export const STORAGE_VERSION = 2
 
 export interface ActionResult {
   ok: boolean
@@ -289,7 +289,7 @@ export const useAppStore = create<AppState>()(
               id: engineerId,
               userId: id,
               fullName: name,
-              headline: 'Engineer on SkillBridge AI',
+              headline: 'Engineer on POW',
               specialization: 'Full-stack',
               university: '',
               educationLevel: 'Bachelor',
@@ -321,7 +321,7 @@ export const useAppStore = create<AppState>()(
                     industry: 'Not specified',
                     size: 'Not specified',
                     location: 'Not specified',
-                    description: 'New company on SkillBridge AI. Verification pending.',
+                    description: 'New company on POW. Verification pending.',
                     website: '',
                     founded: new Date().getFullYear(),
                     verification: 'pending',
@@ -355,7 +355,7 @@ export const useAppStore = create<AppState>()(
           }
           const user: User = { id, name, email, role, title: titles[role], avatarColor: color, companyId, engineerId, isDemo: false, createdAt: at }
           set((s) => ({ users: [...s.users, user], currentUserId: id }))
-          notify([id], { kind: 'system', title: 'Welcome to SkillBridge AI', body: 'This is a prototype account stored only in your browser.', link: '/settings' })
+          notify([id], { kind: 'system', title: 'Welcome to POW', body: 'This is a prototype account stored only in your browser.', link: '/settings' })
           return ok(id)
         },
 

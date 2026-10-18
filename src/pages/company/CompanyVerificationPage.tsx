@@ -200,7 +200,7 @@ export default function CompanyVerificationPage() {
       <PageHeader
         eyebrow="Trust & safety"
         title="Company verification"
-        description="Verification combines automated checks (domain consistency, MX records, duplicates, impersonation, disposable email) with a documented decision by a SkillBridge administrator."
+        description="Verification combines automated checks (domain consistency, MX records, duplicates, impersonation, disposable email) with a documented decision by a POW administrator."
       />
       {!isLive ? (
         <div className="space-y-4">

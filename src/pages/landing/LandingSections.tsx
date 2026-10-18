@@ -63,11 +63,11 @@ export function Problems() {
     ['Referrals decide the first interview', 'Evidence decides it — and it is portable'],
   ]
   return (
-    <Section n="02" eyebrow="The problem" title={<>Hiring still runs on <span className="font-[family-name:var(--font-serif)] font-medium italic">proxies</span> for skill.</>} intro="SkillBridge swaps each proxy for a piece of evidence that a company engineer has actually looked at." tinted>
+    <Section n="02" eyebrow="The problem" title={<>Hiring still runs on <span className="font-[family-name:var(--font-serif)] font-medium italic">proxies</span> for skill.</>} intro="POW swaps each proxy for a piece of evidence that a company engineer has actually looked at." tinted>
       <div className="overflow-hidden rounded-lg border border-foreground/20 bg-card">
         <div className="grid grid-cols-2 border-b border-foreground/20 bg-foreground text-background">
           <div className="eyebrow px-5 py-3 text-background/70">Today — proxies</div>
-          <div className="eyebrow border-l border-background/20 px-5 py-3 text-marker">SkillBridge — evidence</div>
+          <div className="eyebrow border-l border-background/20 px-5 py-3 text-marker">POW — evidence</div>
         </div>
         {rows.map(([a, b]) => (
           <div key={a} className="grid grid-cols-2 border-b border-foreground/10 last:border-0">
@@ -213,7 +213,7 @@ export function IntegrationsConcept() {
 }
 
 export function CertificatesAndRecruitment() {
-  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'SB-2026-0398'))
+  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'POW-2026-0398'))
   const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))
   const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
   return (
@@ -238,11 +238,11 @@ export function CertificatesAndRecruitment() {
 }
 
 const FAQ = [
-  ['Is SkillBridge a real platform?', 'It is a hackathon prototype with two explicit modes. Demo mode runs entirely in your browser with fictional data. Live mode adds a real backend: authenticated accounts, Gemini-powered matching, OAuth integrations, company verification and moderation records.'],
+  ['Is POW a real platform?', 'It is a hackathon prototype with two explicit modes. Demo mode runs entirely in your browser with fictional data. Live mode adds a real backend: authenticated accounts, Gemini-powered matching, OAuth integrations, company verification and moderation records.'],
   ['Are challenges unpaid work?', 'Every challenge shows compensation and a maximum effort. Only open-source challenges may be unpaid, and unpaid challenges above 8 hours are flagged for moderators.'],
   ['Is the matching real AI?', 'In live mode, yes: profiles and challenges are embedded with Google’s gemini-embedding-001 and compared semantically, combined with explicit eligibility and difficulty rules. If the AI provider is unavailable, a rule-based fallback is used and labelled as such. Demo mode always uses the rule-based algorithm.'],
   ['Does a merged pull request prove I wrote it?', 'No. In live mode we check that the PR was opened by your OAuth-connected GitHub account and record merge and review status — but company review remains mandatory.'],
-  ['Can a certificate be verified independently?', 'Not yet. The verification page reads SkillBridge’s own records. A production version would need signed credentials and a trusted issuer registry.'],
+  ['Can a certificate be verified independently?', 'Not yet. The verification page reads POW’s own records. A production version would need signed credentials and a trusted issuer registry.'],
   ['Does passing a quiz mean I am hired?', 'No. Quizzes only unlock a challenge workspace. Hiring decisions are always made by a recruiter.'],
 ]
 
@@ -274,7 +274,7 @@ export function CtaAndFooter() {
               <Link to="/select-role">Launch the demo</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-12 rounded-[3px] border-background/30 bg-transparent px-6 text-background hover:bg-background/10 hover:text-background">
-              <Link to="/verify/SB-2026-0398">
+              <Link to="/verify/POW-2026-0398">
                 Verify a certificate <ArrowUpRight />
               </Link>
             </Button>
@@ -284,7 +284,7 @@ export function CtaAndFooter() {
       <footer className="border-t border-foreground/15">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 text-sm sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1.5fr]">
           <div className="space-y-3">
-            <Wordmark />
+            <Wordmark className="h-8" />
             <p className="text-foreground/60">Prove your skills. Solve real problems. Get hired.</p>
           </div>
           <div>
@@ -292,7 +292,7 @@ export function CtaAndFooter() {
             <ul className="mt-3 space-y-2">
               <li><Link to="/challenges" className="hover:underline">Challenges</Link></li>
               <li><a href="/#how" className="hover:underline">How it works</a></li>
-              <li><Link to="/verify/SB-2026-0412" className="hover:underline">Verify a certificate</Link></li>
+              <li><Link to="/verify/POW-2026-0412" className="hover:underline">Verify a certificate</Link></li>
             </ul>
           </div>
           <div>
@@ -308,7 +308,7 @@ export function CtaAndFooter() {
             <p className="mt-3">All companies, people and records in demo mode are fictional. Verification badges on demo companies are labelled “demo”.</p>
           </div>
         </div>
-        <div className="border-t border-foreground/15 py-4 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground">© 2026 SkillBridge AI · hackathon prototype</div>
+        <div className="border-t border-foreground/15 py-4 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground">© 2026 POW · hackathon prototype</div>
       </footer>
     </>
   )

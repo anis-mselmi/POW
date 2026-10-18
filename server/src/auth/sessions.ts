@@ -1,9 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { Ctx } from '../context'
-import { randomToken, sha256 } from '../lib/crypto'
-import { forbidden, unauthorized } from '../lib/http'
+import type { Ctx } from '../context.js'
+import { randomToken, sha256 } from '../lib/crypto.js'
+import { forbidden, unauthorized } from '../lib/http.js'
 
-export const SESSION_COOKIE = 'sb_session'
+export const SESSION_COOKIE = 'pow_session'
 
 export type Role = 'engineer' | 'company' | 'admin'
 export interface SessionUser {

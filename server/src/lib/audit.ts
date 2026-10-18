@@ -1,4 +1,4 @@
-import type { Db } from '../database/db'
+import type { Db } from '../database/db.js'
 
 const SECRET_KEYS = /token|secret|password|code_verifier|authorization|cookie/i
 

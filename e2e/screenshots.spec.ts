@@ -15,8 +15,8 @@ const pages: [string, string, string | null][] = [
   ['challenge-form', '/company/challenges/new', 'u-company-nadia'],
   ['reviewer', '/reviewer', 'u-reviewer-rafael'],
   ['evaluation', '/reviewer/submissions/s-8', 'u-reviewer-rafael'],
-  ['certificate', '/certificates/SB-2026-0412', 'u-eng-yasmine'],
-  ['verify', '/verify/SB-2026-0398', null],
+  ['certificate', '/certificates/POW-2026-0412', 'u-eng-yasmine'],
+  ['verify', '/verify/POW-2026-0398', null],
   ['portfolio', '/portfolio/e-yasmine', null],
   ['pipeline', '/recruiter/pipeline', 'u-recruiter-leila'],
   ['recruiter', '/recruiter', 'u-recruiter-leila'],
@@ -29,8 +29,8 @@ for (const theme of ['light', 'dark'] as const) {
     for (const [name, path, user] of pages) {
       await page.goto('/')
       await page.evaluate(([u, t]) => {
-        const raw = JSON.parse(localStorage.getItem('skillbridge-ai') || '{"state":{},"version":1}')
-        localStorage.setItem('skillbridge-ai', JSON.stringify({ ...raw, state: { ...raw.state, currentUserId: u, theme: t } }))
+        const raw = JSON.parse(localStorage.getItem('pow-app') || '{"state":{},"version":2}')
+        localStorage.setItem('pow-app', JSON.stringify({ ...raw, state: { ...raw.state, currentUserId: u, theme: t } }))
       }, [user, theme] as const)
       await page.goto(path)
       await page.waitForLoadState('networkidle')
@@ -45,8 +45,8 @@ test('mobile', async ({ browser }) => {
   for (const [name, path, user] of [['landing', '/', null], ['marketplace', '/challenges', 'u-eng-yasmine'], ['pipeline', '/recruiter/pipeline', 'u-recruiter-leila'], ['engineer-dashboard', '/engineer', 'u-eng-yasmine']] as const) {
     await page.goto('/')
     await page.evaluate((u) => {
-      const raw = JSON.parse(localStorage.getItem('skillbridge-ai') || '{"state":{},"version":1}')
-      localStorage.setItem('skillbridge-ai', JSON.stringify({ ...raw, state: { ...raw.state, currentUserId: u, theme: 'light' } }))
+      const raw = JSON.parse(localStorage.getItem('pow-app') || '{"state":{},"version":2}')
+      localStorage.setItem('pow-app', JSON.stringify({ ...raw, state: { ...raw.state, currentUserId: u, theme: 'light' } }))
     }, user)
     await page.goto(path)
     await page.waitForTimeout(900)

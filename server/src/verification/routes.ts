@@ -1,14 +1,14 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import type { Ctx } from '../context'
-import { requireRole, requireUser } from '../auth/sessions'
-import { audit } from '../lib/audit'
-import { badRequest, conflict, forbidden, notFound } from '../lib/http'
-import { raiseFlag } from '../fraud/service'
-import { verifyGithubPr } from './github-pr'
-import { verifyFigmaFile } from './figma-file'
-import { normalizeName, runCompanyChecks, websiteDomain, type CompanyRow } from './company-checks'
-import { readPrivateFile, safeFileName, sniffMime, storePrivateFile } from './uploads'
+import type { Ctx } from '../context.js'
+import { requireRole, requireUser } from '../auth/sessions.js'
+import { audit } from '../lib/audit.js'
+import { badRequest, conflict, forbidden, notFound } from '../lib/http.js'
+import { raiseFlag } from '../fraud/service.js'
+import { verifyGithubPr } from './github-pr.js'
+import { verifyFigmaFile } from './figma-file.js'
+import { normalizeName, runCompanyChecks, websiteDomain, type CompanyRow } from './company-checks.js'
+import { readPrivateFile, safeFileName, sniffMime, storePrivateFile } from './uploads.js'
 
 const evidenceSchema = z.object({
   url: z.string().trim().url().max(500),
@@ -34,6 +34,7 @@ const companySchema = z.object({
 })
 
 const EDITABLE = ['UNVERIFIED', 'MORE_INFORMATION_REQUIRED', 'REJECTED']
+const storage = (ctx: Ctx) => ({ driver: ctx.config.UPLOAD_STORAGE, dir: ctx.config.UPLOAD_DIR, db: ctx.db })
 const EVIDENCE_KINDS = ['business-registration', 'tax-certificate', 'proof-of-address', 'representative-authorization', 'other'] as const
 
 async function myCompany(ctx: Ctx, userId: string) {
@@ -112,7 +113,7 @@ export async function verificationRoutes(app: FastifyInstance, ctx: Ctx) {
     if (file.file.truncated) throw badRequest(`File exceeds ${ctx.config.MAX_UPLOAD_MB} MB`)
     const mime = sniffMime(buf)
     if (!mime) throw badRequest('Only PDF, PNG or JPEG documents are accepted (checked by file content)', 'invalid_file_type')
-    const stored = await storePrivateFile(ctx.config.UPLOAD_DIR, buf)
+    const stored = await storePrivateFile(storage(ctx), buf)
     const dupe = await ctx.db.query<{ company_id: string }>('select company_id from company_verification_evidence where sha256 = $1 and company_id <> $2 limit 1', [stored.sha256, company.id])
     const { rows } = await ctx.db.query<{ id: string }>(
       `insert into company_verification_evidence (company_id, kind, file_name, mime, size_bytes, sha256, storage_key, uploaded_by)
@@ -177,7 +178,7 @@ export async function verificationRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!row) throw notFound()
     if (user.role !== 'admin' && row.owner_user_id !== user.id) throw forbidden('Only the company owner and administrators can open verification documents')
     await audit(ctx.db, { actorUserId: user.id, action: 'company.evidence_viewed', subjectType: 'company', subjectId: row.company_id, details: { evidenceId: id } })
-    const buf = await readPrivateFile(ctx.config.UPLOAD_DIR, row.storage_key)
+    const buf = await readPrivateFile(storage(ctx), row.storage_key)
     return reply
       .header('Content-Type', row.mime)
       .header('Content-Disposition', `attachment; filename="${row.file_name.replace(/"/g, '')}"`)

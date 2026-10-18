@@ -81,7 +81,7 @@ export const evidenceApi = {
 export const STATUS_COPY: Record<CompanyStatus, { label: string; description: string }> = {
   UNVERIFIED: { label: 'Unverified', description: 'No verification request submitted yet.' },
   PENDING_REVIEW: { label: 'Pending review', description: 'Automated checks ran; an administrator is reviewing your evidence.' },
-  VERIFIED: { label: 'Verified', description: 'Documents reviewed and approved by a SkillBridge administrator, with automated domain and duplicate checks recorded.' },
+  VERIFIED: { label: 'Verified', description: 'Documents reviewed and approved by a POW administrator, with automated domain and duplicate checks recorded.' },
   REJECTED: { label: 'Rejected', description: 'An administrator rejected the request. Read the note, correct the information and resubmit.' },
   MORE_INFORMATION_REQUIRED: { label: 'More information required', description: 'An administrator needs additional information before deciding.' },
 }

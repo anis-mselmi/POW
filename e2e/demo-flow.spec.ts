@@ -58,7 +58,7 @@ test('critical company → engineer → reviewer → recruiter → engineer flow
   await page.getByLabel('Technical explanation').fill('Subscribed with a reconnecting hook, grouped alerts with a memoised selector and virtualised the list for 500+ alerts/min.')
   await page.getByRole('button', { name: /Submit for review/ }).click()
   await expect(page.getByText(/Enter a GitHub pull request URL/)).toBeVisible()
-  await page.getByLabel(/GitHub pull request URL/).fill('https://github.com/skillbridge-demo/novagrid-alerts-panel/pull/3')
+  await page.getByLabel(/GitHub pull request URL/).fill('https://github.com/pow-demo/novagrid-alerts-panel/pull/3')
   await page.getByRole('button', { name: /Submit for review/ }).click()
   await page.getByRole('button', { name: 'Submit', exact: true }).click()
   await expect(page.getByText('Submitted', { exact: true }).first()).toBeVisible()
@@ -76,8 +76,8 @@ test('critical company → engineer → reviewer → recruiter → engineer flow
   await page.getByRole('button', { name: /Accept contribution/ }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Accept contribution' }).click()
   await page.getByRole('button', { name: /Approve certificate issuance/ }).click()
-  await expect(page.getByText(/Certificate SB-2026-\d{4} issued/)).toBeVisible()
-  const certId = (await page.getByText(/^SB-2026-\d{4}$/).first().textContent())!.trim()
+  await expect(page.getByText(/Certificate POW-2026-\d{4} issued/)).toBeVisible()
+  const certId = (await page.getByText(/^POW-2026-\d{4}$/).first().textContent())!.trim()
 
   // 16–18. Engineer views certificate and verification page
   await switchTo(page, 'Yasmine Ben Ali')

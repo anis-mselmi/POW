@@ -24,12 +24,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       credentials: 'same-origin',
       headers: {
         ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(method !== 'GET' ? { 'x-skillbridge-csrf': '1' } : {}),
+        ...(method !== 'GET' ? { 'x-pow-csrf': '1' } : {}),
       },
       body: init.form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
     })
   } catch {
-    throw new ApiError(0, 'unreachable', 'The SkillBridge API is unreachable')
+    throw new ApiError(0, 'unreachable', 'The POW API is unreachable')
   }
   const text = await res.text()
   let data = null as T

@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import type { Ctx } from '../context'
-import { badRequest, unavailable } from '../lib/http'
-import { sha256 } from '../lib/crypto'
-import { loadSessionUser } from '../auth/sessions'
-import { ALGORITHM_VERSION, challengeSchema, profileSchema, scorePairs, type MatchResult } from './matching'
-import { explainWithLlm } from './explain'
-import { AiProviderError } from './provider'
+import type { Ctx } from '../context.js'
+import { badRequest, unavailable } from '../lib/http.js'
+import { sha256 } from '../lib/crypto.js'
+import { loadSessionUser } from '../auth/sessions.js'
+import { ALGORITHM_VERSION, challengeSchema, profileSchema, scorePairs, type MatchResult } from './matching.js'
+import { explainWithLlm } from './explain.js'
+import { AiProviderError } from './provider.js'
 
 const rankSchema = z.object({ profile: profileSchema, challenges: z.array(challengeSchema).min(1).max(60) })
 const candidatesSchema = z.object({ challenge: challengeSchema, profiles: z.array(profileSchema).min(1).max(40) })

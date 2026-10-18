@@ -83,7 +83,7 @@ export default function SubmissionPage() {
         return
       }
       attach(challenge.id, out.checks)
-      toast.success('Evidence checked by the SkillBridge API', { description: 'Results are attached to your submission for the reviewer.' })
+      toast.success('Evidence checked by the POW API', { description: 'Results are attached to your submission for the reviewer.' })
     })
   }
 
@@ -128,7 +128,7 @@ export default function SubmissionPage() {
             {e.supportingLinks && <p className="text-xs text-destructive">{e.supportingLinks.message}</p>}
           </div>
           <PrototypeNotice>
-            Links are format-validated only. SkillBridge does not fetch or verify that you authored the linked pull request in this prototype. You keep ownership of your work under the challenge terms.
+            Links are format-validated only. POW does not fetch or verify that you authored the linked pull request in this prototype. You keep ownership of your work under the challenge terms.
           </PrototypeNotice>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onDraft}>

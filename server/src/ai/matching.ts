@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import type { Db } from '../database/db'
-import { cosine, embedCached, type EmbeddingStats } from './embeddings'
-import type { EmbeddingProvider } from './provider'
+import type { Db } from '../database/db.js'
+import { cosine, embedCached, type EmbeddingStats } from './embeddings.js'
+import type { EmbeddingProvider } from './provider.js'
 
 export const ALGORITHM_VERSION = 'hybrid-v2'
 

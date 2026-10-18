@@ -102,7 +102,7 @@ export default function SettingsPage() {
           </AlertDialog>
         </div>
         <PrototypeNotice>
-          SkillBridge AI is a frontend prototype. Authentication, company verification, AI matching, assessments, certificates and recruitment actions are simulated and persisted only in localStorage.
+          POW is a frontend prototype. Authentication, company verification, AI matching, assessments, certificates and recruitment actions are simulated and persisted only in localStorage.
         </PrototypeNotice>
       </Card>
     </div>

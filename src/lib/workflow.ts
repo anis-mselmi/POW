@@ -133,7 +133,7 @@ export function nextCertificateId(existing: Certificate[], year = 2026): string 
     const n = Number(c.id.split('-')[2])
     return Number.isFinite(n) && n > m ? n : m
   }, 400)
-  return `SB-${year}-${String(max + 1).padStart(4, '0')}`
+  return `POW-${year}-${String(max + 1).padStart(4, '0')}`
 }
 
 export const RECRUITMENT_STAGES: RecruitmentStage[] = ['qualified', 'challenge-completed', 'shortlisted', 'interview', 'offer', 'hired', 'rejected']

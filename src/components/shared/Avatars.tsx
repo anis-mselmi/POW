@@ -63,7 +63,7 @@ export function VerificationBadge({ status, showLabel = false, className }: { st
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
-        Fictional demo company. This status is part of the demo dataset and is not a SkillBridge verification. Real companies are verified through the evidence-based process in live mode.
+        Fictional demo company. This status is part of the demo dataset and is not a POW verification. Real companies are verified through the evidence-based process in live mode.
       </TooltipContent>
     </Tooltip>
   )

@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import type { Ctx } from '../context'
-import { requireRole, requireUser } from '../auth/sessions'
-import { audit } from '../lib/audit'
-import { badRequest, conflict, forbidden, notFound } from '../lib/http'
-import { challengeIndicators, type ChallengeLike } from '../../../shared/challenge-risk'
-import { checkRepeatedComplaints, raiseFlag } from '../fraud/service'
-import type { Check } from '../verification/company-checks'
+import type { Ctx } from '../context.js'
+import { requireRole, requireUser } from '../auth/sessions.js'
+import { audit } from '../lib/audit.js'
+import { badRequest, conflict, forbidden, notFound } from '../lib/http.js'
+import { challengeIndicators, type ChallengeLike } from '../../../shared/challenge-risk.js'
+import { checkRepeatedComplaints, raiseFlag } from '../fraud/service.js'
+import type { Check } from '../verification/company-checks.js'
 
 const decisionSchema = z.object({
   decision: z.enum(['VERIFIED', 'REJECTED', 'MORE_INFORMATION_REQUIRED']),

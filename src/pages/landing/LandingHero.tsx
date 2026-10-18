@@ -22,7 +22,7 @@ function ReceiptLine({ label, value, mark, delay }: { label: string; value: stri
 }
 
 function EvidenceReceipt() {
-  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'SB-2026-0398'))
+  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'POW-2026-0398'))
   const evaluation = useAppStore((s) => s.evaluations.find((e) => e.submissionId === cert?.submissionId))
   const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
   const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))

@@ -12,7 +12,7 @@ export function PublicHeader({ links = true }: { links?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
-        <Link to="/" aria-label="SkillBridge AI home">
+        <Link to="/" aria-label="POW home">
           <Wordmark />
         </Link>
         {links && (

@@ -1,7 +1,7 @@
-import type { Config } from './config'
-import type { Db } from './database/db'
-import type { FetchLike } from './lib/http'
-import type { EmbeddingProvider, TextProvider } from './ai/provider'
+import type { Config } from './config.js'
+import type { Db } from './database/db.js'
+import type { FetchLike } from './lib/http.js'
+import type { EmbeddingProvider, TextProvider } from './ai/provider.js'
 
 export interface DnsLike {
   resolveMx(host: string): Promise<{ exchange: string; priority: number }[]>

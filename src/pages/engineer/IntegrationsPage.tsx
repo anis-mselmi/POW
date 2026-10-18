@@ -112,7 +112,7 @@ export default function IntegrationsPage() {
       <PageHeader
         eyebrow="Integrations"
         title="Connected profiles"
-        description={isLive ? 'Authorize read-only access so SkillBridge can import and check your contribution evidence.' : 'Point companies to the places your work lives.'}
+        description={isLive ? 'Authorize read-only access so POW can import and check your contribution evidence.' : 'Point companies to the places your work lives.'}
       />
       {isLive ? <LiveIntegrations /> : <DemoIntegrations />}
     </div>

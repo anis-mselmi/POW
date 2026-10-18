@@ -2,12 +2,12 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
-import { loadConfig } from './config'
-import { createDb, type Db } from './database/db'
-import { buildApp, CSRF_HEADER } from './app'
-import type { Ctx, DnsLike } from './context'
-import { normalize, type EmbeddingProvider, type EmbeddingTask, type TextProvider } from './ai/provider'
-import { clearMemoryCache } from './ai/embeddings'
+import { loadConfig } from './config.js'
+import { createDb, type Db } from './database/db.js'
+import { buildApp, CSRF_HEADER } from './app.js'
+import type { Ctx, DnsLike } from './context.js'
+import { normalize, type EmbeddingProvider, type EmbeddingTask, type TextProvider } from './ai/provider.js'
+import { clearMemoryCache } from './ai/embeddings.js'
 
 /** Concept-based fake embedder: texts sharing a concept get similar vectors, independent of exact words. */
 const CONCEPTS: [string, RegExp][] = [
@@ -31,7 +31,7 @@ export class FakeEmbedder implements EmbeddingProvider {
   async embed(texts: string[], _task: EmbeddingTask) {
     void _task
     if (this.fail) {
-      const { AiProviderError } = await import('./ai/provider')
+      const { AiProviderError } = await import('./ai/provider.js')
       throw new AiProviderError('fake provider outage', 503)
     }
     this.calls++
@@ -91,21 +91,21 @@ export interface TestApp {
   embedder: FakeEmbedder
 }
 
-export async function makeApp(opts: { env?: Record<string, string>; routes?: Route[]; dns?: DnsLike; embedder?: FakeEmbedder | null; textModel?: TextProvider | null } = {}): Promise<TestApp> {
+export async function makeApp(opts: { env?: Record<string, string>; routes?: Route[]; dns?: DnsLike; embedder?: EmbeddingProvider | null; textModel?: TextProvider | null } = {}): Promise<TestApp> {
   clearMemoryCache()
   const config = loadConfig({
     NODE_ENV: 'test',
     APP_ORIGIN: 'http://localhost:5173',
     UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'sb-uploads-')),
     TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
-    ADMIN_EMAILS: 'admin@skillbridge.test',
+    ADMIN_EMAILS: 'admin@pow.test',
     ...opts.env,
   } as NodeJS.ProcessEnv)
   const db = await createDb({ memory: true })
   const embedder = opts.embedder === undefined ? new FakeEmbedder() : opts.embedder
   const ctx: Ctx = { config, db, fetch: fakeFetch(opts.routes ?? []), dns: opts.dns ?? fakeDns(), embedder, textModel: opts.textModel ?? null }
   const app = await buildApp(ctx)
-  return { app, ctx, db, embedder: embedder ?? new FakeEmbedder() }
+  return { app, ctx, db, embedder: embedder instanceof FakeEmbedder ? embedder : new FakeEmbedder() }
 }
 
 export const csrf = { [CSRF_HEADER]: '1', origin: 'http://localhost:5173' }
@@ -113,8 +113,8 @@ export const csrf = { [CSRF_HEADER]: '1', origin: 'http://localhost:5173' }
 export async function signUp(app: FastifyInstance, email: string, role: 'engineer' | 'company' = 'engineer', name = 'Test User') {
   const res = await app.inject({ method: 'POST', url: '/api/auth/register', headers: csrf, payload: { name, email, password: 'correct horse battery', role } })
   if (res.statusCode !== 200) throw new Error(`signup failed: ${res.body}`)
-  const cookie = res.cookies.find((c) => c.name === 'sb_session')!
-  return { cookie: `sb_session=${cookie.value}`, user: res.json().user as { id: string; role: string } }
+  const cookie = res.cookies.find((c) => c.name === 'pow_session')!
+  return { cookie: `pow_session=${cookie.value}`, user: res.json().user as { id: string; role: string } }
 }
 
 export function multipart(fields: Record<string, string>, file: { name: string; content: Buffer; type?: string }) {

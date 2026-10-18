@@ -47,7 +47,7 @@ We only resolve DNS; we never fetch the company's website, so a malicious URL ca
   2. the checks were run and recorded, and
   3. an administrator approved them.
 
-  The description reads "Documents reviewed and approved by a SkillBridge administrator, with automated domain and duplicate checks recorded" — accurate to what was done.
+  The description reads "Documents reviewed and approved by a POW administrator, with automated domain and duplicate checks recorded" — accurate to what was done.
 
 ## Document access
 

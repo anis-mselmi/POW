@@ -1,7 +1,7 @@
-import type { Ctx } from '../context'
-import { decrypt, encrypt } from '../lib/crypto'
-import { audit } from '../lib/audit'
-import { PROVIDER_MAP, ProviderAuthError, type ProviderId, type TokenSet } from './providers'
+import type { Ctx } from '../context.js'
+import { decrypt, encrypt } from '../lib/crypto.js'
+import { audit } from '../lib/audit.js'
+import { PROVIDER_MAP, ProviderAuthError, type ProviderId, type TokenSet } from './providers.js'
 
 export interface ConnectedAccount {
   id: string

@@ -1,5 +1,5 @@
-import type { TextProvider } from './provider'
-import type { MatchChallenge, MatchProfile, MatchResult } from './matching'
+import type { TextProvider } from './provider.js'
+import type { MatchChallenge, MatchProfile, MatchResult } from './matching.js'
 
 /** Technology vocabulary used to detect qualifications the model was not given. */
 export const KNOWN_TECH = [

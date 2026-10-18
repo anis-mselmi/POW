@@ -1,5 +1,5 @@
-import type { Ctx } from '../context'
-import { fetchJson } from '../lib/http'
+import type { Ctx } from '../context.js'
+import { fetchJson } from '../lib/http.js'
 
 export type ProviderId = 'github' | 'figma' | 'linkedin'
 export const PROVIDERS: ProviderId[] = ['github', 'figma', 'linkedin']
@@ -41,7 +41,7 @@ export interface OAuthProvider {
   revoke?(ctx: Ctx, accessToken: string): Promise<void>
 }
 
-const UA = 'SkillBridge-AI/1.0'
+const UA = 'POW/1.0'
 export const githubHeaders = (token?: string) => ({
   Accept: 'application/vnd.github+json',
   'X-GitHub-Api-Version': '2022-11-28',

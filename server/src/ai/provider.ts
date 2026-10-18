@@ -1,4 +1,4 @@
-import { fetchJson, type FetchLike } from '../lib/http'
+import { fetchJson, type FetchLike } from '../lib/http.js'
 
 export type EmbeddingTask = 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT' | 'SEMANTIC_SIMILARITY'
 
@@ -26,12 +26,20 @@ export class AiProviderError extends Error {
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta'
 const BATCH = 100
 
+/** Network failures and timeouts are provider errors too, so callers fall back with a label instead of a 500. */
+function asProviderError(e: unknown): AiProviderError {
+  if (e instanceof AiProviderError) return e
+  const name = e instanceof Error ? e.name : ''
+  return new AiProviderError(name === 'AbortError' ? 'AI provider timed out' : `AI provider unreachable (${e instanceof Error ? e.message : 'network error'})`)
+}
+
 async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   let last: unknown
   for (let i = 0; i < attempts; i++) {
     try {
       return await fn()
-    } catch (e) {
+    } catch (raw) {
+      const e = asProviderError(raw)
       last = e
       const status = e instanceof AiProviderError ? e.status : undefined
       if (status && status < 500 && status !== 429) break

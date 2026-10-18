@@ -23,7 +23,7 @@ export default function VerifyPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Certificate verification</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Look up a SkillBridge AI contribution certificate by its ID.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Look up a POW contribution certificate by its ID.</p>
       </div>
 
       <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
@@ -41,7 +41,7 @@ export default function VerifyPage() {
           if (query.trim()) navigate(`/verify/${query.trim()}`)
         }}
       >
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. SB-2026-0398" aria-label="Certificate ID" className="font-mono" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. POW-2026-0398" aria-label="Certificate ID" className="font-mono" />
         <Button type="submit" variant="outline"><Search /> Verify</Button>
       </form>
 
@@ -94,7 +94,7 @@ export default function VerifyPage() {
           <ShieldX className="size-10 text-red-500" />
           <div className="font-semibold">No certificate found for “{certificateId}”</div>
           <p className="max-w-md text-sm text-muted-foreground">Check the ID and try again. Certificates issued in another browser will not appear here, because this prototype stores records locally.</p>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="size-3.5" /> Try SB-2026-0398 or SB-2026-0412</div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="size-3.5" /> Try POW-2026-0398 or POW-2026-0412</div>
         </Card>
       )}
     </div>

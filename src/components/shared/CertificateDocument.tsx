@@ -2,7 +2,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { BadgeCheck } from 'lucide-react'
 import type { Certificate, Company, EngineerProfile } from '@/types'
 import { formatDate } from '@/lib/format'
-import { Logo } from '@/components/brand/BrandIcons'
+import { Wordmark } from '@/components/brand/BrandIcons'
 import { CompanyAvatar } from './Avatars'
 import { cn } from '@/lib/utils'
 import { verificationUrl } from '@/lib/format'
@@ -15,14 +15,9 @@ export function CertificateDocument({ certificate, engineer, company, className 
       <div className="absolute inset-3 rounded-xl border border-slate-200 sm:inset-4" />
       <div className="relative flex h-full flex-col p-[5%]">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Logo className="size-6 sm:size-8" />
-            <div className="leading-tight">
-              <div className="text-xs font-semibold sm:text-sm">
-                SkillBridge <span className="text-blue-600">AI</span>
-              </div>
-              <div className="text-[9px] uppercase tracking-[0.18em] text-slate-500 sm:text-[10px]">Verified Contribution Certificate</div>
-            </div>
+          <div className="leading-tight">
+            <Wordmark tone="light" className="h-5 sm:h-7" />
+            <div className="mt-1.5 text-[9px] uppercase tracking-[0.18em] text-slate-500 sm:text-[10px]">Verified Contribution Certificate</div>
           </div>
           <div className="text-right text-[9px] text-slate-500 sm:text-[11px]">
             <div className="font-mono font-medium text-slate-700">{certificate.id}</div>

@@ -1,6 +1,6 @@
-import type { Db } from '../database/db'
-import { sha256 } from '../lib/crypto'
-import { AiProviderError, type EmbeddingProvider, type EmbeddingTask } from './provider'
+import type { Db } from '../database/db.js'
+import { sha256 } from '../lib/crypto.js'
+import { AiProviderError, type EmbeddingProvider, type EmbeddingTask } from './provider.js'
 
 const memory = new Map<string, number[]>()
 const MEMORY_LIMIT = 5000

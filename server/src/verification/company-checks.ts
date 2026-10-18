@@ -1,6 +1,6 @@
 import { getDomain, parse } from 'tldts'
-import type { Ctx } from '../context'
-import { DISPOSABLE_DOMAINS, FREE_MAIL_DOMAINS } from './domains'
+import type { Ctx } from '../context.js'
+import { DISPOSABLE_DOMAINS, FREE_MAIL_DOMAINS } from './domains.js'
 
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'not-performed'
 export interface Check {

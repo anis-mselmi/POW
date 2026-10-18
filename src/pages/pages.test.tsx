@@ -117,13 +117,13 @@ describe('QuizPage', () => {
 
 describe('VerifyPage', () => {
   it('shows a found record with a demo disclaimer and handles unknown IDs', () => {
-    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/SB-2026-0398' })
+    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/POW-2026-0398' })
     expect(screen.getByText(/Record found/)).toBeInTheDocument()
     expect(screen.getByText('Lucas Moreau')).toBeInTheDocument()
     expect(screen.getByText(/does not provide cryptographic verification/)).toBeInTheDocument()
   })
   it('reports missing certificates', () => {
-    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/SB-0000' })
+    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/POW-0000' })
     expect(screen.getByText(/No certificate found/)).toBeInTheDocument()
   })
 })

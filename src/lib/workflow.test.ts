@@ -74,7 +74,7 @@ describe('certificate issuance rules', () => {
     expect(canIssueCertificate(accepted, challenge('ch-spring-api'), rafael, []).ok).toBe(true)
   })
   it('generates sequential IDs', () => {
-    expect(nextCertificateId(seed.certificates)).toBe('SB-2026-0422')
+    expect(nextCertificateId(seed.certificates)).toBe('POW-2026-0422')
   })
 })
 

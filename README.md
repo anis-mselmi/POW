@@ -1,4 +1,4 @@
-# SkillBridge AI
+# POW
 
 **Prove your skills. Solve real problems. Get hired.**
 
@@ -39,12 +39,17 @@ The API uses embedded PostgreSQL (PGlite with pgvector) under `server/.data/` by
 
 Requires Node 20+.
 
+## Deploying to Vercel
+
+The repo is Vercel-ready (`vercel.json`). Import it, and it deploys in demo mode as-is. For live mode, add a Postgres database with pgvector (Neon or Supabase) and set `VITE_APP_MODE=live`, `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `ADMIN_EMAILS` and `GEMINI_API_KEY`. The API runs as one Vercel function behind `/api/*` on the same domain. Full guide: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
 ## Documentation
 
 - [`docs/AI_MATCHING.md`](docs/AI_MATCHING.md): embeddings, scoring, calibration, fallback, guardrails
 - [`docs/REAL_INTEGRATIONS.md`](docs/REAL_INTEGRATIONS.md): OAuth setup, scopes, PR/Figma verification, LinkedIn limits
 - [`docs/COMPANY_VERIFICATION.md`](docs/COMPANY_VERIFICATION.md): verification workflow, checks, badge rules, fraud rules
 - [`docs/SECURITY.md`](docs/SECURITY.md): controls and known gaps
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): Vercel deployment, environment variables, limits
 
 ## 5-minute demo script
 
@@ -54,7 +59,7 @@ Use **Switch role** (top right) to jump between accounts — every role shares t
 2. **Yasmine Ben Ali (Engineer)** → *Challenges* → search “grid alerts” → open it → **Apply** → **Start Qualification Quiz** → pass it.
 3. **Enter challenge workspace** → tick a milestone → **Submit solution** with a GitHub PR URL + explanation.
 4. **Rafael Costa (Reviewer)** → open the submission → **Start review** → score the rubric → **Accept** (tick “recommend for interview”) → **Approve certificate issuance**.
-5. **Yasmine** → *Certificates* → view it → **Verification page** (`/verify/SB-2026-04xx`).
+5. **Yasmine** → *Certificates* → view it → **Verification page** (`/verify/POW-2026-04xx`).
 6. **Leila Mansour (Recruiter)** → *Pipeline* → **Shortlist** Yasmine → **Invite to interview**.
 7. **Yasmine** → *Recruitment* → **Accept invitation** → status moves to **Interview**.
 8. **Alex Morgan (Admin)** → review reports, approve Orbitly's verification.

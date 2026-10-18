@@ -46,5 +46,5 @@ export const OAUTH_ERRORS: Record<string, string> = {
   access_denied: 'You declined the authorization request.',
   authorization_failed: 'The provider rejected the authorization. Check the app credentials and redirect URI.',
   provider_error: 'The provider could not be reached. Try again shortly.',
-  account_already_linked: 'That account is already linked to a different SkillBridge user. This attempt was recorded for review.',
+  account_already_linked: 'That account is already linked to a different POW user. This attempt was recorded for review.',
 }

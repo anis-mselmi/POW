@@ -63,32 +63,32 @@ const ev = (status: SubmissionStatus, day: string, by: string, note?: string) =>
 export const submissions: ChallengeSubmission[] = [
   {
     id: 's-1', challengeId: 'ch-a11y-audit', engineerId: 'e-yasmine', status: 'accepted',
-    prUrl: 'https://github.com/skillbridge-demo/lumen-ui/pull/42', repoUrl: 'https://github.com/skillbridge-demo-yasmine/lumen-ui', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/lumen-ui/pull/42', repoUrl: 'https://github.com/pow-demo-yasmine/lumen-ui', figmaUrl: '',
     explanation: 'Audited 10 components with axe and manual screen-reader passes (NVDA, VoiceOver). Fixed focus trapping in Dialog, roving tabindex in Tabs, missing aria-expanded on Menu, combobox announcements, and colour contrast on disabled buttons. Added jest-axe tests for each fix.',
-    supportingLinks: ['https://github.com/skillbridge-demo/lumen-ui/blob/main/AUDIT.md'],
+    supportingLinks: ['https://github.com/pow-demo/lumen-ui/blob/main/AUDIT.md'],
     milestonesDone: ['Set up Storybook', 'Audit components', 'Prioritise issues', 'Fix top five', 'Add axe tests'],
     history: [ev('draft', '09-05', 'Yasmine Ben Ali'), ev('submitted', '09-12', 'Yasmine Ben Ali'), ev('under-review', '09-14', 'Élodie Martin'), ev('accepted', '09-20', 'Élodie Martin', 'Excellent audit — clear and well prioritised.')],
     createdAt: d('09-05'), updatedAt: d('09-20'),
   },
   {
     id: 's-2', challengeId: 'ch-ai-reco', engineerId: 'e-yasmine', status: 'draft',
-    prUrl: '', repoUrl: 'https://github.com/skillbridge-demo-yasmine/helix-reco-panel', figmaUrl: '', explanation: '', supportingLinks: [],
+    prUrl: '', repoUrl: 'https://github.com/pow-demo-yasmine/helix-reco-panel', figmaUrl: '', explanation: '', supportingLinks: [],
     milestonesDone: ['Run the mock API', 'Design component states'],
     history: [ev('draft', '10-10', 'Yasmine Ben Ali')],
     createdAt: d('10-10'), updatedAt: d('10-14'),
   },
   {
     id: 's-3', challengeId: 'ch-spring-api', engineerId: 'e-lucas', status: 'accepted',
-    prUrl: 'https://github.com/skillbridge-demo/novagrid-readings-api/pull/7', repoUrl: 'https://github.com/skillbridge-demo-lucas/novagrid-readings-api', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/novagrid-readings-api/pull/7', repoUrl: 'https://github.com/pow-demo-lucas/novagrid-readings-api', figmaUrl: '',
     explanation: 'Replaced the lazy-loaded sensor collection with an entity graph (removed 400+ queries per request), added a composite index on (station_id, recorded_at), and cached station metadata in Redis with a 60s TTL. p95 dropped from 1.8s to 210ms under the provided k6 profile. Added @DataJpaTest coverage for the new repository queries.',
-    supportingLinks: ['https://github.com/skillbridge-demo/novagrid-readings-api/pull/7#k6-results'],
+    supportingLinks: ['https://github.com/pow-demo/novagrid-readings-api/pull/7#k6-results'],
     milestonesDone: ['Reproduce the baseline with the k6 script', 'Identify the top three bottlenecks', 'Implement query and caching fixes', 'Add repository tests', 'Document results and trade-offs'],
     history: [ev('draft', '09-24', 'Lucas Moreau'), ev('submitted', '10-01', 'Lucas Moreau'), ev('under-review', '10-02', 'Rafael Costa'), ev('accepted', '10-05', 'Rafael Costa', 'Great measurements and very clean PR.')],
     createdAt: d('09-24'), updatedAt: d('10-05'),
   },
   {
     id: 's-4', challengeId: 'ch-ml-inference', engineerId: 'e-amina', status: 'accepted',
-    prUrl: 'https://github.com/skillbridge-demo/helix-triage-inference/pull/12', repoUrl: '', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/helix-triage-inference/pull/12', repoUrl: '', figmaUrl: '',
     explanation: 'Vectorised preprocessing with NumPy, exported to ONNX and applied dynamic INT8 quantisation. CPU latency improved by 52% (148ms → 71ms per study) with AUROC change of −0.2%. Results notebook included with reproducible seeds.',
     supportingLinks: [],
     milestonesDone: ['Baseline profiling', 'Preprocessing optimisation', 'ONNX export / quantisation', 'Accuracy validation', 'Report'],
@@ -97,7 +97,7 @@ export const submissions: ChallengeSubmission[] = [
   },
   {
     id: 's-5', challengeId: 'ch-docker-debug', engineerId: 'e-karim', status: 'submitted',
-    prUrl: 'https://github.com/skillbridge-demo/orbitly-compose-stack/pull/3', repoUrl: '', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/orbitly-compose-stack/pull/3', repoUrl: '', figmaUrl: '',
     explanation: 'Root causes: healthcheck hit /health before migrations finished, API read PORT as a string with a trailing newline from the env file, and Nginx upstream used the wrong service name. Added depends_on with service_healthy, fixed env parsing, corrected upstream.',
     supportingLinks: [],
     milestonesDone: ['Reproduce crash loop', 'Fix healthcheck and startup order', 'Fix proxy configuration', 'Write incident report'],
@@ -106,7 +106,7 @@ export const submissions: ChallengeSubmission[] = [
   },
   {
     id: 's-6', challengeId: 'ch-figma-dashboard', engineerId: 'e-sofia', status: 'accepted',
-    prUrl: '', repoUrl: '', figmaUrl: 'https://www.figma.com/file/skillbridge-demo-sofia-dashboard',
+    prUrl: '', repoUrl: '', figmaUrl: 'https://www.figma.com/file/pow-demo-sofia-dashboard',
     explanation: 'Reduced 23 widgets to 9 grouped into three tasks (monitor, investigate, report). New layout puts the three north-star metrics first, uses a 12-column grid, and every colour pair passes AA. Component sheet includes 14 variants.',
     supportingLinks: [],
     milestonesDone: ['Review interview notes', 'Define IA', 'Design desktop and mobile layouts', 'Build component sheet', 'Write rationale'],
@@ -115,7 +115,7 @@ export const submissions: ChallengeSubmission[] = [
   },
   {
     id: 's-7', challengeId: 'ch-api-tests', engineerId: 'e-daniel', status: 'revision-requested',
-    prUrl: 'https://github.com/skillbridge-demo/quantia-api-tests/pull/5', repoUrl: '', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/quantia-api-tests/pull/5', repoUrl: '', figmaUrl: '',
     explanation: 'Implemented 61 Playwright API tests across 14 endpoints with shared auth fixtures. CI workflow runs on every PR.',
     supportingLinks: [],
     milestonesDone: ['Read the spec', 'Set up fixtures and auth', 'Cover happy paths', 'Cover error cases'],
@@ -124,7 +124,7 @@ export const submissions: ChallengeSubmission[] = [
   },
   {
     id: 's-8', challengeId: 'ch-react-auth', engineerId: 'e-mei', status: 'submitted',
-    prUrl: 'https://github.com/skillbridge-demo/novagrid-console-auth/pull/18', repoUrl: '', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/novagrid-console-auth/pull/18', repoUrl: '', figmaUrl: '',
     explanation: 'Moved guarding into a route loader so private routes never render before the session check. Session is restored from a refresh-token cookie on boot, and token refresh is de-duplicated with a shared promise to avoid race conditions. Added 9 tests with Testing Library and MSW.',
     supportingLinks: [],
     milestonesDone: ['Reproduce the three reported bugs', 'Fix route guarding', 'Implement session persistence and refresh', 'Add tests', 'Write PR summary'],
@@ -133,7 +133,7 @@ export const submissions: ChallengeSubmission[] = [
   },
   {
     id: 's-9', challengeId: 'ch-spring-api', engineerId: 'e-omar', status: 'under-review',
-    prUrl: 'https://github.com/skillbridge-demo/novagrid-readings-api/pull/9', repoUrl: '', figmaUrl: '',
+    prUrl: 'https://github.com/pow-demo/novagrid-readings-api/pull/9', repoUrl: '', figmaUrl: '',
     explanation: 'Rewrote the aggregation as a single native query with window functions and added a covering index. p95 is now 340ms. I did not add caching to keep the change small.',
     supportingLinks: [],
     milestonesDone: ['Reproduce the baseline with the k6 script', 'Identify the top three bottlenecks', 'Implement query and caching fixes'],
@@ -151,10 +151,10 @@ export const evaluations: Evaluation[] = [
 ]
 
 export const certificates: Certificate[] = [
-  { id: 'SB-2026-0377', submissionId: 's-4', engineerId: 'e-amina', companyId: 'c-helix', challengeId: 'ch-ml-inference', challengeTitle: 'Improve a machine learning inference pipeline', summary: 'Reduced CPU inference latency by 52% via vectorised preprocessing, ONNX export and INT8 quantisation, with AUROC within 0.2%.', technologies: ['Python', 'PyTorch', 'ONNX'], reviewerId: 'u-reviewer-claire', reviewerName: 'Claire Dubois', overallScore: 93, issuedAt: d('10-04'), status: 'valid' },
-  { id: 'SB-2026-0398', submissionId: 's-3', engineerId: 'e-lucas', companyId: 'c-novagrid', challengeId: 'ch-spring-api', challengeTitle: 'Optimize a Spring Boot REST API', summary: 'Cut p95 latency from 1.8s to 210ms by removing N+1 queries, adding a composite index and Redis caching, with repository tests.', technologies: ['Java', 'Spring Boot', 'PostgreSQL', 'Redis'], reviewerId: 'u-reviewer-rafael', reviewerName: 'Rafael Costa', overallScore: 93, issuedAt: d('10-06'), status: 'valid' },
-  { id: 'SB-2026-0412', submissionId: 's-1', engineerId: 'e-yasmine', companyId: 'c-lumen', challengeId: 'ch-a11y-audit', challengeTitle: 'Accessibility audit of a React component library', summary: 'Audited 10 components against WCAG 2.2 AA and fixed the five most severe issues with automated jest-axe coverage.', technologies: ['React', 'TypeScript', 'Accessibility'], reviewerId: 'ext-elodie', reviewerName: 'Élodie Martin', overallScore: 93, issuedAt: d('09-21'), status: 'valid' },
-  { id: 'SB-2026-0421', submissionId: 's-6', engineerId: 'e-sofia', companyId: 'c-lumen', challengeId: 'ch-figma-dashboard', challengeTitle: 'Redesign a Figma analytics dashboard', summary: 'Restructured a 23-widget dashboard into a task-based layout with an AA-compliant component sheet.', technologies: ['Figma', 'Design Systems', 'Accessibility'], reviewerId: 'ext-elodie', reviewerName: 'Élodie Martin', overallScore: 90, issuedAt: d('10-02'), status: 'valid' },
+  { id: 'POW-2026-0377', submissionId: 's-4', engineerId: 'e-amina', companyId: 'c-helix', challengeId: 'ch-ml-inference', challengeTitle: 'Improve a machine learning inference pipeline', summary: 'Reduced CPU inference latency by 52% via vectorised preprocessing, ONNX export and INT8 quantisation, with AUROC within 0.2%.', technologies: ['Python', 'PyTorch', 'ONNX'], reviewerId: 'u-reviewer-claire', reviewerName: 'Claire Dubois', overallScore: 93, issuedAt: d('10-04'), status: 'valid' },
+  { id: 'POW-2026-0398', submissionId: 's-3', engineerId: 'e-lucas', companyId: 'c-novagrid', challengeId: 'ch-spring-api', challengeTitle: 'Optimize a Spring Boot REST API', summary: 'Cut p95 latency from 1.8s to 210ms by removing N+1 queries, adding a composite index and Redis caching, with repository tests.', technologies: ['Java', 'Spring Boot', 'PostgreSQL', 'Redis'], reviewerId: 'u-reviewer-rafael', reviewerName: 'Rafael Costa', overallScore: 93, issuedAt: d('10-06'), status: 'valid' },
+  { id: 'POW-2026-0412', submissionId: 's-1', engineerId: 'e-yasmine', companyId: 'c-lumen', challengeId: 'ch-a11y-audit', challengeTitle: 'Accessibility audit of a React component library', summary: 'Audited 10 components against WCAG 2.2 AA and fixed the five most severe issues with automated jest-axe coverage.', technologies: ['React', 'TypeScript', 'Accessibility'], reviewerId: 'ext-elodie', reviewerName: 'Élodie Martin', overallScore: 93, issuedAt: d('09-21'), status: 'valid' },
+  { id: 'POW-2026-0421', submissionId: 's-6', engineerId: 'e-sofia', companyId: 'c-lumen', challengeId: 'ch-figma-dashboard', challengeTitle: 'Redesign a Figma analytics dashboard', summary: 'Restructured a 23-widget dashboard into a task-based layout with an AA-compliant component sheet.', technologies: ['Figma', 'Design Systems', 'Accessibility'], reviewerId: 'ext-elodie', reviewerName: 'Élodie Martin', overallScore: 90, issuedAt: d('10-02'), status: 'valid' },
 ]
 
 const rh = (stage: RecruitmentApplication['stage'], day: string, by: string, note?: string) => ({ status: stage, at: d(day), by, note })
@@ -179,7 +179,7 @@ const n = (id: string, userId: string, kind: Notification['kind'], title: string
 export const notifications: Notification[] = [
   n('n-1', 'u-eng-yasmine', 'interview', 'Interview invitation from Lumen Studio', 'Frontend Engineer, Design Systems — 27 Oct, video call.', '/recruitment', '10-16'),
   n('n-2', 'u-eng-yasmine', 'quiz', 'TypeScript qualification passed', 'You scored 100% and unlocked “Build an AI recommendation component”.', '/workspace/ch-ai-reco', '10-09'),
-  n('n-3', 'u-eng-yasmine', 'certificate', 'Certificate issued', 'Lumen Studio approved your contribution certificate SB-2026-0412.', '/certificates/SB-2026-0412', '09-21', true),
+  n('n-3', 'u-eng-yasmine', 'certificate', 'Certificate issued', 'Lumen Studio approved your contribution certificate POW-2026-0412.', '/certificates/POW-2026-0412', '09-21', true),
   n('n-4', 'u-eng-yasmine', 'application', 'Application received', 'Your application to “Add i18n support to the gridctl open-source CLI” was submitted.', '/challenges/ch-oss-i18n', '10-15', true),
   n('n-5', 'u-company-nadia', 'submission', 'New submission received', 'Mei Lin submitted a solution to “Fix a React authentication flow”.', '/company', '10-16'),
   n('n-6', 'u-company-nadia', 'recruitment', 'Interview confirmed', 'Lucas Moreau accepted the interview for Backend Engineer.', '/recruiter/pipeline', '10-09', true),
@@ -194,11 +194,11 @@ export const notifications: Notification[] = [
 ]
 
 export const integrations: Integration[] = [
-  { id: 'int-1', engineerId: 'e-yasmine', provider: 'github', url: 'https://github.com/skillbridge-demo-yasmine', linked: true, linkedAt: d('09-02'), metadata: [{ label: 'Public repositories', value: '24' }, { label: 'Pull requests (sample)', value: '38 merged' }, { label: 'Top languages', value: 'TypeScript, Java' }] },
-  { id: 'int-2', engineerId: 'e-yasmine', provider: 'linkedin', url: 'https://www.linkedin.com/in/skillbridge-demo-yasmine', linked: true, linkedAt: d('09-02'), metadata: [{ label: 'Headline', value: 'Software Engineering Student' }] },
-  { id: 'int-3', engineerId: 'e-lucas', provider: 'github', url: 'https://github.com/skillbridge-demo-lucas', linked: true, linkedAt: d('09-20'), metadata: [{ label: 'Public repositories', value: '17' }] },
-  { id: 'int-4', engineerId: 'e-sofia', provider: 'figma', url: 'https://www.figma.com/@skillbridge-demo-sofia', linked: true, linkedAt: d('09-19'), metadata: [{ label: 'Community files', value: '9' }] },
-  { id: 'int-5', engineerId: 'e-karim', provider: 'gitlab', url: 'https://gitlab.com/skillbridge-demo-karim', linked: true, linkedAt: d('09-30'), metadata: [{ label: 'Projects', value: '12' }] },
+  { id: 'int-1', engineerId: 'e-yasmine', provider: 'github', url: 'https://github.com/pow-demo-yasmine', linked: true, linkedAt: d('09-02'), metadata: [{ label: 'Public repositories', value: '24' }, { label: 'Pull requests (sample)', value: '38 merged' }, { label: 'Top languages', value: 'TypeScript, Java' }] },
+  { id: 'int-2', engineerId: 'e-yasmine', provider: 'linkedin', url: 'https://www.linkedin.com/in/pow-demo-yasmine', linked: true, linkedAt: d('09-02'), metadata: [{ label: 'Headline', value: 'Software Engineering Student' }] },
+  { id: 'int-3', engineerId: 'e-lucas', provider: 'github', url: 'https://github.com/pow-demo-lucas', linked: true, linkedAt: d('09-20'), metadata: [{ label: 'Public repositories', value: '17' }] },
+  { id: 'int-4', engineerId: 'e-sofia', provider: 'figma', url: 'https://www.figma.com/@pow-demo-sofia', linked: true, linkedAt: d('09-19'), metadata: [{ label: 'Community files', value: '9' }] },
+  { id: 'int-5', engineerId: 'e-karim', provider: 'gitlab', url: 'https://gitlab.com/pow-demo-karim', linked: true, linkedAt: d('09-30'), metadata: [{ label: 'Projects', value: '12' }] },
 ]
 
 export const reports: Report[] = [

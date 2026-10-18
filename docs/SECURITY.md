@@ -9,7 +9,7 @@ Scope: hackathon prototype. The controls below are implemented and tested, but t
 | Secrets | API keys and OAuth client secrets only in `server/.env` (gitignored). Nothing secret is bundled into the frontend; the only frontend env var is `VITE_APP_MODE`. |
 | Passwords | scrypt (N=16384, r=8, p=1, 16-byte salt), timing-safe comparison. Minimum 10 characters. |
 | Sessions | 32-byte random token in an `httpOnly`, `SameSite=Lax` cookie (`Secure` when `APP_ORIGIN` is https). Only the SHA-256 hash is stored server-side. Server-side expiry and logout. |
-| CSRF | Non-GET requests must carry `x-skillbridge-csrf: 1` (forces a CORS preflight cross-site), and are rejected if `Origin` differs from `APP_ORIGIN`. |
+| CSRF | Non-GET requests must carry `x-pow-csrf: 1` (forces a CORS preflight cross-site), and are rejected if `Origin` is not `APP_ORIGIN`, an `ALLOWED_ORIGINS` entry, or this Vercel deployment's own URL. |
 | Authorization | Every sensitive route checks the session and role **on the server**. The demo role switcher is UI only and grants nothing. Admin role only from `ADMIN_EMAILS`. |
 | OAuth | Hashed, single-use, user-bound, 10-minute `state`; PKCE (S256) for GitHub; exact redirect URIs from `APP_ORIGIN`. |
 | Token storage | AES-256-GCM with `TOKEN_ENCRYPTION_KEY`, per-token random IV and auth tag. Undecryptable tokens mark the connection expired. Tokens are never returned to the browser. |

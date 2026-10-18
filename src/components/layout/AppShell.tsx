@@ -19,7 +19,7 @@ function SidebarNav({ user, onNavigate }: { user: User; onNavigate?: () => void 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
-        <Link to="/" onClick={onNavigate} aria-label="SkillBridge AI home">
+        <Link to="/" onClick={onNavigate} aria-label="POW home">
           <Wordmark />
         </Link>
       </div>

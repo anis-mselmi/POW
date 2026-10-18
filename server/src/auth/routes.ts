@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import type { Ctx } from '../context'
-import { hashPassword, verifyPassword } from '../lib/crypto'
-import { badRequest, conflict, unauthorized } from '../lib/http'
-import { audit } from '../lib/audit'
-import { createSession, destroySession, loadSessionUser, type Role } from './sessions'
+import type { Ctx } from '../context.js'
+import { hashPassword, verifyPassword } from '../lib/crypto.js'
+import { badRequest, conflict, unauthorized } from '../lib/http.js'
+import { audit } from '../lib/audit.js'
+import { createSession, destroySession, loadSessionUser, type Role } from './sessions.js'
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),

@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { sha256 } from '../lib/crypto'
+import { sha256 } from '../lib/crypto.js'
+import type { Db } from '../database/db.js'
 
 export type AllowedMime = 'application/pdf' | 'image/png' | 'image/jpeg'
 
@@ -19,16 +20,32 @@ export function safeFileName(name: string) {
   return base.replace(/[\u0000-\u001f\u007f"<>|:*?]/g, '_').slice(0, 120) || 'document'
 }
 
-export async function storePrivateFile(dir: string, buf: Buffer) {
-  await mkdir(dir, { recursive: true })
+export interface StorageTarget {
+  driver: 'fs' | 'db'
+  dir: string
+  db: Db
+}
+
+/** Stores a private document. Keys are random; nothing is reachable without the access-checked download route. */
+export async function storePrivateFile(t: StorageTarget, buf: Buffer) {
   const key = `${randomUUID()}.bin`
-  await writeFile(join(dir, key), buf, { mode: 0o600 })
+  if (t.driver === 'db') {
+    await t.db.query('insert into evidence_blobs (storage_key, data) values ($1, $2)', [key, buf])
+  } else {
+    await mkdir(t.dir, { recursive: true })
+    await writeFile(join(t.dir, key), buf, { mode: 0o600 })
+  }
   return { key, sha256: sha256(buf) }
 }
 
-export async function readPrivateFile(dir: string, key: string) {
+export async function readPrivateFile(t: StorageTarget, key: string): Promise<Buffer> {
   if (!/^[0-9a-f-]{36}\.bin$/.test(key)) throw new Error('Invalid storage key')
-  const root = resolve(dir)
+  if (t.driver === 'db') {
+    const { rows } = await t.db.query<{ data: Uint8Array }>('select data from evidence_blobs where storage_key = $1', [key])
+    if (!rows[0]) throw new Error('Document not found in storage')
+    return Buffer.from(rows[0].data)
+  }
+  const root = resolve(t.dir)
   const path = resolve(root, key)
   if (!path.startsWith(root)) throw new Error('Path traversal blocked')
   return readFile(path)

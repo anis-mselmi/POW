@@ -1,8 +1,8 @@
-import type { Ctx } from '../context'
-import { fetchJson, HttpError } from '../lib/http'
-import { githubHeaders } from '../integrations/providers'
-import { accessTokenFor, getAccount } from '../integrations/tokens'
-import { checkSubmissionVelocity, raiseFlag } from '../fraud/service'
+import type { Ctx } from '../context.js'
+import { fetchJson, HttpError } from '../lib/http.js'
+import { githubHeaders } from '../integrations/providers.js'
+import { accessTokenFor, getAccount } from '../integrations/tokens.js'
+import { checkSubmissionVelocity, raiseFlag } from '../fraud/service.js'
 
 const PR_RE = /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})\/pull\/(\d{1,7})\/?(?:[?#].*)?$/
 const REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/

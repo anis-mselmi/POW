@@ -141,9 +141,9 @@ export function sampleChallenge(vacancyId?: string): ChallengeFormValues {
     quizId: 'quiz-react',
     requirements: 'Pass the React qualification quiz (70%+)\nComfortable with TypeScript and React hooks\nNode.js 20+ installed locally',
     evaluationCriteria: 'Correct real-time behaviour under load\nAccessible keyboard interactions\nClean component architecture\nTests for grouping and acknowledgement\nClear PR write-up',
-    submissionInstructions: 'Fork the starter repository\nOpen a pull request with screenshots and a short demo GIF\nSubmit the PR URL and your technical explanation in SkillBridge',
+    submissionInstructions: 'Fork the starter repository\nOpen a pull request with screenshots and a short demo GIF\nSubmit the PR URL and your technical explanation in POW',
     milestones: 'Connect to the mock WebSocket feed\nGroup alerts by severity and substation\nImplement acknowledgement with keyboard support\nOptimise rendering for high alert volume\nWrite tests and PR summary',
-    referenceRepo: 'https://github.com/skillbridge-demo/novagrid-alerts-panel',
+    referenceRepo: 'https://github.com/pow-demo/novagrid-alerts-panel',
     vacancyId: vacancyId ?? 'none',
     recruitmentOpportunity: true,
   }

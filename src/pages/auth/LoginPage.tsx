@@ -54,7 +54,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" autoComplete="email" placeholder="yasmine@demo.skillbridge.example" aria-invalid={!!formState.errors.email} {...register('email')} />
+            <Input id="email" type="email" autoComplete="email" placeholder="yasmine@demo.pow.example" aria-invalid={!!formState.errors.email} {...register('email')} />
             {formState.errors.email && <p className="text-xs text-destructive">{formState.errors.email.message}</p>}
           </div>
           <div className="space-y-1.5">

@@ -3,16 +3,16 @@ import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import multipart from '@fastify/multipart'
 import { ZodError } from 'zod'
-import type { Ctx } from './context'
-import { HttpError } from './lib/http'
-import { authRoutes } from './auth/routes'
-import { matchingRoutes } from './ai/routes'
-import { integrationRoutes } from './integrations/routes'
-import { verificationRoutes } from './verification/routes'
-import { adminRoutes } from './admin/routes'
-import { PROVIDER_MAP, PROVIDERS } from './integrations/providers'
+import type { Ctx } from './context.js'
+import { HttpError } from './lib/http.js'
+import { authRoutes } from './auth/routes.js'
+import { matchingRoutes } from './ai/routes.js'
+import { integrationRoutes } from './integrations/routes.js'
+import { verificationRoutes } from './verification/routes.js'
+import { adminRoutes } from './admin/routes.js'
+import { PROVIDER_MAP, PROVIDERS } from './integrations/providers.js'
 
-export const CSRF_HEADER = 'x-skillbridge-csrf'
+export const CSRF_HEADER = 'x-pow-csrf'
 
 export async function buildApp(ctx: Ctx, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -30,7 +30,7 @@ export async function buildApp(ctx: Ctx, opts: { logger?: boolean } = {}): Promi
   app.addHook('onRequest', async (req) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return
     const origin = req.headers.origin
-    if (origin && origin !== ctx.config.APP_ORIGIN) throw new HttpError(403, 'Cross-origin request blocked', 'csrf')
+    if (origin && !ctx.config.allowedOrigins.has(origin)) throw new HttpError(403, 'Cross-origin request blocked', 'csrf')
     if (req.headers[CSRF_HEADER] !== '1') throw new HttpError(403, 'Missing CSRF header', 'csrf')
   })
 

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { csrf, fakeDns, makeApp, multipart, signUp } from '../test-utils'
-import { normalizeName, nameSimilarity, websiteDomain } from './company-checks'
-import { sniffMime, safeFileName } from './uploads'
+import { csrf, fakeDns, makeApp, multipart, signUp } from '../test-utils.js'
+import { normalizeName, nameSimilarity, websiteDomain } from './company-checks.js'
+import { sniffMime, safeFileName } from './uploads.js'
 
 const PDF = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(200, 32)])
 const dns = fakeDns({ 'acme-robotics.tn': ['mx.acme-robotics.tn'], 'acme-robotics.com': ['mx.acme-robotics.com'] }, { 'acme-robotics.tn': ['203.0.113.10'], 'www.acme-robotics.tn': ['203.0.113.10'], 'acme-robotics.com': ['203.0.113.11'] })
@@ -88,7 +88,7 @@ describe('company verification workflow', () => {
     expect((await decide(eng.cookie, { decision: 'VERIFIED' })).statusCode).toBe(403)
     expect((await app.inject({ url: '/api/admin/verification/queue', headers: { cookie: eng.cookie } })).statusCode).toBe(403)
 
-    const admin = await signUp(app, 'admin@skillbridge.test')
+    const admin = await signUp(app, 'admin@pow.test')
     expect((await decide(admin.cookie, { decision: 'VERIFIED' })).json().error).toBe('failed_checks')
     expect((await decide(admin.cookie, { decision: 'REJECTED', note: 'no' })).statusCode).toBe(400)
     const ok = await decide(admin.cookie, { decision: 'VERIFIED', note: 'Registry extract checked manually; .com domain is the parent brand.', acknowledgeFailedChecks: true })
@@ -103,7 +103,7 @@ describe('company verification workflow', () => {
   it('supports MORE_INFORMATION_REQUIRED → resubmission → REJECTED with history', async () => {
     const { app } = await makeApp({ dns })
     const c = await companyWithDocs(app, 'ceo@acme-robotics.tn')
-    const admin = await signUp(app, 'admin@skillbridge.test')
+    const admin = await signUp(app, 'admin@pow.test')
     const r1 = (await submit(app, c.cookie)).json().requestId
     await app.inject({ method: 'POST', url: `/api/admin/verification/requests/${r1}/decision`, headers: { ...csrf, cookie: admin.cookie }, payload: { decision: 'MORE_INFORMATION_REQUIRED', note: 'Please upload the tax certificate.' } })
     expect((await app.inject({ method: 'PUT', url: '/api/company/profile', headers: { ...csrf, cookie: c.cookie }, payload: profile({ address: '14 Rue du Lac, Tunis' }) })).statusCode).toBe(200)
@@ -118,7 +118,7 @@ describe('company verification workflow', () => {
     const { app } = await makeApp({ dns })
     const c = await companyWithDocs(app, 'ceo@acme-robotics.tn')
     const other = await signUp(app, 'other@example.com', 'company')
-    const admin = await signUp(app, 'admin@skillbridge.test')
+    const admin = await signUp(app, 'admin@pow.test')
     expect((await app.inject({ url: `/api/evidence/${c.evidenceId}/download` })).statusCode).toBe(401)
     expect((await app.inject({ url: `/api/evidence/${c.evidenceId}/download`, headers: { cookie: other.cookie } })).statusCode).toBe(403)
     const own = await app.inject({ url: `/api/evidence/${c.evidenceId}/download`, headers: { cookie: c.cookie } })

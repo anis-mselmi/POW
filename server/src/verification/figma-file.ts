@@ -1,7 +1,7 @@
-import type { Ctx } from '../context'
-import { fetchJson, HttpError } from '../lib/http'
-import { accessTokenFor, getAccount } from '../integrations/tokens'
-import { checkSubmissionVelocity, raiseFlag } from '../fraud/service'
+import type { Ctx } from '../context.js'
+import { fetchJson, HttpError } from '../lib/http.js'
+import { accessTokenFor, getAccount } from '../integrations/tokens.js'
+import { checkSubmissionVelocity, raiseFlag } from '../fraud/service.js'
 
 const FILE_RE = /^https:\/\/(?:www\.)?figma\.com\/(?:file|design|proto|board)\/([A-Za-z0-9]{10,64})(?:[/?#].*)?$/
 
@@ -45,7 +45,7 @@ export async function verifyFigmaFile(ctx: Ctx, userId: string, input: { url: st
   let r: Omit<FigmaVerification, 'id'>
 
   if (!token) {
-    r = { url: input.url, fileKey: key, accessible: false, accessNote: 'Connect Figma to let SkillBridge read this file’s metadata with your permission.', fileName: null, lastTouchedAt: null, versionCount: null, contributorVersions: null, authorship: 'figma-not-connected', checkedAt: now, statements }
+    r = { url: input.url, fileKey: key, accessible: false, accessNote: 'Connect Figma to let POW read this file’s metadata with your permission.', fileName: null, lastTouchedAt: null, versionCount: null, contributorVersions: null, authorship: 'figma-not-connected', checkedAt: now, statements }
   } else {
     const headers = { Authorization: `Bearer ${token}` }
     const meta = await fetchJson<MetaApi>(ctx.fetch, `https://api.figma.com/v1/files/${key}/meta`, { headers })

@@ -229,4 +229,12 @@ export const MIGRATIONS: string[] = [
   );
   create index audit_logs_created_idx on audit_logs (created_at desc);
   `,
+  `
+  -- Private document storage for deployments without a persistent filesystem (e.g. Vercel).
+  create table evidence_blobs (
+    storage_key text primary key,
+    data bytea not null,
+    created_at timestamptz not null default now()
+  );
+  `,
 ]

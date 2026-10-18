@@ -50,7 +50,7 @@ describe('critical end-to-end demo flow (store level)', () => {
     // 9–10. Workspace + submission
     expect(s().toggleMilestone(challengeId, input.milestones[0]).ok).toBe(true)
     const sub = s().submitSolution(challengeId, {
-      prUrl: 'https://github.com/skillbridge-demo/novagrid-alerts-panel/pull/3',
+      prUrl: 'https://github.com/pow-demo/novagrid-alerts-panel/pull/3',
       repoUrl: '',
       figmaUrl: '',
       explanation: 'Subscribed to the feed with a reconnecting hook, grouped alerts with a memoised selector and virtualised the list.',
@@ -75,7 +75,7 @@ describe('critical end-to-end demo flow (store level)', () => {
     // 15. Certificate approval (only once)
     const cert = s().approveCertificate(submissionId)
     expect(cert.ok).toBe(true)
-    expect(cert.id).toMatch(/^SB-2026-\d{4}$/)
+    expect(cert.id).toMatch(/^POW-2026-\d{4}$/)
     expect(s().approveCertificate(submissionId).ok).toBe(false)
 
     // 16–18. Engineer sees the certificate; record is verifiable by ID
@@ -104,7 +104,7 @@ describe('critical end-to-end demo flow (store level)', () => {
 
     // Persistence: everything is in localStorage and survives rehydration
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
-    expect(raw.version).toBe(1)
+    expect(raw.version).toBe(2)
     expect(raw.state.certificates.some((c: { id: string }) => c.id === cert.id)).toBe(true)
     expect(raw.state.currentUserId).toBe('u-eng-yasmine')
     const snapshot = localStorage.getItem(STORAGE_KEY)!

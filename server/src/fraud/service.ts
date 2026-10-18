@@ -1,5 +1,5 @@
-import type { Ctx } from '../context'
-import { audit } from '../lib/audit'
+import type { Ctx } from '../context.js'
+import { audit } from '../lib/audit.js'
 
 export type Risk = 'low' | 'medium' | 'high'
 export type FlagSubject = 'user' | 'company' | 'evidence' | 'challenge' | 'submission'

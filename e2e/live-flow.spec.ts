@@ -55,7 +55,7 @@ test('live mode: AI matching, honest integrations, evidence checks, company veri
   await page.getByLabel('Technical explanation').fill('Built the ranked panel with explanation chips, keyboard navigation and graceful degradation when the model is down.')
   await page.getByRole('button', { name: /Submit for review/ }).click()
   await page.getByRole('button', { name: 'Submit', exact: true }).click()
-  await expect(page.getByText('Evidence checked by the SkillBridge API')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Evidence checked by the POW API')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText(/Authorship unverified — submitter has no connected GitHub account/)).toBeVisible()
   await expect(page.locator('a[href="https://github.com/facebook/react/pull/1"]').filter({ hasText: /react#1/ })).toBeVisible()
   await expect(page.getByText('@benjamn')).toBeVisible()

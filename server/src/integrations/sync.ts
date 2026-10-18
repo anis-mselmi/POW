@@ -1,6 +1,6 @@
-import type { Ctx } from '../context'
-import { fetchJson } from '../lib/http'
-import { githubHeaders } from './providers'
+import type { Ctx } from '../context.js'
+import { fetchJson } from '../lib/http.js'
+import { githubHeaders } from './providers.js'
 
 interface Repo {
   full_name: string

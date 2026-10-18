@@ -195,7 +195,7 @@ export default function LiveAccountPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         eyebrow="Live account"
-        title={user ? `Signed in as ${user.name}` : 'Your real SkillBridge account'}
+        title={user ? `Signed in as ${user.name}` : 'Your real POW account'}
         description="Separate from the fictional demo identities in the role switcher. Demo data is never merged into a real account."
         actions={
           user && (

@@ -26,24 +26,21 @@ export const LinkedinIcon = (p: P) => (
   </svg>
 )
 
+/** Square brand mark (the gradient "O" from the POW logo). */
 export function Logo({ className = 'size-7' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="5" style={{ fill: 'var(--foreground)' }} />
-      <path d="M7 21.5c3.5-8.5 14.5-8.5 18 0" strokeWidth="2.8" fill="none" strokeLinecap="square" style={{ stroke: 'var(--background)' }} />
-      <rect x="5" y="20" width="5" height="5" style={{ fill: 'var(--marker)' }} />
-      <rect x="22" y="20" width="5" height="5" style={{ fill: 'var(--marker)' }} />
-    </svg>
-  )
+  return <img src="/brand/pow-mark.png" alt="" aria-hidden="true" className={`object-contain ${className}`} draggable={false} />
 }
 
-export function Wordmark({ className }: { className?: string }) {
+/**
+ * Full POW wordmark. `tone="auto"` swaps to the light-lettered variant in dark mode;
+ * `tone="light"` always uses the dark-lettered artwork (for white surfaces such as certificates).
+ */
+export function Wordmark({ className = 'h-6', tone = 'auto' }: { className?: string; tone?: 'auto' | 'light' }) {
+  if (tone === 'light') return <img src="/brand/pow-logo.png" alt="POW" className={`w-auto ${className}`} draggable={false} />
   return (
-    <span className={`inline-flex items-center gap-2 ${className ?? ''}`}>
-      <Logo />
-      <span className="font-[family-name:var(--font-display)] text-[17px] font-bold tracking-tight">
-        SkillBridge<span className="ml-1 font-mono text-[11px] font-medium tracking-normal text-muted-foreground">AI</span>
-      </span>
+    <span className="inline-flex items-center">
+      <img src="/brand/pow-logo.png" alt="POW" className={`w-auto dark:hidden ${className}`} draggable={false} />
+      <img src="/brand/pow-logo-dark.png" alt="POW" className={`hidden w-auto dark:block ${className}`} draggable={false} />
     </span>
   )
 }

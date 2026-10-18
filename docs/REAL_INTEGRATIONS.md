@@ -4,7 +4,7 @@ All OAuth flows share one implementation: `server/src/integrations/routes.ts` ha
 
 Flow: the browser navigates to `/api/integrations/:provider/connect`. The server stores a hashed, single-use, 10-minute `state` (with an encrypted PKCE verifier where supported), bound to the signed-in user, and redirects to the provider. The provider redirects back to `/api/integrations/:provider/callback`. The server checks the state belongs to the same user and is unused, exchanges the code, fetches the identity, stores tokens encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`), and audits the event.
 
-Tokens never reach the browser or the logs. A provider account already linked to another SkillBridge user cannot be linked again, and the attempt raises a `duplicate-account-link` flag.
+Tokens never reach the browser or the logs. A provider account already linked to another POW user cannot be linked again, and the attempt raises a `duplicate-account-link` flag.
 
 ## GitHub
 

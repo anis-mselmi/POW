@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { csrf, FakeEmbedder, FakeText, makeApp } from '../test-utils'
-import { profileText, scorePairs, type MatchChallenge, type MatchProfile } from './matching'
-import { explainWithLlm, validateExplanation } from './explain'
-import { GeminiEmbeddings } from './provider'
-import { createDb } from '../database/db'
+import { csrf, FakeEmbedder, FakeText, makeApp } from '../test-utils.js'
+import { profileText, scorePairs, type MatchChallenge, type MatchProfile } from './matching.js'
+import { explainWithLlm, validateExplanation } from './explain.js'
+import { GeminiEmbeddings } from './provider.js'
+import { createDb } from '../database/db.js'
 
 const future = new Date(Date.now() + 30 * 86_400_000).toISOString()
 const past = new Date(Date.now() - 86_400_000).toISOString()
@@ -73,7 +73,7 @@ describe('hybrid AI matching', () => {
   })
 
   it('caches embeddings in pgvector and reuses them', async () => {
-    const { clearMemoryCache } = await import('./embeddings')
+    const { clearMemoryCache } = await import('./embeddings.js')
     clearMemoryCache()
     const db = await createDb({ memory: true })
     const e = new FakeEmbedder()
@@ -108,6 +108,16 @@ describe('hybrid AI matching', () => {
     const res = await app.inject({ method: 'POST', url: '/api/matching/rank', headers: csrf, payload: { profile: backend, challenges: [slowApi] } })
     expect(res.statusCode).toBe(503)
     expect(res.json().error).toBe('ai_provider_error')
+  })
+
+  it('turns provider network failures and timeouts into labelled 503s, not 500s', async () => {
+    const flaky = new GeminiEmbeddings('key', 'gemini-embedding-001', 768, (async () => {
+      throw new TypeError('fetch failed')
+    }) as typeof fetch)
+    const { app } = await makeApp({ embedder: flaky })
+    const res = await app.inject({ method: 'POST', url: '/api/matching/rank', headers: csrf, payload: { profile: backend, challenges: [slowApi] } })
+    expect(res.statusCode).toBe(503)
+    expect(res.json()).toMatchObject({ error: 'ai_provider_error', message: expect.stringMatching(/unreachable/) })
   })
 
   it('reports AI as unconfigured without an API key', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { csrf, makeApp, signUp, type Route } from '../test-utils'
+import { csrf, makeApp, signUp, type Route } from '../test-utils.js'
 
 const GH_ENV = { GITHUB_CLIENT_ID: 'gh-client', GITHUB_CLIENT_SECRET: 'gh-secret' }
 const FIGMA_ENV = { FIGMA_CLIENT_ID: 'fg-client', FIGMA_CLIENT_SECRET: 'fg-secret' }

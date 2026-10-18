@@ -1,0 +1,6 @@
+server/.data
+server/.env
+.env.local
+test-results
+playwright-report
+e2e

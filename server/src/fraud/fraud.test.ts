@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { csrf, makeApp, signUp } from '../test-utils'
-import { challengeIndicators, submissionIndicators, type ChallengeLike } from '../../../shared/challenge-risk'
+import { csrf, makeApp, signUp } from '../test-utils.js'
+import { challengeIndicators, submissionIndicators, type ChallengeLike } from '../../../shared/challenge-risk.js'
 
 type App = Awaited<ReturnType<typeof makeApp>>['app']
 const report = (app: App, cookie: string, targetId = 'ch-9') =>
@@ -77,7 +77,7 @@ describe('reporting, human review and appeals', () => {
     const flagId = (await db.query<{ id: string }>('select id from fraud_flags')).rows[0].id
     const patch = (cookie: string, body: object) => app.inject({ method: 'PATCH', url: `/api/admin/fraud/flags/${flagId}`, headers: { ...csrf, cookie }, payload: body })
     expect((await patch(reporters[0].cookie, { status: 'dismissed', note: 'not an admin trying' })).statusCode).toBe(403)
-    const admin = await signUp(app, 'admin@skillbridge.test')
+    const admin = await signUp(app, 'admin@pow.test')
     expect((await patch(admin.cookie, { status: 'dismissed' })).statusCode).toBe(400)
     expect((await patch(admin.cookie, { status: 'dismissed', note: 'Effort cap matches the brief after review — false positive.' })).statusCode).toBe(200)
     const flag = (await app.inject({ url: '/api/admin/fraud/flags', headers: { cookie: admin.cookie } })).json().flags[0]

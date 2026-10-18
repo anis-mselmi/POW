@@ -1,14 +1,14 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import type { Ctx } from '../context'
-import { requireUser } from '../auth/sessions'
-import { decrypt, encrypt, pkcePair, randomToken, sha256 } from '../lib/crypto'
-import { audit } from '../lib/audit'
-import { badRequest, notFound, unavailable } from '../lib/http'
-import { raiseFlag } from '../fraud/service'
-import { PROVIDER_MAP, PROVIDERS, ProviderAuthError, type ProviderId } from './providers'
-import { accessTokenFor, getAccount, markStatus, storeTokens, type ConnectedAccount } from './tokens'
-import { syncGithub } from './sync'
+import type { Ctx } from '../context.js'
+import { requireUser } from '../auth/sessions.js'
+import { decrypt, encrypt, pkcePair, randomToken, sha256 } from '../lib/crypto.js'
+import { audit } from '../lib/audit.js'
+import { badRequest, notFound, unavailable } from '../lib/http.js'
+import { raiseFlag } from '../fraud/service.js'
+import { PROVIDER_MAP, PROVIDERS, ProviderAuthError, type ProviderId } from './providers.js'
+import { accessTokenFor, getAccount, markStatus, storeTokens, type ConnectedAccount } from './tokens.js'
+import { syncGithub } from './sync.js'
 
 const STATE_TTL_MS = 10 * 60_000
 const providerParam = z.object({ provider: z.enum(['github', 'figma', 'linkedin']) })
@@ -110,7 +110,7 @@ export async function integrationRoutes(app: FastifyInstance, ctx: Ctx) {
           subjectUserId: user.id,
           rule: 'duplicate-account-link',
           risk: 'high',
-          reason: `Tried to connect a ${p.label} account that is already linked to another SkillBridge user.`,
+          reason: `Tried to connect a ${p.label} account that is already linked to another POW user.`,
           evidence: { provider, providerUserId: identity.providerUserId },
         })
         return backToApp(ctx, reply, { error: 'account_already_linked', provider })
