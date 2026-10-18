@@ -5,7 +5,7 @@ import { ROLE_HOME } from '@/lib/format'
 import { Wordmark } from '@/components/brand/BrandIcons'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from './TopbarWidgets'
-import { DemoBanner, PageSpinner } from './AppShell'
+import { PageSpinner } from './AppShell'
 
 export function PublicHeader({ links = true }: { links?: boolean }) {
   const user = useCurrentUser()
@@ -49,7 +49,6 @@ export function PublicHeader({ links = true }: { links?: boolean }) {
 export function PublicLayout() {
   return (
     <div className="min-h-screen">
-      <DemoBanner />
       <PublicHeader />
       <Suspense fallback={<PageSpinner />}>
         <Outlet />
@@ -61,7 +60,6 @@ export function PublicLayout() {
 export function BareLayout() {
   return (
     <div className="min-h-screen">
-      <DemoBanner />
       <PublicHeader links={false} />
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Suspense fallback={<PageSpinner />}>

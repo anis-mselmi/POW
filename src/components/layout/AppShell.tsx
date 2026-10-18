@@ -1,6 +1,6 @@
 import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { FlaskConical, Loader2, Menu } from 'lucide-react'
+import { Loader2, Menu } from 'lucide-react'
 import { useCurrentUser, useMyCompany } from '@/hooks/use-session'
 import { ROLE_LABEL } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -81,15 +81,6 @@ export function PageSpinner() {
   )
 }
 
-export function DemoBanner() {
-  return (
-    <div className="flex items-center justify-center gap-2 border-b border-foreground/10 bg-marker/25 px-4 py-1.5 text-center font-mono text-[10.5px] uppercase tracking-wider text-foreground/75">
-      <FlaskConical className="size-3" aria-hidden />
-      <span>Hackathon prototype · demo identities and records are fictional and stored in this browser</span>
-    </div>
-  )
-}
-
 export function AppShell() {
   const user = useCurrentUser()
   const [open, setOpen] = useState(false)
@@ -104,7 +95,6 @@ export function AppShell() {
           <SidebarNav user={user} />
         </aside>
         <div className="min-w-0 flex-1">
-          <DemoBanner />
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
