@@ -11,6 +11,9 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { isLive } from '@/services/api'
+import { AuditTrail, LiveAdminGate, LiveFraudMonitor, LiveVerificationQueue } from './LiveAdmin'
+import { DemoRiskScan } from './DemoRiskScan'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -90,7 +93,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Platform admin" title="Trust & Safety" description="Review reports, disputes and company verification requests. All moderation actions are simulated and stored locally." />
+      <PageHeader eyebrow="Platform admin" title="Trust & Safety" description="Live tabs act on real records through the API with server-side authorization. Demo tabs moderate the fictional dataset in this browser." />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard index={0} label="Open reports" value={d.open.length} icon={Flag} tone="rose" />
         <KpiCard index={1} label="Verification requests" value={d.pendingVerification.length} icon={Building2} tone="amber" />
@@ -98,13 +101,22 @@ export default function AdminDashboard() {
         <KpiCard index={3} label="Verified companies" value={companiesList.filter((c) => c.verification === 'verified').length} icon={BadgeCheck} tone="blue" hint={`of ${companiesList.length} total`} />
       </div>
 
-      <Tabs defaultValue="reports">
-        <TabsList className="flex-wrap">
-          <TabsTrigger value="reports">Reports & disputes</TabsTrigger>
-          <TabsTrigger value="verification">Company verification</TabsTrigger>
-          <TabsTrigger value="certificates">Certificate workflow</TabsTrigger>
+      <Tabs defaultValue={isLive ? 'live-verification' : 'reports'}>
+        <TabsList className="h-auto flex-wrap justify-start">
+          {isLive && <TabsTrigger value="live-verification">Live · verification queue</TabsTrigger>}
+          {isLive && <TabsTrigger value="live-fraud">Live · fraud monitoring</TabsTrigger>}
+          {isLive && <TabsTrigger value="live-audit">Live · audit trail</TabsTrigger>}
+          <TabsTrigger value="risk-scan">Risk indicators (demo data)</TabsTrigger>
+          <TabsTrigger value="reports">Demo · reports</TabsTrigger>
+          <TabsTrigger value="verification">Demo · companies</TabsTrigger>
+          <TabsTrigger value="certificates">Demo · certificates</TabsTrigger>
           <TabsTrigger value="policies">Policies</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="live-verification" className="mt-4"><LiveAdminGate><LiveVerificationQueue /></LiveAdminGate></TabsContent>
+        <TabsContent value="live-fraud" className="mt-4"><LiveAdminGate><LiveFraudMonitor /></LiveAdminGate></TabsContent>
+        <TabsContent value="live-audit" className="mt-4"><LiveAdminGate><AuditTrail /></LiveAdminGate></TabsContent>
+        <TabsContent value="risk-scan" className="mt-4"><DemoRiskScan /></TabsContent>
 
         <TabsContent value="reports" className="mt-4 space-y-6">
           <div className="grid gap-6 lg:grid-cols-[1fr_280px]">

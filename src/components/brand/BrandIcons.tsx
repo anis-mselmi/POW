@@ -29,20 +29,20 @@ export const LinkedinIcon = (p: P) => (
 export function Logo({ className = 'size-7' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#2563EB" />
-      <path d="M8 20c4-8 12-8 16 0" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-      <circle cx="8" cy="21" r="2.4" fill="#14B8A6" />
-      <circle cx="24" cy="21" r="2.4" fill="#14B8A6" />
+      <rect width="32" height="32" rx="5" style={{ fill: 'var(--foreground)' }} />
+      <path d="M7 21.5c3.5-8.5 14.5-8.5 18 0" strokeWidth="2.8" fill="none" strokeLinecap="square" style={{ stroke: 'var(--background)' }} />
+      <rect x="5" y="20" width="5" height="5" style={{ fill: 'var(--marker)' }} />
+      <rect x="22" y="20" width="5" height="5" style={{ fill: 'var(--marker)' }} />
     </svg>
   )
 }
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-semibold tracking-tight ${className ?? ''}`}>
+    <span className={`inline-flex items-center gap-2 ${className ?? ''}`}>
       <Logo />
-      <span>
-        SkillBridge <span className="text-primary">AI</span>
+      <span className="font-[family-name:var(--font-display)] text-[17px] font-bold tracking-tight">
+        SkillBridge<span className="ml-1 font-mono text-[11px] font-medium tracking-normal text-muted-foreground">AI</span>
       </span>
     </span>
   )

@@ -2,6 +2,8 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
+const isBrowserEnv = typeof window !== 'undefined'
+
 // Node 25+ exposes a non-functional global localStorage that shadows jsdom's; use an in-memory Storage.
 class MemoryStorage implements Storage {
   private map = new Map<string, string>()
@@ -24,18 +26,19 @@ class MemoryStorage implements Storage {
     this.map.set(key, String(value))
   }
 }
-if (typeof globalThis.localStorage?.setItem !== 'function') {
+if (isBrowserEnv && typeof globalThis.localStorage?.setItem !== 'function') {
   const storage = new MemoryStorage()
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
   Object.defineProperty(window, 'localStorage', { value: storage, configurable: true })
 }
 
 afterEach(() => {
+  if (!isBrowserEnv) return
   cleanup()
   localStorage.clear()
 })
 
-if (!window.matchMedia) {
+if (isBrowserEnv && !window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({
       matches: false,
@@ -54,7 +57,7 @@ class RO {
   unobserve() {}
   disconnect() {}
 }
-if (!('ResizeObserver' in window)) (window as unknown as { ResizeObserver: typeof RO }).ResizeObserver = RO
-if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
-if (!Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false
-if (!Element.prototype.releasePointerCapture) Element.prototype.releasePointerCapture = () => {}
+if (isBrowserEnv && !('ResizeObserver' in window)) (window as unknown as { ResizeObserver: typeof RO }).ResizeObserver = RO
+if (isBrowserEnv && !Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
+if (isBrowserEnv && !Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false
+if (isBrowserEnv && !Element.prototype.releasePointerCapture) Element.prototype.releasePointerCapture = () => {}

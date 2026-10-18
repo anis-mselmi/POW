@@ -13,6 +13,8 @@ import { Label } from '@/components/ui/label'
 import { PageHeader, PrototypeNotice } from '@/components/shared/Blocks'
 import { Pill } from '@/components/shared/Pill'
 import { PROVIDER_ICON } from '@/components/brand/provider-icons'
+import { isLive } from '@/services/api'
+import { LiveIntegrations } from './LiveIntegrations'
 
 const PROVIDERS: { id: IntegrationProvider; name: string; purpose: string }[] = [
   { id: 'github', name: 'GitHub', purpose: 'Link your profile so reviewers can browse public repositories and pull requests.' },
@@ -49,7 +51,7 @@ function ProviderCard({ provider, integration }: { provider: (typeof PROVIDERS)[
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 font-semibold">
             {provider.name}
-            {linked ? <Pill tone="teal" dot>Linked (demo)</Pill> : <Pill>Not linked</Pill>}
+            {linked ? <Pill tone="neutral" dot>Linked (demo)</Pill> : <Pill>Not linked</Pill>}
           </div>
           <p className="text-sm text-muted-foreground">{provider.purpose}</p>
         </div>
@@ -84,23 +86,35 @@ function ProviderCard({ provider, integration }: { provider: (typeof PROVIDERS)[
   )
 }
 
-export default function IntegrationsPage() {
+function DemoIntegrations() {
   const engineer = useCurrentEngineer()
   const all = useAppStore((s) => s.integrations)
   const mine = useMemo(() => all.filter((i) => i.engineerId === engineer?.id), [all, engineer])
 
   return (
-    <div>
-      <PageHeader eyebrow="Integrations" title="Connected profiles" description="Point companies to the places your work lives." />
+    <>
       <PrototypeNotice className="mb-6">
-        <strong>Link-based demo only.</strong> There is no OAuth authorization and entering a URL does not prove you own the account. “Linked” means the URL passed a format check and was saved in this browser. A production version would use authenticated provider APIs.
+        <strong>Demo mode — simulated.</strong> No OAuth authorization happens here and entering a URL does not prove you own the account. “Linked (demo)” only means the URL passed a format check and was saved in this browser. Live mode uses real GitHub, Figma and LinkedIn OAuth.
       </PrototypeNotice>
       <div className="grid gap-4 md:grid-cols-2">
         {PROVIDERS.map((p) => <ProviderCard key={p.id} provider={p} integration={mine.find((i) => i.provider === p.id)} />)}
       </div>
       <div className="mt-6 flex items-start gap-2 text-xs text-muted-foreground">
-        <Info className="mt-0.5 size-3.5" /> Linked URLs are also added to your profile and public portfolio.
+        <Info className="mt-0.5 size-3.5" /> Linked URLs are also added to your demo profile and portfolio.
       </div>
+    </>
+  )
+}
+
+export default function IntegrationsPage() {
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Integrations"
+        title="Connected profiles"
+        description={isLive ? 'Authorize read-only access so SkillBridge can import and check your contribution evidence.' : 'Point companies to the places your work lives.'}
+      />
+      {isLive ? <LiveIntegrations /> : <DemoIntegrations />}
     </div>
   )
 }

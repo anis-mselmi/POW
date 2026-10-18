@@ -17,6 +17,11 @@ import { StatusTimeline, StepProgress } from '@/components/shared/Timeline'
 import { RubricBars } from '@/components/shared/RubricBars'
 import { ReportDialog } from '@/components/shared/ReportDialog'
 import { FigmaIcon, GithubIcon } from '@/components/brand/BrandIcons'
+import { EvidencePanel } from '@/components/shared/EvidencePanel'
+import { runEvidenceChecks } from '@/services/evidence-flow'
+import { isLive } from '@/services/api'
+import { useState } from 'react'
+import { Loader2, ShieldCheck } from 'lucide-react'
 
 const STEPS: SubmissionStatus[] = ['draft', 'submitted', 'under-review', 'accepted']
 
@@ -27,6 +32,8 @@ export default function WorkspacePage() {
   const allEvaluations = useAppStore((s) => s.evaluations)
   const certificates = useAppStore((s) => s.certificates)
   const toggleMilestone = useAppStore((s) => s.toggleMilestone)
+  const attach = useAppStore((s) => s.attachEvidenceChecks)
+  const [checking, setChecking] = useState(false)
   const engineer = useCurrentEngineer()
   const state = useChallengeState(challenge, engineer?.id)
   const sub = state?.submission
@@ -206,6 +213,34 @@ export default function WorkspacePage() {
               <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">{challenge.submissionInstructions.map((s) => <li key={s}>{s}</li>)}</ol>
             </div>
           </Card>
+
+          {sub && (sub.prUrl || sub.figmaUrl) && (
+            <Card className="gap-4 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">Evidence checks</h2>
+                {isLive && (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={checking}
+                    onClick={async () => {
+                      setChecking(true)
+                      const out = await runEvidenceChecks(challenge, sub, sub.id)
+                      setChecking(false)
+                      if (out.status === 'skipped') toast.info(out.reason)
+                      else {
+                        attach(challenge.id, out.checks)
+                        toast.success('Evidence re-checked')
+                      }
+                    }}
+                  >
+                    {checking ? <Loader2 className="animate-spin" /> : <ShieldCheck />} {sub.evidenceChecks?.length ? 'Re-check' : 'Check now'}
+                  </Button>
+                )}
+              </div>
+              <EvidencePanel checks={sub.evidenceChecks} />
+            </Card>
+          )}
 
           {sub && (
             <Card className="gap-4 p-5">

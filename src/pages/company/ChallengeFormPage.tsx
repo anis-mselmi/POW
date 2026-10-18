@@ -5,6 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Eye, Rocket, Save, Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
+import { challengeIndicators } from '../../../shared/challenge-risk'
+import { isLive } from '@/services/api'
+import { useLiveSession } from '@/services/live-session'
+import { fraudApi } from '@/services/admin'
+import { Pill } from '@/components/shared/Pill'
 import { useMyCompany } from '@/hooks/use-session'
 import { quizzes } from '@/data/quizzes'
 import { CATEGORY_LABEL, DIFFICULTY_LABEL } from '@/lib/format'
@@ -37,6 +42,7 @@ export default function ChallengeFormPage() {
   const existing = useAppStore((s) => s.challenges.find((c) => c.id === id))
   const allVacancies = useAppStore((s) => s.vacancies)
   const save = useAppStore((s) => s.saveChallenge)
+  const allChallenges = useAppStore((s) => s.challenges)
   const navigate = useNavigate()
   const [preview, setPreview] = useState<Challenge>()
   const vacancies = useMemo(() => allVacancies.filter((v) => v.companyId === company?.id), [allVacancies, company])
@@ -45,6 +51,15 @@ export default function ChallengeFormPage() {
   const e = form.formState.errors
   const compType = useWatch({ control: form.control, name: 'compensationType' })
   const recruiting = useWatch({ control: form.control, name: 'recruitmentOpportunity' })
+  const watched = useWatch({ control: form.control }) as ChallengeFormValues
+  const indicators = useMemo(() => {
+    try {
+      const input = toChallengeInput({ ...EMPTY_CHALLENGE, ...watched })
+      return challengeIndicators({ ...input, id: existing?.id ?? 'draft', companyId: company?.id ?? '' }, allChallenges)
+    } catch {
+      return []
+    }
+  }, [watched, existing, company, allChallenges])
 
   if (id && (!existing || existing.companyId !== company?.id)) {
     return <EmptyState title="Challenge not found" description="You can only edit your own company’s challenges." action={<Button asChild><Link to="/company/challenges">Back</Link></Button>} />
@@ -56,6 +71,12 @@ export default function ChallengeFormPage() {
       if (!res.ok) {
         toast.error(res.error)
         return
+      }
+      if (publish && isLive && useLiveSession.getState().user) {
+        const input = toChallengeInput(v)
+        void fraudApi
+          .checkChallenge({ challenge: { ...input, id: res.id!, companyId: company!.id }, siblings: allChallenges.filter((c) => c.companyId === company!.id && c.id !== res.id).map((c) => ({ ...c })), record: true })
+          .catch(() => undefined)
       }
       if (publish) {
         toast.success(existing?.status === 'published' ? 'Changes published' : 'Challenge published', {
@@ -166,6 +187,21 @@ export default function ChallengeFormPage() {
             </div>
           </div>
         </Card>
+
+        {indicators.length > 0 && (
+          <div className="space-y-2 border-l-[3px] border-warning bg-warning/5 p-4">
+            <div className="eyebrow text-warning">Trust & safety indicators · reviewed by moderators</div>
+            <ul className="space-y-1 text-sm">
+              {indicators.map((i) => (
+                <li key={i.rule} className="flex gap-2">
+                  <Pill tone={i.risk === 'high' ? 'red' : i.risk === 'medium' ? 'amber' : 'neutral'}>{i.risk}</Pill>
+                  <span>{i.reason}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">Publishing is still allowed. These rule-based checks are shown to platform moderators for human review{isLive ? ' (recorded on the server when you are signed in to a live account)' : ''}.</p>
+          </div>
+        )}
 
         <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t bg-background/90 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end">
           <Button type="button" variant="ghost" onClick={openPreview}><Eye /> Preview</Button>

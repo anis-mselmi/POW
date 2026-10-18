@@ -20,5 +20,5 @@
     "noUncheckedSideEffectImports": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src"], "exclude": ["e2e"]
+  "include": ["src", "shared"], "exclude": ["e2e"]
 }

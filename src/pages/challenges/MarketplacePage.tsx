@@ -3,10 +3,11 @@ import { SearchX, Search, SlidersHorizontal, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { useApplicantCount, useCompanyMap, useCurrentEngineer, useCurrentUser } from '@/hooks/use-session'
-import { computeMatch } from '@/lib/matching'
+import { demonstratedSkills, useMatches } from '@/services/matching'
+import { SourceTag } from '@/components/shared/MatchScore'
 import { allTechnologies, EMPTY_FILTERS, filterChallenges, sortChallenges, type ChallengeFilters, type CompensationFilter, type SortKey } from '@/lib/filters'
 import { CATEGORY_LABEL, DIFFICULTY_LABEL } from '@/lib/format'
-import type { ChallengeCategory, Difficulty, MatchResult } from '@/types'
+import type { ChallengeCategory, Difficulty } from '@/types'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -61,11 +62,11 @@ export default function MarketplacePage() {
   const set = (patch: Partial<ChallengeFilters>) => setFilters((f) => ({ ...f, ...patch }))
 
   const techs = useMemo(() => allTechnologies(challenges), [challenges])
-  const matches = useMemo(() => {
-    const m = new Map<string, MatchResult>()
-    if (engineer) challenges.forEach((c) => m.set(c.id, computeMatch(engineer, c)))
-    return m
-  }, [challenges, engineer])
+  const submissions = useAppStore((s) => s.submissions)
+  const published = useMemo(() => challenges.filter((c) => c.status === 'published'), [challenges])
+  const demonstrated = useMemo(() => (engineer ? demonstratedSkills(engineer.id, submissions, challenges) : []), [engineer, submissions, challenges])
+  const { set: matchSet, loading: matchLoading } = useMatches(engineer, published, demonstrated)
+  const matches = useMemo(() => matchSet?.matches ?? new Map(), [matchSet])
 
   const results = useMemo(() => {
     const filtered = filterChallenges(challenges, filters, { companies, saved })
@@ -80,7 +81,7 @@ export default function MarketplacePage() {
       <PageHeader
         eyebrow="Marketplace"
         title="Technical challenges"
-        description="Real, scoped problems from verified demo companies. Every challenge shows compensation, an effort cap and whether it can lead to a hire."
+        description="Scoped engineering problems from fictional demo companies. Every challenge shows compensation, an effort cap and whether it can lead to a hire."
       />
 
       <div className="sticky top-14 z-20 -mx-4 mb-5 space-y-3 border-b bg-background/90 px-4 pb-4 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
@@ -182,7 +183,13 @@ export default function MarketplacePage() {
 
       <div className="mb-3 text-sm text-muted-foreground" aria-live="polite">
         {results.length} challenge{results.length === 1 ? '' : 's'}
-        {engineer && sort === 'match' && ' · ranked by prototype match score'}
+        {engineer && sort === 'match' && (matchLoading ? ' · computing AI match scores…' : ' · ranked by match score')}
+        {engineer && matchSet && (
+          <span className="ml-2 inline-flex items-center gap-1.5">
+            <SourceTag source={matchSet.source} model={matchSet.model} reason={matchSet.fallbackReason} />
+            {matchSet.source === 'rules' && matchSet.fallbackReason && matchSet.fallbackReason !== 'Demo mode' && <span className="text-warning">AI unavailable — showing rule-based scores ({matchSet.fallbackReason})</span>}
+          </span>
+        )}
       </div>
 
       {results.length === 0 ? (
@@ -200,7 +207,7 @@ export default function MarketplacePage() {
                 challenge={c}
                 company={companies.get(c.companyId)}
                 applicants={applicants(c)}
-                match={matches.get(c.id)}
+                match={engineer ? (matchLoading ? 'pending' : matches.get(c.id)) : undefined}
                 saved={saved.includes(c.id)}
                 onToggleSave={
                   user

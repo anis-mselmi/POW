@@ -4,7 +4,9 @@ import { ArrowLeft, Briefcase, CalendarClock, CheckCircle2, Clock, FileQuestion,
 import { useAppStore } from '@/store/app-store'
 import { useApplicantCount, useCurrentEngineer, useCurrentUser } from '@/hooks/use-session'
 import { quizById } from '@/data/quizzes'
-import { computeMatch } from '@/lib/matching'
+import { demonstratedSkills, useMatchExplanation } from '@/services/matching'
+import { useMemo } from 'react'
+import { Loader2 } from 'lucide-react'
 import { daysUntil, formatDate, formatMoney } from '@/lib/format'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -52,13 +54,16 @@ export default function ChallengeDetailsPage() {
   const user = useCurrentUser()
   const engineer = useCurrentEngineer()
   const applicants = useApplicantCount()
+  const submissions = useAppStore((s) => s.submissions)
+  const allChallenges = useAppStore((s) => s.challenges)
+  const demonstrated = useMemo(() => (engineer ? demonstratedSkills(engineer.id, submissions, allChallenges) : []), [engineer, submissions, allChallenges])
+  const ai = useMatchExplanation(engineer, challenge, demonstrated)
 
   if (!challenge || !user) {
     return <EmptyState title="Challenge not found" description="It may have been archived or removed from this demo." action={<Button asChild><Link to="/challenges">Back to marketplace</Link></Button>} />
   }
 
   const quiz = quizById(challenge.quizId)
-  const match = engineer ? computeMatch(engineer, challenge) : undefined
   const days = daysUntil(challenge.deadline)
 
   return (
@@ -204,9 +209,17 @@ export default function ChallengeDetailsPage() {
             </div>
           </Card>
           <ChallengeActions challenge={challenge} user={user} />
-          {match && (
+          {engineer && (
             <Card className="p-5">
-              <MatchDetails match={match} />
+              {ai.loading ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Computing AI match and explanation…
+                </div>
+              ) : ai.data ? (
+                <MatchDetails match={ai.data.match} summary={ai.data.text} summarySource={ai.data.textSource} />
+              ) : ai.fallback ? (
+                <MatchDetails match={ai.fallback} fallbackReason={ai.error} />
+              ) : null}
             </Card>
           )}
         </aside>

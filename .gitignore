@@ -5,3 +5,9 @@ coverage
 test-results
 playwright-report
 .vite
+
+# local secrets & data
+.env
+.env.local
+server/.env
+server/.data

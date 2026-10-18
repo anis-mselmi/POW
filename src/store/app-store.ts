@@ -5,6 +5,7 @@ import type {
   ChallengeStatus,
   ChallengeSubmission,
   EngineerProfile,
+  EvidenceCheck,
   IntegrationProvider,
   InterviewInvitation,
   Notification,
@@ -117,6 +118,7 @@ interface Actions {
   toggleMilestone: (challengeId: string, milestone: string) => ActionResult
   saveSubmissionDraft: (challengeId: string, input: SubmissionInput) => ActionResult
   submitSolution: (challengeId: string, input: SubmissionInput) => ActionResult
+  attachEvidenceChecks: (challengeId: string, checks: EvidenceCheck[]) => ActionResult
 
   startReview: (submissionId: string) => ActionResult
   evaluateSubmission: (submissionId: string, input: EvaluationInput) => ActionResult
@@ -489,6 +491,15 @@ export const useAppStore = create<AppState>()(
           return ok(sub.id)
         },
 
+        attachEvidenceChecks: (challengeId, checks) => {
+          const eng = myEngineer()
+          if (!eng) return fail('Switch to an engineer account.')
+          const existing = get().submissions.find((s) => s.challengeId === challengeId && s.engineerId === eng.id)
+          if (!existing) return fail('Submission not found.')
+          upsertSubmission(challengeId, eng.id, { evidenceChecks: checks })
+          return ok(existing.id)
+        },
+
         startReview: (submissionId) => {
           const r = reviewerFor(submissionId)
           if ('error' in r) return fail(r.error!)
@@ -529,7 +540,7 @@ export const useAppStore = create<AppState>()(
           const engUser = engineerUserId(sub.engineerId)
           const eng = get().engineers.find((e) => e.id === sub.engineerId)
           const titles: Record<ReviewDecision, string> = {
-            accepted: 'Contribution accepted 🎉',
+            accepted: 'Contribution accepted',
             'revision-requested': 'Revision requested',
             rejected: 'Submission not accepted',
           }

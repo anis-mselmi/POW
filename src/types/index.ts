@@ -210,9 +210,51 @@ export interface ChallengeSubmission {
   supportingLinks: string[]
   milestonesDone: string[]
   history: StatusEvent<SubmissionStatus>[]
+  /** Server-side evidence checks (live mode only). Absent in demo mode. */
+  evidenceChecks?: EvidenceCheck[]
   createdAt: string
   updatedAt: string
 }
+
+export interface PrEvidenceResult {
+  id: string
+  url: string
+  repository: string
+  number: number
+  accessible: boolean
+  accessNote: string
+  tokenUsed: 'your-github-oauth-token' | 'server-token' | 'unauthenticated'
+  author: { login: string; id: string } | null
+  connectedAccount: { login: string | null } | null
+  authorship: 'opened-by-connected-account' | 'author-mismatch' | 'unverified-no-connected-account' | 'unknown-inaccessible'
+  repoMatchesChallenge: boolean | null
+  expectedRepository: string | null
+  state: string | null
+  merged: boolean | null
+  mergedAt: string | null
+  reviews: { approved: number; changesRequested: number; commented: number } | null
+  commits: { total: number; byConnectedAccount: number | null } | null
+  title: string | null
+  checkedAt: string
+  statements: string[]
+}
+
+export interface FigmaEvidenceResult {
+  id: string
+  url: string
+  fileKey: string
+  accessible: boolean
+  accessNote: string
+  fileName: string | null
+  lastTouchedAt: string | null
+  versionCount: number | null
+  contributorVersions: number | null
+  authorship: 'connected-account-saved-versions' | 'unverified-authorship' | 'figma-not-connected' | 'unknown-inaccessible'
+  checkedAt: string
+  statements: string[]
+}
+
+export type EvidenceCheck = { kind: 'github-pr'; result: PrEvidenceResult } | { kind: 'figma-file'; result: FigmaEvidenceResult } | { kind: 'error'; url: string; message: string; checkedAt: string }
 
 export type RubricKey = 'correctness' | 'codeQuality' | 'problemSolving' | 'testing' | 'documentation' | 'communication'
 

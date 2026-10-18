@@ -1,49 +1,30 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import {
-  ArrowRight,
-  Award,
-  BadgeCheck,
-  Briefcase,
-  ClipboardCheck,
-  Code2,
-  FileQuestion,
-  Gauge,
-  GraduationCap,
-  Hourglass,
-  KanbanSquare,
-  Layers,
-  ListChecks,
-  Scale,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Timer,
-  UserX,
-  Wallet,
-} from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useApplicantCount } from '@/hooks/use-session'
 import { RECRUITMENT_STAGES } from '@/lib/workflow'
+import { STAGE_LABEL } from '@/lib/format'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { ChallengeCard } from '@/components/shared/ChallengeCard'
 import { RubricBars } from '@/components/shared/RubricBars'
-import { StageBadge } from '@/components/shared/Pill'
 import { CertificateDocument } from '@/components/shared/CertificateDocument'
 import { FigmaIcon, GithubIcon, GitlabIcon, LinkedinIcon, Wordmark } from '@/components/brand/BrandIcons'
-import { Progress } from '@/components/ui/progress'
 
-function Section({ id, eyebrow, title, description, children, muted }: { id?: string; eyebrow: string; title: ReactNode; description?: ReactNode; children: ReactNode; muted?: boolean }) {
+function Section({ id, n, eyebrow, title, intro, children, tinted }: { id?: string; n: string; eyebrow: string; title: ReactNode; intro?: ReactNode; children: ReactNode; tinted?: boolean }) {
   return (
-    <section id={id} className={muted ? 'border-y bg-muted/40' : ''}>
-      <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-20 sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.4 }} className="mb-10 max-w-2xl">
-          <div className="text-sm font-medium text-primary">{eyebrow}</div>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
-          {description && <p className="mt-3 text-muted-foreground">{description}</p>}
+    <section id={id} className={tinted ? 'border-y border-foreground/15 bg-foreground/[0.03]' : ''}>
+      <div className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6">
+        <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.45 }} className="mb-12 grid gap-6 lg:grid-cols-[180px_1fr]">
+          <div className="eyebrow pt-2 text-foreground">
+            § {n} <span className="text-muted-foreground">— {eyebrow}</span>
+          </div>
+          <div className="max-w-3xl">
+            <h2 className="text-4xl font-bold leading-[1.02] tracking-[-0.035em] sm:text-5xl">{title}</h2>
+            {intro && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/70">{intro}</p>}
+          </div>
         </motion.div>
         {children}
       </div>
@@ -51,109 +32,106 @@ function Section({ id, eyebrow, title, description, children, muted }: { id?: st
   )
 }
 
-function Feature({ icon: Icon, title, children }: { icon: typeof Search; title: string; children: ReactNode }) {
-  return (
-    <div className="flex gap-3">
-      <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-        <Icon className="size-4" aria-hidden />
-      </div>
-      <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <p className="mt-0.5 text-sm text-muted-foreground">{children}</p>
-      </div>
-    </div>
-  )
-}
-
 export function HowItWorks() {
   const steps = [
-    { icon: Search, title: 'Discover', text: 'Browse real challenges from verified companies, ranked by an explainable match score.' },
-    { icon: FileQuestion, title: 'Qualify', text: 'Pass a short, timed technical quiz to unlock the challenge workspace.' },
-    { icon: Code2, title: 'Contribute', text: 'Solve the problem in your own repo and submit a pull request with your reasoning.' },
-    { icon: Award, title: 'Get recognised & hired', text: 'Company engineers review your work, issue a certificate and invite you to interview.' },
+    ['Discover', 'Browse scoped problems from real engineering teams, ranked by an explainable match score — AI embeddings in live mode.'],
+    ['Qualify', 'Pass a short, timed technical quiz. It only unlocks the workspace; it never counts as a hiring decision.'],
+    ['Contribute', 'Solve it in your own repository. Submit the pull request — in live mode the API checks it against your connected GitHub account.'],
+    ['Get recognised', 'Company engineers score the work on a six-part rubric, approve a certificate, and can invite you to interview.'],
   ]
   return (
-    <Section id="how" eyebrow="How SkillBridge AI works" title="From real problem to real offer in four steps">
-      <div className="grid gap-4 md:grid-cols-4">
-        {steps.map((s, i) => (
-          <Card key={s.title} className="relative gap-3 p-5">
-            <span className="absolute right-4 top-4 font-mono text-xs text-muted-foreground">0{i + 1}</span>
-            <div className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
-              <s.icon className="size-5" aria-hidden />
-            </div>
-            <h3 className="font-semibold">{s.title}</h3>
-            <p className="text-sm text-muted-foreground">{s.text}</p>
-          </Card>
+    <Section id="how" n="01" eyebrow="How it works" title="From a real problem to a real offer.">
+      <ol className="grid border-t border-foreground/80 md:grid-cols-4">
+        {steps.map(([t, d], i) => (
+          <li key={t} className="border-b border-foreground/15 py-7 pr-6 md:border-b-0 md:border-r md:pl-6 md:first:pl-0 md:last:border-r-0">
+            <div className="font-mono text-[13px] text-muted-foreground">0{i + 1}</div>
+            <h3 className="mt-6 text-2xl font-bold tracking-tight">{t}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-foreground/70">{d}</p>
+          </li>
         ))}
-      </div>
+      </ol>
     </Section>
   )
 }
 
 export function Problems() {
-  const problems = [
-    { icon: UserX, title: 'CVs hide real ability', text: 'Graduates and career-changers without big-name employers get filtered out before anyone sees their work.' },
-    { icon: Hourglass, title: 'Take-home tests are opaque', text: 'Unpaid, unbounded assignments disappear into a void with no feedback and no credit.' },
-    { icon: Layers, title: 'Companies drown in noise', text: 'Hundreds of unverified applications per role, with no signal on who can actually ship.' },
-    { icon: Scale, title: 'Access depends on network', text: 'Referrals and prestige decide who gets a first interview, not demonstrated skill.' },
+  const rows = [
+    ['A CV and a famous employer', 'A merged pull request on a real codebase'],
+    ['Unpaid take-home with no deadline', 'Compensation and an effort cap, shown up front'],
+    ['Silence after you submit', 'A written rubric review from the team’s engineers'],
+    ['“We’ll keep your profile on file”', 'A recruiter pipeline built on accepted work'],
+    ['Referrals decide the first interview', 'Evidence decides it — and it is portable'],
   ]
   return (
-    <Section eyebrow="The problem" title="Hiring still runs on proxies for skill" description="SkillBridge AI replaces proxies with evidence: scoped, compensated work reviewed by the engineers who would be your colleagues." muted>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {problems.map((p) => (
-          <Card key={p.title} className="gap-2 p-5">
-            <p.icon className="size-5 text-rose-500" aria-hidden />
-            <h3 className="font-semibold">{p.title}</h3>
-            <p className="text-sm text-muted-foreground">{p.text}</p>
-          </Card>
+    <Section n="02" eyebrow="The problem" title={<>Hiring still runs on <span className="font-[family-name:var(--font-serif)] font-medium italic">proxies</span> for skill.</>} intro="SkillBridge swaps each proxy for a piece of evidence that a company engineer has actually looked at." tinted>
+      <div className="overflow-hidden rounded-lg border border-foreground/20 bg-card">
+        <div className="grid grid-cols-2 border-b border-foreground/20 bg-foreground text-background">
+          <div className="eyebrow px-5 py-3 text-background/70">Today — proxies</div>
+          <div className="eyebrow border-l border-background/20 px-5 py-3 text-marker">SkillBridge — evidence</div>
+        </div>
+        {rows.map(([a, b]) => (
+          <div key={a} className="grid grid-cols-2 border-b border-foreground/10 last:border-0">
+            <div className="px-5 py-4 text-[15px] text-foreground/55 line-through decoration-foreground/25">{a}</div>
+            <div className="border-l border-foreground/10 px-5 py-4 text-[15px] font-medium">{b}</div>
+          </div>
         ))}
       </div>
     </Section>
   )
 }
 
+function Column({ id, kicker, title, items, cta, to }: { id: string; kicker: string; title: string; items: [string, string][]; cta: string; to: string }) {
+  return (
+    <div id={id} className="scroll-mt-20">
+      <div className="eyebrow text-foreground">{kicker}</div>
+      <h3 className="mt-3 text-3xl font-bold tracking-tight">{title}</h3>
+      <ul className="mt-8 divide-y divide-foreground/10 border-y border-foreground/15">
+        {items.map(([t, d]) => (
+          <li key={t} className="grid gap-1 py-4 sm:grid-cols-[180px_1fr]">
+            <span className="font-semibold">{t}</span>
+            <span className="text-foreground/70">{d}</span>
+          </li>
+        ))}
+      </ul>
+      <Link to={to} className="mt-6 inline-flex items-center gap-1.5 font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">
+        {cta} <ArrowRight className="size-4" />
+      </Link>
+    </div>
+  )
+}
+
 export function Audiences() {
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-20 sm:px-6 lg:grid-cols-2">
-      <Card id="engineers" className="scroll-mt-20 gap-6 p-7">
-        <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-primary">
-            <GraduationCap className="size-4" aria-hidden /> For engineers
-          </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Build a track record companies trust</h2>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Feature icon={Sparkles} title="Explainable matching">See why a challenge fits you — and which skill to build next.</Feature>
-          <Feature icon={Wallet} title="Transparent pay">Compensation and effort caps are shown before you apply.</Feature>
-          <Feature icon={ClipboardCheck} title="Real feedback">Every submission gets a rubric-based review from company engineers.</Feature>
-          <Feature icon={Award} title="Portable proof">Certificates and a public portfolio you can share anywhere.</Feature>
-        </div>
-        <Button asChild variant="outline" className="w-fit">
-          <Link to="/select-role">
-            Try as an engineer <ArrowRight />
-          </Link>
-        </Button>
-      </Card>
-      <Card id="companies" className="scroll-mt-20 gap-6 p-7">
-        <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-teal">
-            <Briefcase className="size-4" aria-hidden /> For companies
-          </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Hire from evidence, not keywords</h2>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Feature icon={ListChecks} title="Structured challenges">Publish scoped problems with quizzes, criteria and effort limits.</Feature>
-          <Feature icon={Gauge} title="Pre-qualified candidates">Only engineers who pass your quiz can submit.</Feature>
-          <Feature icon={ShieldCheck} title="Supervised reviews">Your engineers score submissions on a shared rubric.</Feature>
-          <Feature icon={KanbanSquare} title="Built-in pipeline">Shortlist and invite directly from accepted contributions.</Feature>
-        </div>
-        <Button asChild variant="outline" className="w-fit">
-          <Link to="/company/challenges/new">
-            Post a challenge <ArrowRight />
-          </Link>
-        </Button>
-      </Card>
-    </div>
+    <Section n="03" eyebrow="Who it is for" title="Two sides, one source of truth.">
+      <div className="grid gap-16 lg:grid-cols-2">
+        <Column
+          id="engineers"
+          kicker="Engineers"
+          title="Build a record companies trust."
+          to="/select-role"
+          cta="Try it as an engineer"
+          items={[
+            ['Explainable matching', 'See which of your skills matter for a challenge — and which to learn next.'],
+            ['Transparent pay', 'Compensation and maximum effort are on every card.'],
+            ['Real feedback', 'Every decision comes with rubric scores and written notes.'],
+            ['Portable proof', 'Certificates with a public verification page, and a portfolio.'],
+          ]}
+        />
+        <Column
+          id="companies"
+          kicker="Companies"
+          title="Hire from evidence, not keywords."
+          to="/company/challenges/new"
+          cta="Post a challenge"
+          items={[
+            ['Scoped challenges', 'Quizzes, criteria, milestones and an effort cap in one form.'],
+            ['Pre-qualified pool', 'Only engineers who pass your quiz can submit.'],
+            ['Checked evidence', 'PR authorship, merge and review status pulled from GitHub.'],
+            ['Built-in pipeline', 'Shortlist and invite straight from accepted work.'],
+          ]}
+        />
+      </div>
+    </Section>
   )
 }
 
@@ -163,14 +141,14 @@ export function MarketplacePreview() {
   const count = useApplicantCount()
   const preview = challenges.filter((c) => c.status === 'published').slice(0, 6)
   return (
-    <Section id="marketplace" eyebrow="Challenge marketplace" title="Real problems from real engineering teams" description="All companies and projects shown are fictional demo data." muted>
+    <Section id="marketplace" n="04" eyebrow="Marketplace" title="Real problems, from real teams." intro="The companies and projects below are fictional demo data — clearly labelled as such." tinted>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {preview.map((c, i) => (
           <ChallengeCard key={c.id} challenge={c} company={companies.find((x) => x.id === c.companyId)} applicants={count(c)} index={i} />
         ))}
       </div>
-      <div className="mt-8 text-center">
-        <Button asChild size="lg">
+      <div className="mt-10">
+        <Button asChild size="lg" className="h-12 rounded-[3px] bg-foreground px-6 text-background hover:bg-foreground/85">
           <Link to="/challenges">
             Browse all {challenges.filter((c) => c.status === 'published').length} challenges <ArrowRight />
           </Link>
@@ -182,41 +160,31 @@ export function MarketplacePreview() {
 
 export function QualificationAndReview() {
   return (
-    <Section eyebrow="Qualification & evaluation" title="Fair gates, supervised reviews" description="Short objective quizzes protect company reviewers' time. Company engineers then evaluate every accepted contribution on a transparent rubric.">
+    <Section n="05" eyebrow="Qualification & review" title="Fair gates. Supervised reviews." intro="Short objective quizzes protect reviewers’ time. Company engineers then evaluate every contribution on the same transparent rubric.">
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="gap-4 p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              <Timer className="size-4 text-primary" aria-hidden /> React qualification
-            </div>
-            <span className="font-mono text-sm text-muted-foreground">05:42</span>
+        <div className="rounded-lg border border-foreground/20 bg-card p-6">
+          <div className="flex items-center justify-between font-mono text-xs">
+            <span className="eyebrow text-foreground">React qualification · Q4 / 6</span>
+            <span className="tabular-nums">05:42</span>
           </div>
-          <Progress value={66} className="h-1.5" />
-          <div className="rounded-lg border bg-muted/40 p-4">
-            <div className="text-xs text-muted-foreground">Question 4 of 6 · Code reading</div>
-            <p className="mt-1 text-sm font-medium">Clicking the button once increments count by how much?</p>
-            <pre className="mt-3 overflow-x-auto rounded-md bg-navy p-3 font-mono text-xs text-slate-200">{`setCount(count + 1)\nsetCount(count + 1)\nsetCount(count + 1)`}</pre>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              {['1', '2', '3', '0'].map((o, i) => (
-                <div key={o} className={`rounded-md border px-3 py-2 ${i === 0 ? 'border-primary bg-primary/5 font-medium' : ''}`}>
-                  {o}
-                </div>
-              ))}
-            </div>
+          <p className="mt-5 text-lg font-semibold">Clicking the button once increments count by how much?</p>
+          <pre className="mt-4 overflow-x-auto rounded-[3px] bg-navy p-4 font-mono text-[13px] leading-relaxed text-[#e9e6dd]">{`setCount(count + 1)\nsetCount(count + 1)\nsetCount(count + 1)`}</pre>
+          <div className="mt-4 grid grid-cols-4 gap-2 font-mono text-sm">
+            {['1', '2', '3', '0'].map((o, i) => (
+              <div key={o} className={`rounded-[3px] border px-3 py-2.5 text-center ${i === 0 ? 'border-foreground bg-foreground text-background' : 'border-foreground/20'}`}>
+                {o}
+              </div>
+            ))}
           </div>
-          <ul className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
-            <li>• 70% to pass</li>
-            <li>• 3 attempts max</li>
-            <li>• Explanations after submit</li>
-          </ul>
-        </Card>
-        <Card className="gap-4 p-6">
-          <div className="flex items-center gap-2 font-semibold">
-            <ShieldCheck className="size-4 text-teal" aria-hidden /> Company-supervised evaluation
-          </div>
+          <p className="mt-5 text-sm text-foreground/60">70% to pass · 3 attempts · explanations after you submit.</p>
+        </div>
+        <div className="rounded-lg border border-foreground/20 bg-card p-6">
+          <div className="eyebrow mb-5 text-foreground">Reviewer rubric · NovaGrid Systems (demo)</div>
           <RubricBars scores={{ correctness: 5, codeQuality: 5, problemSolving: 5, testing: 4, documentation: 5, communication: 4 }} />
-          <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">“Great measurements and a very clean PR. The Redis TTL trade-off was well argued.” — Staff Engineer, NovaGrid Systems (fictional)</p>
-        </Card>
+          <blockquote className="mt-5 border-l-[3px] border-marker pl-4 font-[family-name:var(--font-serif)] text-lg italic leading-snug text-foreground/80">
+            “Great measurements and a very clean PR. The Redis TTL trade-off was well argued.”
+          </blockquote>
+        </div>
       </div>
     </Section>
   )
@@ -224,20 +192,20 @@ export function QualificationAndReview() {
 
 export function IntegrationsConcept() {
   const items = [
-    { icon: GithubIcon, name: 'GitHub', text: 'Submit pull requests and link repositories as evidence.' },
-    { icon: GitlabIcon, name: 'GitLab', text: 'Link merge requests and projects hosted on GitLab.' },
-    { icon: FigmaIcon, name: 'Figma', text: 'Share design files for product and UX challenges.' },
-    { icon: LinkedinIcon, name: 'LinkedIn', text: 'Point recruiters to your professional profile.' },
+    { icon: GithubIcon, name: 'GitHub', text: 'OAuth (read:user). Imports public repos, PRs and commits; checks submitted PRs for author, merge and review status.' },
+    { icon: FigmaIcon, name: 'Figma', text: 'OAuth. Reads file metadata and version history you can access. Access is never treated as proof of authorship.' },
+    { icon: LinkedinIcon, name: 'LinkedIn', text: 'OpenID Connect identity only (name, verified email). Manually entered profile URLs are labelled unverified.' },
+    { icon: GitlabIcon, name: 'GitLab', text: 'Not connected yet. GitLab links can be submitted as evidence, but they are not checked automatically.' },
   ]
   return (
-    <Section eyebrow="Integrations concept" title="Your work stays where it lives" description="In this prototype, integrations are link-based only: no OAuth, no ownership verification. A production version would use authenticated provider APIs." muted>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <Section n="06" eyebrow="Integrations" title="Your work stays where it lives." intro="In live mode these are real OAuth connections with encrypted, server-side tokens. In demo mode they are clearly marked as simulated." tinted>
+      <div className="grid divide-y divide-foreground/15 border-y border-foreground/15 md:grid-cols-4 md:divide-x md:divide-y-0">
         {items.map((i) => (
-          <Card key={i.name} className="gap-3 p-5">
+          <div key={i.name} className="py-6 md:px-6 md:first:pl-0">
             <i.icon className="size-6" />
-            <h3 className="font-semibold">{i.name}</h3>
-            <p className="text-sm text-muted-foreground">{i.text}</p>
-          </Card>
+            <h3 className="mt-5 text-xl font-bold">{i.name}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-foreground/70">{i.text}</p>
+          </div>
         ))}
       </div>
     </Section>
@@ -249,24 +217,20 @@ export function CertificatesAndRecruitment() {
   const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))
   const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
   return (
-    <Section eyebrow="Recognition & recruitment" title="Verified contributions that open doors" description="Accepted work earns a company-approved certificate with a public verification page, and flows straight into the company’s recruitment pipeline.">
-      <div className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
+    <Section n="07" eyebrow="Recognition" title="Accepted work that opens doors." intro="Certificates are issued only after a contribution is accepted and a reviewer from the issuing company approves it. Nobody is ever marked hired automatically.">
+      <div className="grid items-start gap-12 lg:grid-cols-[1.3fr_1fr]">
         {cert && <CertificateDocument certificate={cert} engineer={engineer} company={company} />}
-        <div className="space-y-6">
-          <Feature icon={BadgeCheck} title="Reviewer-approved certificates">
-            Issued only after a contribution is accepted and a company reviewer explicitly approves it.
-          </Feature>
-          <Feature icon={ShieldCheck} title="Public verification page">
-            Every certificate has a QR code and a /verify link. In this prototype, verification reads local demo data — it is not cryptographic proof.
-          </Feature>
-          <Feature icon={KanbanSquare} title="Direct recruitment pipeline">
-            Recruiters move candidates through stages. Nobody is ever marked hired automatically.
-          </Feature>
-          <div className="flex flex-wrap gap-1.5">
-            {RECRUITMENT_STAGES.map((s) => (
-              <StageBadge key={s} stage={s} />
+        <div>
+          <div className="eyebrow text-foreground">Recruitment stages</div>
+          <ol className="mt-4 border-t border-foreground/80">
+            {RECRUITMENT_STAGES.map((s, i) => (
+              <li key={s} className="flex items-baseline gap-3 border-b border-foreground/10 py-3">
+                <span className="w-6 font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+                <span className={s === 'hired' ? 'marker font-semibold' : 'font-medium'}>{STAGE_LABEL[s]}</span>
+              </li>
             ))}
-          </div>
+          </ol>
+          <p className="mt-5 text-sm text-foreground/60">Certificate verification in this prototype reads stored records; it is not cryptographic proof.</p>
         </div>
       </div>
     </Section>
@@ -274,22 +238,22 @@ export function CertificatesAndRecruitment() {
 }
 
 const FAQ = [
-  ['Is SkillBridge AI a real platform?', 'Not yet. This is an interactive frontend prototype. All companies, people, verifications, assessments and certificates are fictional and stored only in your browser’s localStorage.'],
-  ['Are challenges unpaid work?', 'The concept requires every challenge to show compensation (paid, bounty, or clearly-labelled unpaid open-source) and a maximum effort cap. Engineers can report challenges that exceed their stated scope.'],
-  ['Who owns the code I submit?', 'Ownership terms are displayed on each challenge. Open-source challenges use the project licence; paid contributions transfer rights only after acceptance and payment in the proposed model.'],
-  ['Is the “AI matching” real machine learning?', 'No. The prototype uses a transparent, deterministic scoring algorithm over skills, difficulty, interests and availability. It is designed so a real recommendation service can replace it later.'],
-  ['Can a certificate be verified independently?', 'In this prototype, the verification page reads the same local demo data. A production version would need signed credentials (e.g. W3C Verifiable Credentials) and a trusted issuer registry.'],
-  ['Does passing a quiz mean I am hired?', 'No. Quizzes only unlock a challenge workspace. Hiring decisions are always made explicitly by a company recruiter.'],
+  ['Is SkillBridge a real platform?', 'It is a hackathon prototype with two explicit modes. Demo mode runs entirely in your browser with fictional data. Live mode adds a real backend: authenticated accounts, Gemini-powered matching, OAuth integrations, company verification and moderation records.'],
+  ['Are challenges unpaid work?', 'Every challenge shows compensation and a maximum effort. Only open-source challenges may be unpaid, and unpaid challenges above 8 hours are flagged for moderators.'],
+  ['Is the matching real AI?', 'In live mode, yes: profiles and challenges are embedded with Google’s gemini-embedding-001 and compared semantically, combined with explicit eligibility and difficulty rules. If the AI provider is unavailable, a rule-based fallback is used and labelled as such. Demo mode always uses the rule-based algorithm.'],
+  ['Does a merged pull request prove I wrote it?', 'No. In live mode we check that the PR was opened by your OAuth-connected GitHub account and record merge and review status — but company review remains mandatory.'],
+  ['Can a certificate be verified independently?', 'Not yet. The verification page reads SkillBridge’s own records. A production version would need signed credentials and a trusted issuer registry.'],
+  ['Does passing a quiz mean I am hired?', 'No. Quizzes only unlock a challenge workspace. Hiring decisions are always made by a recruiter.'],
 ]
 
 export function FaqSection() {
   return (
-    <Section id="faq" eyebrow="FAQ" title="Questions, answered honestly" muted>
-      <Accordion type="single" collapsible className="max-w-3xl">
+    <Section id="faq" n="08" eyebrow="FAQ" title="Questions, answered plainly." tinted>
+      <Accordion type="single" collapsible className="max-w-3xl border-t border-foreground/80">
         {FAQ.map(([q, a]) => (
-          <AccordionItem key={q} value={q}>
-            <AccordionTrigger className="text-left">{q}</AccordionTrigger>
-            <AccordionContent className="text-muted-foreground">{a}</AccordionContent>
+          <AccordionItem key={q} value={q} className="border-foreground/15">
+            <AccordionTrigger className="py-5 text-left text-base font-semibold hover:no-underline">{q}</AccordionTrigger>
+            <AccordionContent className="pb-5 text-[15px] leading-relaxed text-foreground/70">{a}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
@@ -300,51 +264,51 @@ export function FaqSection() {
 export function CtaAndFooter() {
   return (
     <>
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-2xl bg-navy px-8 py-14 text-center text-white">
-          <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
-          <div className="relative">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Ready to see it in action?</h2>
-            <p className="mx-auto mt-3 max-w-xl text-slate-300">Switch between engineer, company, reviewer, recruiter and admin demo accounts and walk the full flow end to end.</p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg" className="bg-white text-navy hover:bg-white/90">
-                <Link to="/select-role">Launch the demo</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
-                <Link to="/verify/SB-2026-0398">Verify a sample certificate</Link>
-              </Button>
-            </div>
+      <section className="bg-foreground text-background">
+        <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-24 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="max-w-3xl text-5xl font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-6xl">
+            Walk the whole flow in <span className="text-marker">five minutes.</span>
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="lg" className="h-12 rounded-[3px] bg-marker px-6 text-[#17181b] hover:bg-marker/90">
+              <Link to="/select-role">Launch the demo</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-12 rounded-[3px] border-background/30 bg-transparent px-6 text-background hover:bg-background/10 hover:text-background">
+              <Link to="/verify/SB-2026-0398">
+                Verify a certificate <ArrowUpRight />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
-      <footer className="border-t">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-4">
+      <footer className="border-t border-foreground/15">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 text-sm sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1.5fr]">
           <div className="space-y-3">
             <Wordmark />
-            <p className="text-muted-foreground">Prove Your Skills. Solve Real Problems. Get Hired.</p>
+            <p className="text-foreground/60">Prove your skills. Solve real problems. Get hired.</p>
           </div>
           <div>
-            <div className="font-medium">Product</div>
-            <ul className="mt-2 space-y-1.5 text-muted-foreground">
-              <li><Link to="/challenges" className="hover:text-foreground">Challenges</Link></li>
-              <li><a href="/#how" className="hover:text-foreground">How it works</a></li>
-              <li><Link to="/verify/SB-2026-0412" className="hover:text-foreground">Certificate verification</Link></li>
+            <div className="eyebrow">Product</div>
+            <ul className="mt-3 space-y-2">
+              <li><Link to="/challenges" className="hover:underline">Challenges</Link></li>
+              <li><a href="/#how" className="hover:underline">How it works</a></li>
+              <li><Link to="/verify/SB-2026-0412" className="hover:underline">Verify a certificate</Link></li>
             </ul>
           </div>
           <div>
-            <div className="font-medium">Demo</div>
-            <ul className="mt-2 space-y-1.5 text-muted-foreground">
-              <li><Link to="/select-role" className="hover:text-foreground">Demo accounts</Link></li>
-              <li><Link to="/register" className="hover:text-foreground">Create a demo account</Link></li>
-              <li><Link to="/portfolio/e-yasmine" className="hover:text-foreground">Sample portfolio</Link></li>
+            <div className="eyebrow">Demo</div>
+            <ul className="mt-3 space-y-2">
+              <li><Link to="/select-role" className="hover:underline">Demo accounts</Link></li>
+              <li><Link to="/register" className="hover:underline">Create a demo account</Link></li>
+              <li><Link to="/portfolio/e-yasmine" className="hover:underline">Sample portfolio</Link></li>
             </ul>
           </div>
-          <div className="text-muted-foreground">
-            <div className="font-medium text-foreground">About this prototype</div>
-            <p className="mt-2">All companies, people and records are fictional. No real identities, integrations or credentials are verified.</p>
+          <div className="text-foreground/60">
+            <div className="eyebrow">About this prototype</div>
+            <p className="mt-3">All companies, people and records in demo mode are fictional. Verification badges on demo companies are labelled “demo”.</p>
           </div>
         </div>
-        <div className="border-t py-4 text-center text-xs text-muted-foreground">© 2026 SkillBridge AI — prototype for demonstration purposes.</div>
+        <div className="border-t border-foreground/15 py-4 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground">© 2026 SkillBridge AI · hackathon prototype</div>
       </footer>
     </>
   )

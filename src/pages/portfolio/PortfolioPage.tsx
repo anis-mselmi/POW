@@ -57,9 +57,8 @@ export default function PortfolioPage() {
     <div className="space-y-6">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <Card className="gap-0 overflow-hidden p-0">
-          <div className="relative h-28 bg-navy">
-            <div className="bg-grid absolute inset-0 opacity-40" />
-            <div className="absolute inset-0 bg-gradient-to-r from-primary/40 to-teal/30" />
+          <div className="relative flex h-28 items-end justify-end bg-foreground px-6 pb-3">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-background/60">Portfolio · verified contributions</span>
           </div>
           <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end">
             <UserAvatar name={engineer.fullName} color={engineer.avatarColor} size="xl" className="-mt-10 ring-4 ring-card" />

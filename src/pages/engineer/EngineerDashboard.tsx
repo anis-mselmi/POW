@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, Bell, Briefcase, CalendarDays, FileQuestion, FolderGit2, Search, Send, Sparkles } from 'lucide-react'
+import { ArrowRight, Award, Bell, Briefcase, CalendarDays, FileQuestion, FolderGit2, Search, Send } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useChallengeMap, useCompanyMap, useCurrentEngineer, useMyNotifications } from '@/hooks/use-session'
-import { rankChallenges } from '@/lib/matching'
+import { demonstratedSkills, useMatches } from '@/services/matching'
 import { profileCompletion } from '@/lib/profile'
 import { formatDate, formatDateTime, timeAgo } from '@/lib/format'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,10 @@ import { Progress } from '@/components/ui/progress'
 import { CompanyAvatar } from '@/components/shared/Avatars'
 import { EmptyState, KpiCard, PageHeader, SectionTitle } from '@/components/shared/Blocks'
 import { ApplicationBadge, InvitationBadge, SubmissionBadge } from '@/components/shared/Pill'
-import { MatchRing } from '@/components/shared/MatchScore'
+import { MatchPending, MatchRing, SourceTag } from '@/components/shared/MatchScore'
+
+const NONE: never[] = []
+const NONE_S: string[] = []
 
 export default function EngineerDashboard() {
   const engineer = useCurrentEngineer()
@@ -37,10 +40,21 @@ export default function EngineerDashboard() {
       contributions: subs.filter((s) => !['accepted', 'rejected'].includes(s.status)),
       certs: allCerts.filter((c) => c.engineerId === engineer.id),
       invitations: allInv.filter((i) => i.engineerId === engineer.id),
-      recommended: rankChallenges(engineer, challenges.filter((c) => c.status === 'published' && !appliedIds.has(c.id))).slice(0, 3),
+      candidates: challenges.filter((c) => c.status === 'published' && !appliedIds.has(c.id)),
+      demonstrated: demonstratedSkills(engineer.id, allSubs, challenges),
       completion: profileCompletion(engineer),
     }
   }, [engineer, allApps, allSubs, allCerts, allInv, challenges])
+
+  const { set: matchSet, loading: matchLoading } = useMatches(engineer, data?.candidates ?? NONE, data?.demonstrated ?? NONE_S)
+  const recommended = useMemo(() => {
+    if (!data || !matchSet) return []
+    return data.candidates
+      .map((c) => ({ challenge: c, match: matchSet.matches.get(c.id)! }))
+      .filter((x) => x.match?.eligible)
+      .sort((a, b) => b.match.score - a.match.score)
+      .slice(0, 3)
+  }, [data, matchSet])
 
   if (!engineer || !data) return null
   const pendingInv = data.invitations.filter((i) => i.status === 'pending')
@@ -96,18 +110,28 @@ export default function EngineerDashboard() {
 
         <div className="lg:col-span-2">
           <SectionTitle
-            title={<span className="flex items-center gap-1.5"><Sparkles className="size-4 text-teal" /> Recommended for you</span>}
-            action={<span className="text-xs text-muted-foreground">Prototype recommendation algorithm</span>}
+            title="Recommended for you"
+            action={matchSet ? <SourceTag source={matchSet.source} model={matchSet.model} reason={matchSet.fallbackReason} /> : undefined}
           />
           <div className="grid gap-3">
-            {data.recommended.map(({ challenge: c, match }) => (
+            {matchLoading && [0, 1, 2].map((i) => (
+              <Card key={i} className="flex-row items-center gap-4 p-4">
+                <div className="h-8 w-8 animate-pulse rounded-[4px] bg-muted" />
+                <div className="flex-1 space-y-2"><div className="h-3 w-2/3 animate-pulse bg-muted" /><div className="h-2.5 w-1/2 animate-pulse bg-muted" /></div>
+                <MatchPending />
+              </Card>
+            ))}
+            {matchSet?.source === 'rules' && matchSet.fallbackReason && matchSet.fallbackReason !== 'Demo mode' && (
+              <p className="border-l-[3px] border-warning pl-3 text-xs text-warning">AI matching unavailable ({matchSet.fallbackReason}). Showing rule-based scores.</p>
+            )}
+            {recommended.map(({ challenge: c, match }) => (
               <Link key={c.id} to={`/challenges/${c.id}`} className="group">
                 <Card className="flex-row items-center gap-4 p-4 transition-colors group-hover:border-primary/40">
                   <CompanyAvatar company={companies.get(c.companyId)} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{c.title}</div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {companies.get(c.companyId)?.name} · matches {match.matched.join(', ') || '—'}
+                      {companies.get(c.companyId)?.name} · relevant: {match.matched.slice(0, 4).join(', ') || '—'}
                       {match.missing.length > 0 && ` · missing ${match.missing.join(', ')}`}
                     </div>
                   </div>
@@ -116,7 +140,7 @@ export default function EngineerDashboard() {
                 </Card>
               </Link>
             ))}
-            {data.recommended.length === 0 && <EmptyState title="You’ve applied to everything!" description="New challenges will show up here." />}
+            {!matchLoading && recommended.length === 0 && <EmptyState title="You’ve applied to everything!" description="New challenges will show up here." />}
           </div>
         </div>
       </div>

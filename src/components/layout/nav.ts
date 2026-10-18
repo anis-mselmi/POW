@@ -1,5 +1,7 @@
 import {
   Award,
+  BadgeCheck,
+  KeyRound,
   Bell,
   Briefcase,
   ClipboardCheck,
@@ -28,6 +30,7 @@ export interface NavItem {
 export function navFor(user: User): { section: string; items: NavItem[] }[] {
   const common: NavItem[] = [
     { to: '/notifications', label: 'Notifications', icon: Bell },
+    { to: '/account', label: 'Live account', icon: KeyRound },
     { to: '/settings', label: 'Settings', icon: Settings },
   ]
   const byRole: Record<Role, { section: string; items: NavItem[] }[]> = {
@@ -57,6 +60,7 @@ export function navFor(user: User): { section: string; items: NavItem[] }[] {
           { to: '/company', label: 'Dashboard', icon: LayoutDashboard, end: true },
           { to: '/company/challenges', label: 'Manage challenges', icon: FolderKanban, end: true },
           { to: '/company/challenges/new', label: 'Create challenge', icon: FilePlus2 },
+          { to: '/company/verification', label: 'Company verification', icon: BadgeCheck },
           { to: '/recruiter/pipeline', label: 'Recruitment pipeline', icon: KanbanSquare },
           { to: '/challenges', label: 'Marketplace', icon: Search },
         ],

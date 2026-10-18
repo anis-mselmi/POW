@@ -4,7 +4,7 @@ import { ArrowLeft, Award, Check, ExternalLink, FileText, GitPullRequest, Link2,
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { useCurrentUser } from '@/hooks/use-session'
-import { computeMatch } from '@/lib/matching'
+import { useMatches } from '@/services/matching'
 import { canIssueCertificate } from '@/lib/workflow'
 import { RUBRIC, SUBMISSION_LABEL, formatDate, rubricAverage } from '@/lib/format'
 import type { ReviewDecision, RubricScores } from '@/types'
@@ -20,8 +20,9 @@ import { EmptyState, PrototypeNotice, SectionTitle, TechTags } from '@/component
 import { SubmissionBadge } from '@/components/shared/Pill'
 import { StatusTimeline } from '@/components/shared/Timeline'
 import { RubricBars, RubricRadar } from '@/components/shared/RubricBars'
-import { MatchRing } from '@/components/shared/MatchScore'
+import { MatchPending, MatchRing, SourceTag } from '@/components/shared/MatchScore'
 import { ReportDialog } from '@/components/shared/ReportDialog'
+import { EvidencePanel } from '@/components/shared/EvidencePanel'
 import { FigmaIcon, GithubIcon } from '@/components/brand/BrandIcons'
 
 const DEFAULT_SCORES: RubricScores = { correctness: 3, codeQuality: 3, problemSolving: 3, testing: 3, documentation: 3, communication: 3 }
@@ -53,6 +54,9 @@ export default function EvaluationPage() {
 
   const evals = useMemo(() => allEvals.filter((e) => e.submissionId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [allEvals, id])
   const attempts = useMemo(() => allAttempts.filter((a) => a.engineerId === sub?.engineerId && a.challengeId === sub?.challengeId), [allAttempts, sub])
+  const oneChallenge = useMemo(() => (challenge ? [challenge] : []), [challenge])
+  const noDemo = useMemo<string[]>(() => [], [])
+  const { set: matchSet } = useMatches(engineer, oneChallenge, noDemo)
 
   if (!sub || !challenge || !engineer || !user) return <EmptyState title="Submission not found" action={<Button asChild><Link to="/reviewer">Back to queue</Link></Button>} />
   if (challenge.companyId !== user.companyId) return <EmptyState title="Not your company’s submission" description="Reviewers can only evaluate submissions for their own company." />
@@ -60,7 +64,7 @@ export default function EvaluationPage() {
   const certificate = certificates.find((c) => c.submissionId === sub.id)
   const certCheck = canIssueCertificate(sub, challenge, user, certificates)
   const decidable = sub.status === 'submitted' || sub.status === 'under-review'
-  const match = computeMatch(engineer, challenge)
+  const match = matchSet?.matches.get(challenge.id)
   const best = attempts.reduce((m, a) => Math.max(m, a.score), 0)
 
   const tryDecision = (d: ReviewDecision) => {
@@ -157,14 +161,21 @@ export default function EvaluationPage() {
             <PrototypeNotice>Evidence links are not fetched or authorship-verified in this prototype. Inspect them as you would in a normal code review.</PrototypeNotice>
           </Card>
 
+          <Card className="gap-4 p-5">
+            <SectionTitle title="Server evidence checks" className="mb-0" />
+            <EvidencePanel checks={sub.evidenceChecks} />
+          </Card>
+
           <div className="grid gap-6 md:grid-cols-2">
             <Card className="gap-3 p-5">
               <SectionTitle title="Engineer profile" className="mb-0" action={<Link to={`/portfolio/${engineer.id}`} className="text-xs text-primary hover:underline">Portfolio</Link>} />
               <p className="text-sm text-muted-foreground">{engineer.university} · {engineer.educationLevel}</p>
               <TechTags items={engineer.skills.map((s) => s.name)} />
               <div className="flex items-center gap-3 border-t pt-3">
-                <MatchRing score={match.score} />
-                <p className="text-xs text-muted-foreground">Prototype match score for this challenge</p>
+                {match ? <MatchRing score={match.score} /> : <MatchPending />}
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  Match score for this challenge {matchSet && <SourceTag source={matchSet.source} model={matchSet.model} reason={matchSet.fallbackReason} />}
+                </p>
               </div>
             </Card>
             <Card className="gap-3 p-5">

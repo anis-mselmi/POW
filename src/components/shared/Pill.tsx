@@ -7,18 +7,18 @@ export type Tone = 'neutral' | 'blue' | 'teal' | 'green' | 'amber' | 'red' | 'vi
 
 const TONES: Record<Tone, string> = {
   neutral: 'bg-muted text-muted-foreground ring-border',
-  blue: 'bg-blue-500/10 text-blue-700 ring-blue-500/20 dark:text-blue-300',
-  teal: 'bg-teal-500/10 text-teal-700 ring-teal-500/25 dark:text-teal-300',
-  green: 'bg-green-500/10 text-green-700 ring-green-500/20 dark:text-green-300',
-  amber: 'bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300',
-  red: 'bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-300',
-  violet: 'bg-violet-500/10 text-violet-700 ring-violet-500/20 dark:text-violet-300',
+  blue: 'bg-primary/8 text-primary ring-primary/25',
+  teal: 'bg-teal/10 text-teal ring-teal/30',
+  green: 'bg-teal/10 text-teal ring-teal/30',
+  amber: 'bg-warning/10 text-warning ring-warning/30',
+  red: 'bg-destructive/8 text-destructive ring-destructive/25',
+  violet: 'bg-foreground/[0.05] text-foreground ring-foreground/20',
 }
 
 export function Pill({ tone = 'neutral', children, className, dot }: { tone?: Tone; children: ReactNode; className?: string; dot?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset', TONES[tone], className)}>
-      {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-[3px] px-1.5 py-[3px] text-[11.5px] font-medium leading-none ring-1 ring-inset', TONES[tone], className)}>
+      {dot && <span className="size-1.5 rounded-[1px] bg-current" aria-hidden />}
       {children}
     </span>
   )

@@ -256,7 +256,7 @@ export default function ProfilePage() {
 
         <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
           <Card className="gap-4 overflow-hidden p-0">
-            <div className="h-16 bg-gradient-to-r from-primary/80 to-teal/80" />
+            <div className="ruled h-16 border-b bg-foreground/[0.04]" />
             <div className="-mt-10 px-5 pb-5">
               <UserAvatar name={watched.fullName || engineer.fullName} color={engineer.avatarColor} size="lg" className="ring-4 ring-card" />
               <div className="mt-2 font-semibold">{watched.fullName}</div>

@@ -1,7 +1,8 @@
 import { Bookmark, BookmarkCheck, Briefcase, CalendarClock, Clock, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import type { Challenge, Company, MatchResult } from '@/types'
+import type { Challenge, Company } from '@/types'
+import type { UnifiedMatch } from '@/services/matching'
 import { daysUntil, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
@@ -9,13 +10,13 @@ import { Button } from '@/components/ui/button'
 import { CompanyAvatar, VerificationBadge } from './Avatars'
 import { CategoryBadge, DifficultyBadge } from './Pill'
 import { TechTags } from './Blocks'
-import { MatchRing } from './MatchScore'
+import { MatchPending, MatchRing, SourceTag } from './MatchScore'
 
 interface Props {
   challenge: Challenge
   company?: Company
   applicants: number
-  match?: MatchResult
+  match?: UnifiedMatch | 'pending'
   saved?: boolean
   onToggleSave?: () => void
   index?: number
@@ -25,7 +26,7 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
   const days = daysUntil(challenge.deadline)
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: Math.min(index, 8) * 0.03 }}>
-      <Card className="group relative h-full gap-0 p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+      <Card className="group relative h-full gap-0 p-5 transition-all hover:border-foreground/50 hover:hard-shadow">
         <div className="flex items-start gap-3">
           <CompanyAvatar company={company} size="md" />
           <div className="min-w-0 flex-1">
@@ -33,15 +34,24 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
               <span className="truncate">{company?.name}</span>
               {company && <VerificationBadge status={company.verification} />}
             </div>
-            <Link to={`/challenges/${challenge.id}`} className="mt-0.5 block font-semibold leading-snug after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+            <Link to={`/challenges/${challenge.id}`} className="mt-0.5 block font-[family-name:var(--font-display)] text-[17px] font-bold leading-snug tracking-tight after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
               {challenge.title}
             </Link>
           </div>
           <div className="flex items-center gap-1">
-            {match && <MatchRing score={match.score} size={42} />}
+            {match === 'pending' ? (
+              <MatchPending />
+            ) : (
+              match && (
+                <div className="relative z-10 flex flex-col items-center gap-1">
+                  <MatchRing score={match.score} size={42} />
+                  <SourceTag source={match.source} model={match.model} />
+                </div>
+              )
+            )}
             {onToggleSave && (
               <Button variant="ghost" size="icon-sm" className="relative z-10 text-muted-foreground" onClick={onToggleSave} aria-pressed={saved} aria-label={saved ? 'Remove from saved' : 'Save challenge'}>
-                {saved ? <BookmarkCheck className="text-primary" /> : <Bookmark />}
+                {saved ? <BookmarkCheck className="fill-marker text-foreground" /> : <Bookmark />}
               </Button>
             )}
           </div>
@@ -51,7 +61,7 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
           <CategoryBadge category={challenge.category} />
           <DifficultyBadge difficulty={challenge.difficulty} />
           {challenge.recruitmentOpportunity && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/10 px-2 py-0.5 text-xs font-medium text-teal-700 ring-1 ring-inset ring-teal-500/25 dark:text-teal-300">
+            <span className="inline-flex items-center gap-1 rounded-[3px] bg-teal/10 px-1.5 py-[3px] text-[11.5px] font-medium leading-none text-teal ring-1 ring-inset ring-teal/30">
               <Briefcase className="size-3" aria-hidden /> Hiring opportunity
             </span>
           )}
@@ -61,7 +71,7 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
           <span className="flex items-center gap-1.5">
             <Clock className="size-3.5" aria-hidden /> ~{challenge.estimatedHours}h · max {challenge.maxEffortHours}h
           </span>
-          <span className="flex items-center gap-1.5 font-medium text-foreground">{formatMoney(challenge.compensation)}</span>
+          <span className="flex items-center gap-1.5 font-mono font-semibold text-foreground">{formatMoney(challenge.compensation)}</span>
           <span className={cn('flex items-center gap-1.5', days <= 7 && days > 0 && 'text-amber-600 dark:text-amber-400')}>
             <CalendarClock className="size-3.5" aria-hidden /> {days > 0 ? `${days} days left` : 'Closed'}
           </span>

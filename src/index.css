@@ -4,73 +4,80 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --destructive: #dc2626;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2563eb;
-  --brand: #2563eb;
-  --teal: #14b8a6;
-  --teal-foreground: #042f2e;
-  --navy: #0b1220;
-  --success: #16a34a;
-  --warning: #d97706;
-  --chart-1: #2563eb;
-  --chart-2: #14b8a6;
-  --chart-3: #8b5cf6;
-  --chart-4: #f59e0b;
-  --chart-5: #ec4899;
-  --sidebar: #ffffff;
+  --radius: 0.3rem;
+  --background: #f3f0e8;
+  --foreground: #17181b;
+  --card: #fbf9f4;
+  --card-foreground: #17181b;
+  --popover: #fdfcf8;
+  --popover-foreground: #17181b;
+  --primary: #1d3fd1;
+  --primary-foreground: #fbf9f4;
+  --secondary: #e9e5da;
+  --secondary-foreground: #17181b;
+  --muted: #ebe7dd;
+  --muted-foreground: #66645d;
+  --accent: #e7e2d6;
+  --accent-foreground: #17181b;
+  --destructive: #c2341b;
+  --border: #d9d4c7;
+  --input: #cfc9ba;
+  --ring: #1d3fd1;
+  --brand: #1d3fd1;
+  --teal: #0f7b5f;
+  --teal-foreground: #f3f0e8;
+  --navy: #141519;
+  --marker: #ffe25a;
+  --success: #0f7b5f;
+  --warning: #a86200;
+  --chart-1: #1d3fd1;
+  --chart-2: #0f7b5f;
+  --chart-3: #17181b;
+  --chart-4: #c27a00;
+  --chart-5: #c2341b;
+  --sidebar: #ece8de;
+  --grain-opacity: 0.05;
 }
 
 .dark {
-  --background: #0b1220;
-  --foreground: #e2e8f0;
-  --card: #111827;
-  --card-foreground: #e2e8f0;
-  --popover: #111827;
-  --popover-foreground: #e2e8f0;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #e2e8f0;
-  --muted: #1a2332;
-  --muted-foreground: #94a3b8;
-  --accent: #1e293b;
-  --accent-foreground: #f1f5f9;
-  --destructive: #ef4444;
-  --border: #1f2a3c;
-  --input: #263247;
-  --ring: #3b82f6;
-  --teal: #2dd4bf;
-  --teal-foreground: #042f2e;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --chart-1: #3b82f6;
-  --chart-2: #2dd4bf;
-  --chart-3: #a78bfa;
-  --chart-4: #fbbf24;
-  --chart-5: #f472b6;
-  --sidebar: #0d1525;
+  --background: #111214;
+  --foreground: #ebe8e1;
+  --card: #18191c;
+  --card-foreground: #ebe8e1;
+  --popover: #1c1d21;
+  --popover-foreground: #ebe8e1;
+  --primary: #8299ff;
+  --primary-foreground: #0d0e10;
+  --secondary: #222327;
+  --secondary-foreground: #ebe8e1;
+  --muted: #1f2023;
+  --muted-foreground: #9b988f;
+  --accent: #25262a;
+  --accent-foreground: #f2efe8;
+  --destructive: #f0614a;
+  --border: #2c2d31;
+  --input: #35363b;
+  --ring: #8299ff;
+  --teal: #45d19f;
+  --teal-foreground: #0d0e10;
+  --navy: #0b0c0d;
+  --marker: #e4cc45;
+  --success: #45d19f;
+  --warning: #e3a33a;
+  --chart-1: #8299ff;
+  --chart-2: #45d19f;
+  --chart-3: #ebe8e1;
+  --chart-4: #e3a33a;
+  --chart-5: #f0614a;
+  --sidebar: #0d0e10;
+  --grain-opacity: 0.04;
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk", "IBM Plex Sans", sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -96,6 +103,7 @@
   --color-teal: var(--teal);
   --color-teal-foreground: var(--teal-foreground);
   --color-navy: var(--navy);
+  --color-marker: var(--marker);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-sidebar: var(--sidebar);
@@ -115,21 +123,74 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
+    font-size: 15px;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1, h2, h3, h4 {
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
+  ::selection {
+    background: var(--marker);
+    color: #17181b;
+  }
+}
+
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+@utility marker {
+  background-image: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 90%, transparent 90%);
+  padding-inline: 0.08em;
+}
+
+@utility ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, color-mix(in oklab, var(--foreground) 7%, transparent) 31px, color-mix(in oklab, var(--foreground) 7%, transparent) 32px);
+}
+
+@utility hard-shadow {
+  box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+}
+
+@utility leader {
+  flex: 1;
+  border-bottom: 1px dotted color-mix(in oklab, var(--foreground) 30%, transparent);
+  translate: 0 -0.3em;
 }
 
 .bg-grid {
   background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px;
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
 }
 
 @media print {
+  body::before { display: none; }
   body * {
     visibility: hidden;
   }

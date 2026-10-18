@@ -1,109 +1,119 @@
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
-import { ArrowRight, BadgeCheck, Building2, CheckCircle2, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
+import { formatDate, rubricAverage } from '@/lib/format'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { CompanyAvatar } from '@/components/shared/Avatars'
-import { MatchRing } from '@/components/shared/MatchScore'
-import { CategoryBadge, DifficultyBadge, StageBadge } from '@/components/shared/Pill'
-import { TechTags } from '@/components/shared/Blocks'
-import { formatMoney } from '@/lib/format'
+
+const LEDGER: [string, string][] = [
+  ['Compensation shown before you apply', 'always'],
+  ['Effort capped per challenge', '≤ 40 h'],
+  ['Reviewed by', 'company engineers'],
+  ['Hiring decided by', 'humans, never a quiz'],
+]
+
+function ReceiptLine({ label, value, mark, delay }: { label: string; value: string; mark?: boolean; delay: number }) {
+  return (
+    <div className="rise flex items-baseline gap-2" style={{ animationDelay: `${delay}ms` }}>
+      <span>{label}</span>
+      <span className="leader" />
+      <span className={mark ? 'marker font-semibold text-[#17181b]' : 'font-semibold'}>{value}</span>
+    </div>
+  )
+}
+
+function EvidenceReceipt() {
+  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'SB-2026-0398'))
+  const evaluation = useAppStore((s) => s.evaluations.find((e) => e.submissionId === cert?.submissionId))
+  const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
+  const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))
+  if (!cert) return null
+  const perforation = 'radial-gradient(circle at 8px 0, transparent 6px, #000 6.5px) top / 16px 51% repeat-x, radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) bottom / 16px 51% repeat-x'
+  return (
+    <div className="relative mx-auto w-full max-w-[380px] rotate-[1.5deg] transition-transform duration-500 hover:rotate-0">
+      <div
+        className="bg-[#fffdf7] px-7 py-9 [&_.leader]:border-[rgba(23,24,27,0.3)] font-mono text-[12.5px] leading-[1.9] text-[#17181b] shadow-[0_30px_60px_-30px_rgba(23,24,27,0.45)] dark:bg-[#f1ede3]"
+        style={{ WebkitMask: perforation, mask: perforation }}
+      >
+        <div className="flex items-center justify-between text-[10.5px] uppercase tracking-[0.18em] text-[#66645d]">
+          <span>Contribution record</span>
+          <span>demo data</span>
+        </div>
+        <div className="mt-3 font-[family-name:var(--font-display)] text-[22px] font-bold leading-tight tracking-tight">{cert.challengeTitle}</div>
+        <div className="text-[#66645d]">
+          {engineer?.fullName} → {company?.name}
+        </div>
+        <div className="my-4 border-t border-dashed border-[#17181b]/30" />
+        <ReceiptLine label="Qualification quiz" value="100 / 100" delay={200} />
+        <ReceiptLine label="Pull request #7" value="merged" delay={320} />
+        <ReceiptLine label="p95 latency" value="1.8 s → 210 ms" delay={440} />
+        <ReceiptLine label="Reviewer score" value={`${evaluation ? rubricAverage(evaluation.scores) : cert.overallScore} / 100`} delay={560} />
+        <ReceiptLine label="Certificate" value={cert.id} mark delay={680} />
+        <ReceiptLine label="Interview" value="accepted" delay={800} />
+        <div className="my-4 border-t border-dashed border-[#17181b]/30" />
+        <div className="flex items-end justify-between gap-4">
+          <div className="text-[10.5px] leading-relaxed text-[#66645d]">
+            Reviewed by {cert.reviewerName}
+            <br />
+            Issued {formatDate(cert.issuedAt)}
+          </div>
+          <div className="flex h-9 items-end gap-[2px]" aria-hidden>
+            {cert.id
+              .replace(/\D/g, '')
+              .split('')
+              .concat('3', '9', '1', '7', '2')
+              .map((d, i) => (
+                <span key={i} className="bg-[#17181b]" style={{ width: (Number(d) % 3) + 1, height: `${60 + ((Number(d) * 7) % 40)}%` }} />
+              ))}
+          </div>
+        </div>
+      </div>
+      <Link
+        to={`/verify/${cert.id}`}
+        className="absolute -bottom-4 -left-4 rotate-[-4deg] bg-foreground px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-background transition-transform hover:rotate-0"
+      >
+        verify → /{cert.id}
+      </Link>
+    </div>
+  )
+}
 
 export function LandingHero() {
-  const challenges = useAppStore((s) => s.challenges)
-  const companies = useAppStore((s) => s.companies)
-  const ch = challenges.find((c) => c.id === 'ch-react-auth') ?? challenges[0]
-  const company = companies.find((c) => c.id === ch?.companyId)
-
   return (
-    <section className="relative overflow-hidden border-b">
-      <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.1fr_1fr]">
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
-          <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs">
-            <span className="size-1.5 rounded-full bg-teal" aria-hidden /> Prove Your Skills. Solve Real Problems. Get Hired.
-          </span>
-          <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-            Your Skills Deserve <br className="hidden sm:block" />
-            More Than a <span className="text-primary">CV.</span>
+    <section className="relative overflow-hidden border-b border-foreground/15">
+      <div className="ruled absolute inset-0 opacity-60" aria-hidden />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <div className="eyebrow rise text-foreground">§ Proof of work, reviewed by the people who would hire you</div>
+          <h1 className="rise mt-6 text-[clamp(2.75rem,7vw,5.6rem)] font-extrabold leading-[0.92] tracking-[-0.045em]" style={{ animationDelay: '80ms' }}>
+            Your skills deserve more than a{' '}
+            <span className="marker font-[family-name:var(--font-serif)] font-medium italic tracking-[-0.02em] text-[#17181b] dark:bg-none dark:text-marker">CV.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
+          <p className="rise mt-7 max-w-xl text-lg leading-relaxed text-foreground/75" style={{ animationDelay: '160ms' }}>
             Prove your engineering abilities by solving real technical challenges from verified companies. Earn credible recognition and unlock genuine career opportunities.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
+          <div className="rise mt-9 flex flex-wrap gap-3" style={{ animationDelay: '240ms' }}>
+            <Button asChild size="lg" className="h-12 rounded-[3px] bg-foreground px-6 text-background hover:bg-foreground/85">
               <Link to="/challenges">
-                Explore Challenges <ArrowRight />
+                Explore challenges <ArrowRight />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/company/challenges/new">
-                <Building2 /> Post a Challenge
-              </Link>
+            <Button asChild size="lg" variant="outline" className="h-12 rounded-[3px] border-foreground/40 px-6">
+              <Link to="/company/challenges/new">Post a challenge</Link>
             </Button>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {['Paid, effort-capped challenges', 'Company-reviewed contributions', 'Shareable certificates'].map((t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-4 text-teal" aria-hidden /> {t}
-              </li>
+          <dl className="rise mt-12 max-w-md space-y-1.5 font-mono text-[12.5px]" style={{ animationDelay: '320ms' }}>
+            {LEDGER.map(([k, v]) => (
+              <div key={k} className="flex items-baseline gap-2">
+                <dt className="text-foreground/70">{k}</dt>
+                <span className="leader" />
+                <dd className="font-medium">{v}</dd>
+              </div>
             ))}
-          </ul>
-        </motion.div>
-
-        {ch && (
-          <motion.div className="relative mx-auto w-full max-w-md" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
-            <Card className="gap-0 p-5 shadow-xl">
-              <div className="flex items-start gap-3">
-                <CompanyAvatar company={company} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {company?.name} <BadgeCheck className="size-3.5 text-primary" aria-hidden />
-                  </div>
-                  <div className="font-semibold">{ch.title}</div>
-                </div>
-                <MatchRing score={87} />
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{ch.summary}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <CategoryBadge category={ch.category} />
-                <DifficultyBadge difficulty={ch.difficulty} />
-              </div>
-              <TechTags items={ch.technologies} className="mt-3" />
-              <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
-                <span className="text-muted-foreground">~{ch.estimatedHours}h · capped at {ch.maxEffortHours}h</span>
-                <span className="font-semibold">{formatMoney(ch.compensation)}</span>
-              </div>
-            </Card>
-            <motion.div
-              className="absolute -left-6 -bottom-10 hidden w-56 sm:block"
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.35 }}
-            >
-              <Card className="gap-2 p-3 shadow-lg">
-                <div className="flex items-center gap-1.5 text-xs font-medium">
-                  <Sparkles className="size-3.5 text-teal" aria-hidden /> Why you match
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {['React', 'TypeScript', 'Git'].map((s) => (
-                    <span key={s} className="rounded bg-green-500/10 px-1.5 py-0.5 text-[11px] text-green-700 dark:text-green-300">
-                      ✓ {s}
-                    </span>
-                  ))}
-                  <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] text-amber-700 dark:text-amber-300">+ Unit testing</span>
-                </div>
-              </Card>
-            </motion.div>
-            <motion.div className="absolute -right-4 -top-6 hidden sm:block" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-              <Card className="flex-row items-center gap-2 px-3 py-2 shadow-lg">
-                <StageBadge stage="interview" />
-                <span className="text-xs text-muted-foreground">Invitation accepted</span>
-              </Card>
-            </motion.div>
-          </motion.div>
-        )}
+          </dl>
+        </div>
+        <div className="rise" style={{ animationDelay: '200ms' }}>
+          <EvidenceReceipt />
+        </div>
       </div>
     </section>
   )

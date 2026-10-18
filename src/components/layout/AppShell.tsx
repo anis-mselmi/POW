@@ -12,6 +12,7 @@ import { UserAvatar, VerificationBadge } from '@/components/shared/Avatars'
 import { navFor } from './nav'
 import { RoleSwitcher } from './RoleSwitcher'
 import { NotificationBell, ThemeToggle } from './TopbarWidgets'
+import { ModeIndicator } from './ModeIndicator'
 
 function SidebarNav({ user, onNavigate }: { user: User; onNavigate?: () => void }) {
   const company = useMyCompany()
@@ -22,10 +23,10 @@ function SidebarNav({ user, onNavigate }: { user: User; onNavigate?: () => void 
           <Wordmark />
         </Link>
       </div>
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3" aria-label="Main">
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Main">
         {navFor(user).map((group) => (
           <div key={group.section}>
-            <div className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">{group.section}</div>
+            <div className="eyebrow mb-1.5 px-2">{group.section}</div>
             <ul className="space-y-0.5">
               {group.items.map((item) => (
                 <li key={item.to}>
@@ -35,8 +36,10 @@ function SidebarNav({ user, onNavigate }: { user: User; onNavigate?: () => void 
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
-                        isActive ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        'relative flex items-center gap-2.5 rounded-[3px] px-2 py-1.5 text-[13.5px] transition-colors',
+                        isActive
+                          ? 'bg-foreground font-medium text-background'
+                          : 'text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground',
                       )
                     }
                   >
@@ -80,11 +83,9 @@ export function PageSpinner() {
 
 export function DemoBanner() {
   return (
-    <div className="flex items-center justify-center gap-2 bg-navy px-4 py-1.5 text-center text-[11px] text-slate-300">
-      <FlaskConical className="size-3 text-teal" aria-hidden />
-      <span>
-        Interactive prototype — demo accounts, verification, assessments and certificates are simulated and stored only in this browser.
-      </span>
+    <div className="flex items-center justify-center gap-2 border-b border-foreground/10 bg-marker/25 px-4 py-1.5 text-center font-mono text-[10.5px] uppercase tracking-wider text-foreground/75">
+      <FlaskConical className="size-3" aria-hidden />
+      <span>Hackathon prototype · demo identities and records are fictional and stored in this browser</span>
     </div>
   )
 }
@@ -119,10 +120,12 @@ export function AppShell() {
               </SheetContent>
             </Sheet>
             <div className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground sm:flex">
-              <span className="rounded-full border bg-card px-2 py-0.5 text-xs font-medium text-foreground">{ROLE_LABEL[user.role]}</span>
+              <span className="eyebrow text-foreground">{ROLE_LABEL[user.role]}</span>
+              <span className="text-foreground/30">/</span>
               <span className="truncate">{user.title}</span>
             </div>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-1.5">
+              <ModeIndicator className="hidden md:inline-flex" />
               <RoleSwitcher />
               <NotificationBell />
               <ThemeToggle />

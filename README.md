@@ -1,29 +1,50 @@
-# SkillBridge AI — Interactive Prototype
+# SkillBridge AI
 
-**Prove Your Skills. Solve Real Problems. Get Hired.**
+**Prove your skills. Solve real problems. Get hired.**
 
-A frontend-only, highly interactive prototype of a skills-verified engineering recruitment platform. Engineers solve real, scoped, compensated challenges from verified companies; company engineers review the work; accepted contributions earn certificates and flow into a recruitment pipeline.
+A skills-verified engineering recruitment platform: engineers solve scoped, compensated challenges from companies; company engineers review the work; accepted contributions earn certificates and feed a recruitment pipeline.
 
-> ⚠️ **Prototype.** Authentication, company verification, AI matching, assessments, certificates and recruitment actions are **simulated** and persisted only in your browser's `localStorage`. Nothing here is real security, identity verification or a third-party integration. All companies and people are fictional.
+It runs in two explicit modes:
+
+- **Demo mode** (default). Everything runs in the browser with fictional data: role switcher, seeded companies, rule-based matching, simulated integrations, and "demo" labels on every company badge.
+- **Live mode.** A TypeScript API (`server/`) adds real accounts, **Gemini-powered semantic matching**, GitHub/Figma/LinkedIn **OAuth**, server-side **evidence checks** for pull requests and Figma files, **evidence-based company verification**, a **fraud-indicator engine** with human review and appeals, and an **audit trail**.
+
+See [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) for exactly what is real, what needs credentials, and what is still simulated.
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+
+# Demo mode — no backend
+npm run dev                        # http://localhost:5173
+
+# Live mode
+cp server/.env.example server/.env # add GEMINI_API_KEY, TOKEN_ENCRYPTION_KEY, ADMIN_EMAILS, optional OAuth apps
+echo VITE_APP_MODE=live > .env.local
+npm run dev:all                    # web on :5173 + API on :8787 (Vite proxies /api)
 ```
+
+The API uses embedded PostgreSQL (PGlite with pgvector) under `server/.data/` by default. No database install is needed. Set `DATABASE_URL` to use Supabase or another Postgres with the `vector` extension.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Type-check (`tsc -b`) + production build to `dist/` |
-| `npm run preview` | Serve the production build |
-| `npm run typecheck` | TypeScript only |
+| `npm run dev` / `npm run dev:server` / `npm run dev:all` | web / API / both |
+| `npm run typecheck` | frontend + server TypeScript |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest + React Testing Library (51 tests) |
-| `npm run test:e2e` | Playwright end-to-end demo flow (first run: `npx playwright install chromium`) |
+| `npm test` | Vitest: frontend, store, server API (in-memory DB, mocked providers) |
+| `npm run build` | type-check + production build |
+| `npm run test:e2e` | Playwright 24-step demo flow (demo mode) |
+| `npm run test:e2e:live` | Playwright live flow against an isolated API (needs network; uses `server/.env` for Gemini) |
 
 Requires Node 20+.
+
+## Documentation
+
+- [`docs/AI_MATCHING.md`](docs/AI_MATCHING.md): embeddings, scoring, calibration, fallback, guardrails
+- [`docs/REAL_INTEGRATIONS.md`](docs/REAL_INTEGRATIONS.md): OAuth setup, scopes, PR/Figma verification, LinkedIn limits
+- [`docs/COMPANY_VERIFICATION.md`](docs/COMPANY_VERIFICATION.md): verification workflow, checks, badge rules, fraud rules
+- [`docs/SECURITY.md`](docs/SECURITY.md): controls and known gaps
 
 ## 5-minute demo script
 
@@ -61,6 +82,9 @@ Use **Switch role** (top right) to jump between accounts — every role shares t
 ## Architecture
 
 ```
+server/src/        Fastify API — auth, ai, integrations, verification, fraud, admin, database (migrations)
+shared/            pure rules shared by server and client (challenge/submission risk indicators)
+src/services/      API client, live session, matching, integrations, verification, admin
 src/
   types/           strict domain model (User, EngineerProfile, Challenge, QuizAttempt, …)
   data/            centralized, coherent seed data (8 engineers, 5 companies, 12 challenges, 9 quiz banks, …)
@@ -82,7 +106,7 @@ Components never touch `localStorage` directly — all state changes go through 
 - `src/pages/pages.test.tsx` — RTL tests for marketplace filtering/saving, role guards, login, challenge form validation + publish, the timed quiz UI, verification page.
 - `e2e/demo-flow.spec.ts` — Playwright drives the real UI through all 24 steps, plus a reload persistence check.
 
-## Known limitations
+## Known limitations (demo workflow)
 
 - No backend: data lives in one browser's `localStorage`; other browsers/devices won't see it (including certificate verification).
 - Authentication is simulated; passwords are neither checked nor stored.

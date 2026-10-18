@@ -11,7 +11,7 @@ export function CertificateDocument({ certificate, engineer, company, className 
   const url = verificationUrl(certificate.id)
   return (
     <div className={cn('relative overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-xl', className)} style={{ aspectRatio: '1.414 / 1' }}>
-      <div className="absolute inset-0 opacity-[0.5]" style={{ background: 'radial-gradient(circle at 0% 0%, #dbeafe 0, transparent 40%), radial-gradient(circle at 100% 100%, #ccfbf1 0, transparent 40%)' }} />
+      <div className="absolute inset-y-0 left-0 w-2 bg-[#17181b]" aria-hidden />
       <div className="absolute inset-3 rounded-xl border border-slate-200 sm:inset-4" />
       <div className="relative flex h-full flex-col p-[5%]">
         <div className="flex items-start justify-between gap-4">

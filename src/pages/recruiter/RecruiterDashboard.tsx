@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card'
 import { UserAvatar } from '@/components/shared/Avatars'
 import { EmptyState, KpiCard, PageHeader, SectionTitle } from '@/components/shared/Blocks'
 import { InvitationBadge, StageBadge } from '@/components/shared/Pill'
+import { AiCandidates } from './AiCandidates'
 
 const tooltipStyle = { background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--popover-foreground)' }
 
@@ -90,6 +91,8 @@ export default function RecruiterDashboard() {
           </Card>
         </section>
       </div>
+
+      {company && <AiCandidates companyId={company.id} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section>

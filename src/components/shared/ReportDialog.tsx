@@ -3,6 +3,9 @@ import { Flag } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ReportType } from '@/types'
 import { useAppStore } from '@/store/app-store'
+import { isLive } from '@/services/api'
+import { useLiveSession } from '@/services/live-session'
+import { fraudApi } from '@/services/admin'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -36,7 +39,16 @@ export function ReportDialog({ type, targetId, targetLabel, trigger }: { type: R
       setError(res.error)
       return
     }
-    toast.success('Report submitted', { description: 'Platform moderators will review it (simulated).' })
+    const liveUser = useLiveSession.getState().user
+    const targetType = type === 'challenge' ? 'challenge' : type === 'dispute' ? 'submission' : type === 'user' ? 'user' : null
+    if (isLive && liveUser && targetType) {
+      fraudApi
+        .report({ targetType, targetId, reason, details: details.trim() })
+        .then(() => toast.success('Report filed', { description: 'Sent to the live moderation queue for human review.' }))
+        .catch((e: Error) => toast.error(`Saved locally, but the live report failed: ${e.message}`))
+    } else {
+      toast.success('Report saved', { description: isLive ? 'Saved to the demo queue. Sign in to a live account to file it with real moderators.' : 'Saved to the demo moderation queue.' })
+    }
     setOpen(false)
     setDetails('')
     setError(undefined)

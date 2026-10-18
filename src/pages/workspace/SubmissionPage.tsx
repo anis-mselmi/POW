@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useAppStore, type SubmissionInput } from '@/store/app-store'
 import { useChallengeState, useCurrentEngineer } from '@/hooks/use-session'
 import { submissionSchema, type SubmissionFormValues } from '@/lib/validation'
+import { runEvidenceChecks } from '@/services/evidence-flow'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -29,6 +30,7 @@ export default function SubmissionPage() {
   const challenge = useAppStore((s) => s.challenges.find((c) => c.id === challengeId))
   const saveDraft = useAppStore((s) => s.saveSubmissionDraft)
   const submit = useAppStore((s) => s.submitSolution)
+  const attach = useAppStore((s) => s.attachEvidenceChecks)
   const engineer = useCurrentEngineer()
   const state = useChallengeState(challenge, engineer?.id)
   const navigate = useNavigate()
@@ -66,7 +68,8 @@ export default function SubmissionPage() {
 
   const onConfirm = () => {
     if (!pending) return
-    const res = submit(challenge.id, toInput(pending))
+    const input = toInput(pending)
+    const res = submit(challenge.id, input)
     setPending(undefined)
     if (!res.ok) {
       toast.error(res.error)
@@ -74,6 +77,14 @@ export default function SubmissionPage() {
     }
     toast.success('Solution submitted for review', { description: 'The company reviewer has been notified.' })
     navigate(`/workspace/${challenge.id}`)
+    void runEvidenceChecks(challenge, input, res.id!).then((out) => {
+      if (out.status === 'skipped') {
+        toast.info('Evidence not checked', { description: out.reason })
+        return
+      }
+      attach(challenge.id, out.checks)
+      toast.success('Evidence checked by the SkillBridge API', { description: 'Results are attached to your submission for the reviewer.' })
+    })
   }
 
   const isDesign = challenge.field === 'Product Design'
