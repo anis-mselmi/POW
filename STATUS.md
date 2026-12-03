@@ -2,6 +2,7 @@
 
 - **Current phase:** Phase 2 done (accounts, roles, companies, verification, admin). Phase 3 (challenges and quizzes) is next.
 - **Branch:** `v2` (pushed). PR #1 `v2 → main` was merged by the project owner, so `main` contains the v2 workspace, Phase 1 and the Phase 0 plan. From now on work stays on `v2` and nothing is merged to `main` by this session.
+- **pow-ml adopted tag: `v0.3.3`** (CI checks out this ref; `uv.lock` regenerated against it). Bump deliberately when a new tag is adopted.
 - **pow-ml:** `anis-mselmi/pow-ml` exists. Read at this phase: `CHANGELOG.md` (v0.1.0 → v0.3.0), `README.md`, `STATUS.md`, `pow_ml/{schemas,interface,events}.py`. Added to the backend as an editable path dependency (`../../pow-ml`, core extras). Contract version in use: `v0.3.0` tag (working tree reports `0.3.1`, uncommitted on their side).
 - **Contract status:** 6 open requests in `docs/CONTRACT_REQUESTS.md`. Blocking Phase 6 model path: #5 (no `ModelPredictor`/`load_all`). Blocking match impressions: #1 (no feature snapshot). Blocking draft scores: #2 (rubric mismatch: `problemSolving` vs `architecture`, 0–100 vs 0–10) and #4.
 

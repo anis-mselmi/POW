@@ -8,12 +8,12 @@ Template for each request:
 - **Why:** the product behaviour that needs it
 - **Example payload:** (JSON)
 
-Checked against pow-ml `v0.3.0` (tag) and the uncommitted working tree at `0.3.1`. Contract files: `pow_ml/schemas.py`, `pow_ml/interface.py`, `pow_ml/events.py`.
+Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_ml/schemas.py`, `pow_ml/interface.py`, `pow_ml/events.py`.
 
 ---
 
 ## 1. Impressions need a feature snapshot the rules predictor does not return
-- **Status:** open
+- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: add `features` to `MatchOut`)
 - **What:** `MatchOut` has no feature values, but `MatchImpressionPayload.feature_snapshot: dict[str, float]` is required. Expose the per-challenge feature vector the predictor used (e.g. on `MatchOut.features: dict[str, float] | None`), or the event schema should make `feature_snapshot` optional when the model does not produce one.
 - **Why:** every `match_impression` is training data. Logging `{}` for each impression would silently weaken the training set, so the app will not fake it.
 - **Example payload:**
@@ -23,7 +23,7 @@ Checked against pow-ml `v0.3.0` (tag) and the uncommitted working tree at `0.3.1
   ```
 
 ## 2. Rubric criteria and scale differ from the app's rubric (business rule)
-- **Status:** open
+- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: the contract adopts the app rubric: `problem_solving`, 0–100; `architecture` is dropped)
 - **What:** the app's rubric (`src/types/index.ts`, `RubricKey`) is `correctness, codeQuality, problemSolving, testing, documentation, communication`, scored 0–100. `RubricScores` is `correctness, code_quality, testing, documentation, architecture, communication`, scored 0–10. The app has `problemSolving`; the contract has `architecture` and no `problem_solving`.
 - **Why:** the rubric is a rule the product must keep (reviewer grading and certificate averages). `draft` and `final` in `evaluation_submitted` must use the same six criteria the reviewer sees. Either the contract adds `problem_solving` (and `architecture` becomes optional or is dropped), or the product changes its rubric. That is a product decision, so the app will not rename criteria on its own.
 - **Interim behaviour:** the app stores its own rubric and only sends the criteria the contract shares. Draft scores are not shown until this is resolved.
@@ -33,7 +33,7 @@ Checked against pow-ml `v0.3.0` (tag) and the uncommitted working tree at `0.3.1
   ```
 
 ## 3. Engineer availability is hours per week; the app stores a category
-- **Status:** open
+- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: the app adds `availability_hours_per_week` to the engineer profile and keeps the category)
 - **What:** `EngineerIn.availability_hours_per_week: int` (0–168). The app's `Availability` is `open-to-work | freelance | internship | not-available`, with no hours.
 - **Why:** the app has no weekly-hours field. Inventing hours from the category would be a workaround that changes the match score.
 - **Example payload:**
@@ -43,7 +43,7 @@ Checked against pow-ml `v0.3.0` (tag) and the uncommitted working tree at `0.3.1
 - **Options:** (a) the app adds `availability_hours` to profiles (preferred, and the user can enter it); or (b) the contract accepts an availability category. The app will ask the user before choosing.
 
 ## 4. Submission evidence fields are required but not always available
-- **Status:** open
+- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: make the GitHub-derived counts optional)
 - **What:** `SubmissionEvidence` requires `lines_added, lines_removed, files_changed, test_files_changed, commits, review_rounds, has_figma` as ints/bools. The app only has a PR or repository URL, a Figma URL, and text. Some fields come only from the GitHub API with the engineer's OAuth, and not for Figma-only or repo-only submissions.
 - **Why:** `score` must run before a reviewer opens a submission, and it cannot run without these values. Zero-filling them would produce misleading drafts.
 - **Example payload:**

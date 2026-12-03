@@ -635,6 +635,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "accelerate", marker = "extra == 'serve'", specifier = ">=1.1.0" },
     { name = "datasets", marker = "extra == 'serve'", specifier = ">=2.19" },
     { name = "huggingface-hub", marker = "extra == 'serve'", specifier = ">=0.24" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
