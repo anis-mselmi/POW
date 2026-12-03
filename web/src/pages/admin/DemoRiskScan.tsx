@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppStore } from '@/store/app-store'
-import { challengeIndicators, submissionIndicators } from '../../../shared/challenge-risk'
+import { challengeIndicators, submissionIndicators } from '@shared/challenge-risk'
 import { Card } from '@/components/ui/card'
 import { EmptyState, SectionTitle } from '@/components/shared/Blocks'
 import { Pill } from '@/components/shared/Pill'
