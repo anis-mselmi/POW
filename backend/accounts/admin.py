@@ -3,7 +3,7 @@ from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 
-from .models import User
+from .models import EngineerProfile, User
 
 
 @admin.register(User)
@@ -27,3 +27,11 @@ admin.site.unregister(Group)
 @admin.register(Group)
 class GroupAdminView(BaseGroupAdmin):
     pass
+
+
+@admin.register(EngineerProfile)
+class EngineerProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "availability", "availability_hours_per_week", "preferred_difficulty", "updated_at")
+    list_filter = ("availability", "preferred_difficulty")
+    search_fields = ("user__email", "headline", "specialization")
+    readonly_fields = ("updated_at",)

@@ -33,7 +33,7 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
   ```
 
 ## 3. Engineer availability is hours per week; the app stores a category
-- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: the app adds `availability_hours_per_week` to the engineer profile and keeps the category)
+- **Status:** accepted — waiting for pow-ml v0.4.0. Implemented in the app: `EngineerProfile.availability_hours_per_week` (0–168, nullable) next to the kept `availability` category; `GET/PUT /api/engineer/profile`.
 - **What:** `EngineerIn.availability_hours_per_week: int` (0–168). The app's `Availability` is `open-to-work | freelance | internship | not-available`, with no hours.
 - **Why:** the app has no weekly-hours field. Inventing hours from the category would be a workaround that changes the match score.
 - **Example payload:**
