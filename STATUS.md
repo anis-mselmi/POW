@@ -19,7 +19,7 @@
 - The CSRF guard is a global Ninja `auth` callable, because Ninja does not enforce CSRF by default. The frontend's `x-pow-csrf` header is replaced by Django's token in Phase 7.
 
 ## Not verified here / deferred
-- Docker is not installed: `docker compose` and the backend image are untested. The backend Dockerfile cannot build with the editable `../../pow-ml` path (build context is `backend/`). Needs a git-tag dependency or a compose context change in Phase 9.
+- Docker verified (Docker Desktop 29.10.1): `docker compose up -d --build postgres redis backend` builds and starts; migrations apply; `/api/health`, `/api/health/ready` (DB) and `/api/auth/csrf` return 200. The backend image takes `pow-ml` through the compose `additional_contexts` (`../pow-ml`), so the editable path resolves in the container. Worker and beat not yet started under compose. Prod image still needs a git-tag `pow-ml` dependency for Railway (Phase 9).
 - Rate limits, email (reset and verification), and CSP: Phase 8.
 - `serve` extra of pow-ml (torch): not installed. Phase 6.
 - Evidence checks for GitHub and Figma (`server/src/verification/github-pr.ts`, `figma-file.ts`): not ported yet. Planned with Phase 4 submissions.

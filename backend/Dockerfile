@@ -1,4 +1,4 @@
-FROM python:3.12-slim AS base
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -7,15 +7,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN pip install --no-cache-dir uv==0.5.*
 
-WORKDIR /app
+COPY --from=pow_ml . /pow-ml
 
-COPY pyproject.toml ./
+WORKDIR /app/backend
+
+COPY pyproject.toml uv.lock ./
 RUN uv sync --no-dev --no-install-project
 
 COPY . .
 RUN uv sync --no-dev
 
-ENV PATH="/app/.venv/bin:$PATH" \
+ENV PATH="/app/backend/.venv/bin:$PATH" \
     DJANGO_SETTINGS_MODULE=pow.settings.prod
 
 RUN python manage.py collectstatic --noinput
