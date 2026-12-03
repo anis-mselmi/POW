@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [v2]
+  pull_request:
+    branches: [v2, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: pow
+          POSTGRES_PASSWORD: pow
+          POSTGRES_DB: pow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pow -d pow"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://pow:pow@localhost:5432/pow
+      REDIS_URL: redis://localhost:6379/0
+      SECRET_KEY: ci-only-secret-not-used-elsewhere
+      DJANGO_SETTINGS_MODULE: pow.settings.dev
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy pow tests
+      - run: uv run python manage.py check --deploy --fail-level ERROR
+        env:
+          DJANGO_SETTINGS_MODULE: pow.settings.prod
+          SECRET_KEY: ci-only-secret-not-used-elsewhere-prod
+      - run: uv run pytest --cov=pow --cov-report=term-missing
+
+  web:
+    name: Web (lint, typecheck, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  no-external-ai:
+    name: No external AI APIs in v2 code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if the v2 backend references an external AI SDK or API
+        run: |
+          if grep -rniE "gemini|generativeai|generativelanguage|openai|anthropic" backend --exclude-dir=.venv; then
+            echo "External AI reference found in v2 code"
+            exit 1
+          fi
+
+  e2e:
+    name: E2E (Playwright demo flow)
+    runs-on: ubuntu-latest
+    needs: [web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report

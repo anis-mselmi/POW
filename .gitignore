@@ -11,3 +11,12 @@ playwright-report
 .env.local
 server/.env
 server/.data
+
+# python / backend
+backend/.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+backend/staticfiles/
