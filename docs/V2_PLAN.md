@@ -217,8 +217,8 @@ Existing live endpoints are kept under the same paths where possible (`/api/...`
 | admin | GET `/api/admin/audit` | audit log | exists |
 | admin | GET `/api/ai/info` | predictor info + revisions + rates | **new**, Phase 6 |
 | integrations | GET `/api/integrations`, `/:provider/connect`, `/:provider/callback`, POST `/:provider/sync`, `/:provider/disconnect`, PUT/DELETE `/api/integrations/linkedin/manual-url` | OAuth & links | exists |
-| ai | POST `/api/matching/rank` → replaced by `GET /api/matches`; `/api/challenges/:id/candidates`; `/api/submissions/:id/draft`; `/api/me/skills` | AI endpoints | **new**, Phase 6, via `ai/services.py` only |
-| ai | POST `/api/matching/explain` | explanation | **remove** — explanation comes from `pow_ml` output, not an LLM |
+| ai | GET `/api/matches` (→ `PredictorProtocol.rank`); GET `/api/challenges/:id/candidates` (→ `rank_candidates`); GET `/api/submissions/:id/draft` (→ `score`); GET `/api/me/skills` (→ `skill_levels`, cached on profile); GET `/api/ai/info` (→ `info()`, admin) | AI endpoints | **new**, Phase 6, via `ai/services.py` only. Rules predictor now; model path blocked by CONTRACT_REQUESTS #5 |
+| ai | POST `/api/matching/explain` | explanation | **remove**. Explanations come from `MatchOut.reasons`, not an LLM |
 | health | GET `/api/health` | health | exists |
 
 Endpoints marked "exists" are in `server/src/*`; "new" ones are built from the store actions in §3.
@@ -259,32 +259,28 @@ Endpoints marked "exists" are in `server/src/*`; "new" ones are built from the s
 
 Also: `src/components/layout/RoleSwitcher.tsx` and `src/hooks/use-switch-user.ts` are demo-only; removed from production builds in Phase 7 (kept in demo mode).
 
-## 6. Event mapping (provisional — pending `pow_ml.events`)
+## 6. Event mapping (against pow-ml v0.3.0 contract)
 
-Brief: every event type defined in `pow_ml.events` is logged at the moment of the action, in the same transaction. **The event names below are the app's candidate set, derived from the actions above. They must be reconciled against `pow_ml/events.py` once `pow-ml` exists.** Any type `pow_ml` defines that is not in this list is still logged; any listed type `pow_ml` does not define becomes a `CONTRACT_REQUESTS.md` item or is dropped.
+Contract: `pow_ml/events.py` defines 12 `EventType`s, each with a strict payload model. Envelope: `id, type, actor_id, entity_id, model_version, created_at, payload`. Events are written in the same transaction as the action (or `transaction.on_commit`), validated with `validate_payload` before insert.
 
-| Action (source) | Candidate event | Entity | Actor |
+| Contract event | Payload (contract) | App action (source) | Notes |
 |---|---|---|---|
-| challenge shown in list/match (`rank_for_engineer`) | `match_impression` | challenge | engineer |
-| challenge opened | `challenge_viewed` | challenge | engineer |
-| apply | `application_submitted` | application | engineer |
-| quiz submitted | `quiz_attempted` (score, passed, timedOut) | attempt | engineer |
-| evidence checked | `evidence_checked` | submission | engineer |
-| submission submitted | `submission_submitted` | submission | engineer |
-| review started | `review_started` | submission | reviewer |
-| reviewer opens AI draft | `draft_score_shown` | submission | reviewer |
-| evaluation saved | `evaluation_submitted` (decision, overridden, final, draft) | submission | reviewer |
-| certificate issued | `certificate_issued` | certificate | reviewer |
-| pipeline stage change | `pipeline_stage_changed` | recruitment | recruiter |
-| invitation sent / answered | `invitation_sent`, `invitation_answered` | invitation | recruiter / engineer |
-| offer created | `offer_created` | offer | recruiter |
-| shortlist | `candidate_shortlisted` | recruitment | recruiter |
-| candidate ranking shown | `candidate_ranking_shown` | challenge | recruiter |
-| skill levels refreshed | `skill_levels_refreshed` | engineer | system |
-| fraud flag / appeal / resolution | `fraud_flag_raised`, `fraud_flag_appealed`, `fraud_flag_resolved` | flag | system / admin |
-| verification decided | `company_verified` / `company_rejected` / `more_info_requested` | company | admin |
+| `match_impression` | `position, score, source, model_version, feature_snapshot` | rank in `rank_for_engineer` / `rank_candidates` | **blocked: `feature_snapshot` not returned by predictor (CONTRACT_REQUESTS #1)** |
+| `challenge_viewed` | `source?` | challenge details page load | |
+| `challenge_saved` | `saved` | `toggleSaved` | |
+| `applied` | `challenge_id` | `applyToChallenge` | |
+| `quiz_answer` | `question_id, skill, difficulty, correct, time_ms` | each answer at quiz submit | **needs `skill` and `difficulty` per question in the app's quiz bank (Phase 3 data-model change)** |
+| `quiz_completed` | `quiz_id, questions, pass_rate` | `submitQuizAttempt` | `pass_rate` = correct / total |
+| `submission_created` | `challenge_id` | first `saveSubmissionDraft` / `submitSolution` | |
+| `draft_score_shown` | `submission_id, draft, confidence, source` | reviewer opens the AI draft panel | **draft criteria blocked by CONTRACT_REQUESTS #2** |
+| `evaluation_submitted` | `submission_id, final, decision, draft, overridden` | `evaluateSubmission` | decision mapped: `accepted→accept`, `rejected→reject`, `revision-requested→needs_work`; rubric blocked by #2 |
+| `certificate_issued` | `certificate_id, challenge_id` | `approveCertificate` | |
+| `pipeline_stage_changed` | `from_stage, to_stage` | `shortlistCandidate`, `inviteToInterview`, `moveRecruitmentStage`, `respondToInvitation` | invitations are logged as stage changes (no invitation event in the contract) |
+| `hired` | `vacancy_id?` | recruiter moves `offer → hired` | only after an `Offer` record exists (§2) |
 
-Indexes: `(type, created_at)`, `(actor_id)`, `(entity_id)`; admin list filters by type and `model_version`.
+Indexes: `(type, created_at)`, `(actor_id)`, `(entity_id)`. Admin list filters by `type` and `model_version`. Export: `export_events --since` writes Parquet, which `pow-ml` reads through `pow_ml.data.extract`.
+
+Not in the contract and therefore not logged as events: verification decisions, fraud flags, reports, appeals and notifications. They stay in the audit log (§3.7–3.8).
 
 ## 7. Migration risks
 
@@ -315,17 +311,28 @@ Indexes: `(type, created_at)`, `(actor_id)`, `(entity_id)`; admin list filters b
 
 Parity checks (for §3) are the acceptance criteria: each rule above gets a test named after its ID (e.g., `test_quiz_pass_threshold_Q1`).
 
-## 9. Open questions and decisions needed
+## 9. Open questions and decisions
 
-1. **pow-ml missing.** Phase 1 can continue without it (optional import, blocked flag), and Phase 6 cannot. OK to proceed this way?
-2. **`gh` missing.** The draft PR `v2 → main` cannot be opened until `gh` is installed and logged in.
-3. **Store `verification: suspended`.** There is no server equivalent. Keep as a company status (`SUSPENDED`) with the same publish block, or drop it?
-4. **Dispute.** Disputes are reports (§2). Confirm that the admin queue should show them next to other reports, with the same resolution rules as §3.8.
-5. **Certificate revocation.** The type has `revoked`, but nothing sets it. Build it, or keep the field unused until needed?
-6. **Password migration.** Verify-and-rehash at login (no user action) versus forced reset.
-7. **Roles model.** Recommend: one `CompanyMembership` with a role (`admin | reviewer | recruiter`), with Django Groups for global roles (`engineer`, `company`, `admin`). Matches the brief's "roles via Groups" only partly; confirm.
-8. **Who may review.** Today a reviewer must be a `reviewer` user of the company. Confirm that company admins can not also review (they currently cannot in the store).
+The answers were not supplied, so the recommendations below were applied. Each one can be changed.
+
+1. **pow-ml missing → resolved.** The repo exists (`v0.3.0`). Added as an editable path dependency (`../../pow-ml`, core extras only). The `serve` extra is deferred to Phase 6 (torch is large).
+2. **`gh` missing.** Still open for opening PRs from this machine. PR #1 was merged by you (see §11).
+3. **Store `verification: suspended`.** Recommendation applied: a separate admin-only `is_suspended` flag on `Company`, which blocks publishing. Not part of the verification status enum. Built in Phase 5 with moderation.
+4. **Dispute.** Applied: a dispute is a report of type `dispute` against a submission (§2).
+5. **Certificate revocation.** Applied: the `revoked` field exists and nothing sets it yet. Built with the certificate phase (Phase 4).
+6. **Password migration.** Applied: no legacy scrypt data migration. Accounts from the old server need a password reset, which comes with email in Phase 8. Phase 2 uses argon2 for all new passwords.
+7. **Roles model.** Applied: Django Groups for `engineer, company, reviewer, recruiter, admin`, plus `CompanyMembership` (`reviewer` / `recruiter`) scoping company-level access. Owners are implicit members.
+8. **Who may review.** Applied: only a `reviewer` membership of the issuing company can review, so a company owner cannot review its own work unless added as a reviewer.
+
+Also settled during Phase 2:
+- Accounts that already hold another role cannot join a company as reviewer or recruiter (`role_conflict`).
+- Admins cannot decide on their own company.
 
 ## 10. Next step
 
-Phase 1 needs the `pow-ml` repo (or an agreed "optional AI" approach, §9.1). Until then, Phase 0 is complete on the `pow` side: this document is the audit and the plan, committed before any application code.
+Phase 2 (accounts, companies, verification) is implemented. Phase 3 (challenges and quizzes) is next. Its quiz data model must carry `skill` and `difficulty` per question for `quiz_answer` events.
+
+## 11. History
+
+- Phase 0: this plan (commit `a81b344`).
+- PR #1 `v2 → main` was merged by the project owner. `main` now contains the v2 workspace, Phase 1 and the Phase 0 plan.

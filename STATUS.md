@@ -1,33 +1,37 @@
 # pow v2 — STATUS
 
-- Current phase: **Phase 1 done** (monorepo and backend skeleton). Phase 2 is next, once the blockers below are cleared.
-- Branch: `v2` (pushed to origin). `main` untouched.
-- Released pow-ml version: unknown. `anis-mselmi/pow-ml` does not exist on GitHub, so its CHANGELOG, README, STATUS and `pow_ml` contract could not be read. The event mapping and AI endpoints in `docs/V2_PLAN.md` are provisional.
+- **Current phase:** Phase 2 done (accounts, roles, companies, verification, admin). Phase 3 (challenges and quizzes) is next.
+- **Branch:** `v2` (pushed). PR #1 `v2 → main` was merged by the project owner, so `main` contains the v2 workspace, Phase 1 and the Phase 0 plan. From now on work stays on `v2` and nothing is merged to `main` by this session.
+- **pow-ml:** `anis-mselmi/pow-ml` exists. Read at this phase: `CHANGELOG.md` (v0.1.0 → v0.3.0), `README.md`, `STATUS.md`, `pow_ml/{schemas,interface,events}.py`. Added to the backend as an editable path dependency (`../../pow-ml`, core extras). Contract version in use: `v0.3.0` tag (working tree reports `0.3.1`, uncommitted on their side).
+- **Contract status:** 6 open requests in `docs/CONTRACT_REQUESTS.md`. Blocking Phase 6 model path: #5 (no `ModelPredictor`/`load_all`). Blocking match impressions: #1 (no feature snapshot). Blocking draft scores: #2 (rubric mismatch: `problemSolving` vs `architecture`, 0–100 vs 0–10) and #4.
 
 ## What works (verified locally)
-- `web/`: frontend moved from the repo root with `git mv` (history kept). npm workspace `@pow/web`. Typecheck, ESLint, 59 unit tests, production build, and the existing Playwright demo-flow spec (1 passed) all green. Root tests: 63 passed, 1 skipped (legacy server and shared tests, `vitest.config.ts`).
-- `backend/`: Django 5.2 + Django Ninja skeleton on Python 3.12 (uv). Settings split into `base`, `dev` and `prod`. Ninja API at `/api/` with `/api/health` and `/api/health/ready` (DB check), OpenAPI at `/api/docs`. Celery app wired. Ruff, ruff format, mypy (strict) and pytest all green: 3 tests, `manage.py check` clean, prod `check --deploy` warnings only.
-- `docker-compose.yml` (postgres pgvector, redis, backend, worker, beat), `Makefile`, `backend/Dockerfile`, `backend/.env.example`.
-- `.github/workflows/ci.yml`: backend (Postgres + Redis services), web, a backend-scoped AI-SDK grep, and E2E. YAML validated.
+- **Backend** (`backend/`, Python 3.12, Django 5.2 + Ninja):
+  - Apps: `core` (errors, CSRF guard, sniffing, redaction), `accounts` (custom user, argon2, role Groups, auth API), `companies` (profile, documents, checks, submission, admin decisions, membership, signed downloads), `moderation` (audit log and fraud flags, with dedupe and dismissed-stays-dismissed).
+  - Ported verification rules: all 10 automated checks, the duplicate and look-alike logic, document MIME sniffing and dedupe, admin decision gates, self-review ban.
+  - Checks: **66 tests pass**, coverage **95%** on the domain apps (gate 85%), ruff and ruff format clean, mypy strict clean on 51 files, `makemigrations --check` clean.
+- **Frontend** (`web/`): typecheck, ESLint, 59 unit tests, plus 63 root (server/shared) tests (1 skipped), all green. E2E demo flow passed on Phase 1.
+- **Postgres** for tests: local embedded PostgreSQL 16 (scratchpad, not in repo). CI uses the pgvector service.
 
-## Not verified here
-- Docker is not installed, so `docker compose up` and the Dockerfile build are untested. CI runs the backend job with Postgres and Redis services; the compose file is untested.
-- The CI backend job's Postgres-dependent code (readiness DB check) is untested locally: no PostgreSQL on this machine.
-- The `no-external-ai` CI check is scoped to `backend/` only. `web/src` still contains Gemini references (`LiveAccountPage.tsx`, `LandingSections.tsx`) until Phase 7 removes them; the check expands then.
-- The CI `e2e` job runs the same spec that passed locally.
+## Decisions taken without your answers (see `docs/V2_PLAN.md` §9)
+- Recommendations applied for all 8 open questions. Notably: argon2 for new passwords with no legacy scrypt migration (password reset later); reviewers and recruiters are company memberships; accounts with another role cannot join a company as reviewer/recruiter.
+- Phase 2 pulled `moderation` (audit log, fraud flags) forward from Phase 5: the verification rules write flags and audit entries, which are non-negotiable rules.
+- The CSRF guard is a global Ninja `auth` callable, because Ninja does not enforce CSRF by default. The frontend's `x-pow-csrf` header is replaced by Django's token in Phase 7.
 
-## Not done in Phase 1 (by decision)
-- `pow-ml` editable dependency: not added. The repo is missing (see Blocked). Adding it later needs `pow-ml` in `pyproject.toml` under `[serve]`.
-- The `ai` app: deferred to Phase 6, when the contract is readable.
-- The legacy `server/` and `shared/`: kept until Phase 8, when parity tests exist. `shared/challenge-risk.ts` is still imported by two pages through the `@shared` alias.
-- Root `vercel.json` now points `outputDirectory` at `web/dist`. The Vercel setup is unverified, since there is no Vercel project in this session.
+## Not verified here / deferred
+- Docker is not installed: `docker compose` and the backend image are untested. The backend Dockerfile cannot build with the editable `../../pow-ml` path (build context is `backend/`). Needs a git-tag dependency or a compose context change in Phase 9.
+- Rate limits, email (reset and verification), and CSP: Phase 8.
+- `serve` extra of pow-ml (torch): not installed. Phase 6.
+- Evidence checks for GitHub and Figma (`server/src/verification/github-pr.ts`, `figma-file.ts`): not ported yet. Planned with Phase 4 submissions.
+- Verification DNS lookups run synchronously inside the request. Consider Celery in Phase 5.
+
+## main check (Vercel, report only, nothing changed on main)
+- `origin/main` contains `api/[...path].ts` and `vercel.json` (`outputDirectory: web/dist`, `/api` function, SPA rewrite).
+- A copy of `origin/main` installs with `npm ci` and builds with `npm run build` (exit 0, `web/dist` produced).
+- Not verified: an actual Vercel deploy (needs your Vercel project) and the runtime behaviour of the `/api` function.
 
 ## Blocked
-- `gh` CLI not installed (`winget install --id GitHub.cli`, then `gh auth login`). The draft PR `v2 → main` depends on it.
-- `anis-mselmi/pow-ml` not found on GitHub. Run the pow-ml session's Step 0 first. Phase 6 (AI) cannot start without its contract.
-
-## Open decisions
-- See `docs/V2_PLAN.md` §9.
+- `gh` CLI not installed on this machine. Opening new PRs from here needs `winget install --id GitHub.cli` then `gh auth login`.
 
 ## Open contract requests
-- None yet (`docs/CONTRACT_REQUESTS.md`).
+- See `docs/CONTRACT_REQUESTS.md`: #1 feature snapshot, #2 rubric, #3 availability hours, #4 optional GitHub counts, #5 model loader, #6 informational mappings.

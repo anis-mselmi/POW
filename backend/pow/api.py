@@ -1,4 +1,13 @@
+from django.http import HttpRequest, JsonResponse
 from ninja import NinjaAPI
+from ninja.errors import ValidationError
+
+from accounts.api import router as auth_router
+from companies.admin_api import router as admin_router
+from companies.api import download_router
+from companies.api import router as company_router
+from core.csrf import require_csrf
+from core.errors import ApiError, handle_api_error
 
 from .health import router as health_router
 
@@ -8,6 +17,26 @@ api = NinjaAPI(
     urls_namespace="pow-api",
     docs_url="/docs",
     openapi_url="/openapi.json",
+    auth=require_csrf,
 )
 
+
+def handle_validation_error(request: HttpRequest, exc: object) -> JsonResponse:
+    if not isinstance(exc, ValidationError):
+        raise TypeError("handle_validation_error received a non-validation exception")
+    first = exc.errors[0] if exc.errors else {}
+    loc = [str(part) for part in first.get("loc", []) if part not in ("body", "query", "path", "form", "payload")]
+    field = ".".join(loc)
+    message = str(first.get("msg", "Invalid request"))
+    text = f"{field}: {message}" if field else message
+    return JsonResponse({"error": "validation", "message": text}, status=400)
+
+
+api.add_exception_handler(ApiError, handle_api_error)
+api.add_exception_handler(ValidationError, handle_validation_error)
+
 api.add_router("/health", health_router)
+api.add_router("/auth", auth_router)
+api.add_router("/company", company_router)
+api.add_router("/evidence", download_router)
+api.add_router("/admin", admin_router)
