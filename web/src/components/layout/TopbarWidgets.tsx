@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Bell, Monitor, Moon, Sun } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
+import { useUiStore } from '@/store/ui-store'
 import { useMyNotifications } from '@/hooks/use-session'
 import { useResolvedTheme } from '@/hooks/use-theme'
 import { timeAgo } from '@/lib/format'
@@ -10,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 export function ThemeToggle() {
-  const setTheme = useAppStore((s) => s.setTheme)
+  const setTheme = useUiStore((s) => s.setTheme)
   const resolved = useResolvedTheme()
   return (
     <DropdownMenu>

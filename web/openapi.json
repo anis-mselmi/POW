@@ -204,22 +204,37 @@
         }
       }
     },
-    "/api/auth/logout": {
-      "post": {
-        "operationId": "accounts_api_logout_view",
-        "summary": "End the session",
+    "/api/auth/me": {
+      "put": {
+        "operationId": "accounts_api_update_me",
+        "summary": "Update your display name",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
           }
         },
         "tags": [
           "auth"
-        ]
-      }
-    },
-    "/api/auth/me": {
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountIn"
+              }
+            }
+          },
+          "required": true
+        }
+      },
       "get": {
         "operationId": "accounts_api_me",
         "summary": "Current user or null",
@@ -234,6 +249,21 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "accounts_api_logout_view",
+        "summary": "End the session",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         },
         "tags": [
@@ -2962,6 +2992,21 @@
           "email"
         ],
         "title": "DemoLoginIn",
+        "type": "object"
+      },
+      "AccountIn": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AccountIn",
         "type": "object"
       },
       "EngineerProfileOut": {

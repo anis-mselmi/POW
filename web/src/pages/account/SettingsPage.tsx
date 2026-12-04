@@ -1,77 +1,97 @@
 import { useState } from 'react'
-import { LogOut, Monitor, Moon, RotateCcw, Save, Sun } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { LogOut, Monitor, Moon, Save, Sun } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store/app-store'
-import { useCurrentUser } from '@/hooks/use-session'
-import { ROLE_LABEL } from '@/lib/format'
+import { api, unwrap } from '@/api/client'
+import { meKey, useMe, type ApiUser } from '@/api/session'
+import { useUiStore } from '@/store/ui-store'
+import { useSignOut } from '@/hooks/use-switch-user'
 import type { ThemePreference } from '@/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { PageHeader, PrototypeNotice, SectionTitle } from '@/components/shared/Blocks'
+import { PageHeader, SectionTitle } from '@/components/shared/Blocks'
 import { UserAvatar } from '@/components/shared/Avatars'
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher'
-import { useSignOut } from '@/hooks/use-switch-user'
 
-export default function SettingsPage() {
-  const user = useCurrentUser()
-  const updateUser = useAppStore((s) => s.updateUser)
-  const theme = useAppStore((s) => s.theme)
-  const setTheme = useAppStore((s) => s.setTheme)
-  const resetDemo = useAppStore((s) => s.resetDemo)
-  const signOut = useSignOut()
-  const [name, setName] = useState(user?.name ?? '')
-  const [email, setEmail] = useState(user?.email ?? '')
-  const [title, setTitle] = useState(user?.title ?? '')
+const THEMES: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
+]
+
+function AccountCard({ user }: { user: ApiUser }) {
+  const client = useQueryClient()
+  const [name, setName] = useState(user.name)
   const [error, setError] = useState<string>()
+  const [saving, setSaving] = useState(false)
 
-  if (!user) return null
-
-  const save = () => {
-    if (name.trim().length < 2) return setError('Name is required.')
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter a valid email address.')
-    setError(undefined)
-    updateUser(user.id, { name: name.trim(), email: email.trim(), title: title.trim() })
-    toast.success('Settings saved')
+  const save = async () => {
+    if (name.trim().length < 2) return setError('Enter your name.')
+    setSaving(true)
+    try {
+      const out = unwrap(await api.PUT('/api/auth/me', { body: { name: name.trim() } }))
+      client.setQueryData(meKey, out.user)
+      setError(undefined)
+      toast.success('Account updated')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-    { value: 'light', label: 'Light', icon: Sun },
-    { value: 'dark', label: 'Dark', icon: Moon },
-    { value: 'system', label: 'System', icon: Monitor },
-  ]
+  return (
+    <Card className="gap-5 p-6">
+      <SectionTitle title="Account" className="mb-0" />
+      <div className="flex items-center gap-3">
+        <UserAvatar name={user.name} size="lg" />
+        <div>
+          <div className="font-medium">{user.name}</div>
+          <div className="text-sm text-muted-foreground">
+            {user.email} · {user.roles.join(', ')}
+          </div>
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="s-name">Display name</Label>
+        <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <p className="text-xs text-muted-foreground">Changing your email address needs a verified email flow and is not available yet.</p>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+      <div className="flex justify-end">
+        <Button onClick={() => void save()} disabled={saving}>
+          <Save /> Save
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+export default function SettingsPage() {
+  const me = useMe().data
+  const theme = useUiStore((s) => s.theme)
+  const setTheme = useUiStore((s) => s.setTheme)
+  const signOut = useSignOut()
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Settings" description="Account details, appearance and demo controls." />
-
-      <Card className="gap-5 p-6">
-        <SectionTitle title="Profile settings" className="mb-0" />
-        <div className="flex items-center gap-3">
-          <UserAvatar name={user.name} color={user.avatarColor} size="lg" />
-          <div>
-            <div className="font-medium">{user.name}</div>
-            <div className="text-sm text-muted-foreground">{ROLE_LABEL[user.role]} · {user.isDemo ? 'Seeded demo account' : 'Locally created account'}</div>
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5"><Label htmlFor="s-name">Display name</Label><Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label htmlFor="s-email">Email</Label><Input id="s-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="s-title">Title</Label><Input id="s-title" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        </div>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-        <div className="flex justify-end"><Button onClick={save}><Save /> Save</Button></div>
-      </Card>
+      <PageHeader title="Settings" description="Account details and appearance." />
+      {me && <AccountCard user={me} />}
 
       <Card className="gap-4 p-6">
         <SectionTitle title="Appearance" className="mb-0" />
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">
-          {themes.map((t) => (
-            <button key={t.value} role="radio" aria-checked={theme === t.value} onClick={() => setTheme(t.value)}
-              className={cn('flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors', theme === t.value ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'hover:bg-accent')}>
+          {THEMES.map((t) => (
+            <button
+              key={t.value}
+              role="radio"
+              aria-checked={theme === t.value}
+              onClick={() => setTheme(t.value)}
+              className={cn('flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors', theme === t.value ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'hover:bg-accent')}
+            >
               <t.icon className="size-5" /> {t.label}
             </button>
           ))}
@@ -79,30 +99,14 @@ export default function SettingsPage() {
       </Card>
 
       <Card className="gap-4 p-6">
-        <SectionTitle title="Demo session" className="mb-0" />
-        <p className="text-sm text-muted-foreground">Switch roles to walk through the end-to-end flow. All roles share the same local data.</p>
+        <SectionTitle title="Session" className="mb-0" />
         <div className="flex flex-wrap gap-2">
-          <RoleSwitcher />
-          <Button variant="outline" onClick={() => void signOut()}><LogOut /> Sign out</Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" className="text-destructive hover:text-destructive"><RotateCcw /> Reset demo data</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Reset all demo data?</AlertDialogTitle>
-                <AlertDialogDescription>Restores the original seed: created challenges, submissions, certificates and accounts made during the demo will be removed from this browser.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => { resetDemo(); toast.success('Demo data reset') }}>Reset</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {import.meta.env.DEV && <RoleSwitcher />}
+          <Button variant="outline" onClick={() => void signOut()}>
+            <LogOut /> Sign out
+          </Button>
         </div>
-        <PrototypeNotice>
-          POW is a frontend prototype. Authentication, company verification, AI matching, assessments, certificates and recruitment actions are simulated and persisted only in localStorage.
-        </PrototypeNotice>
+        {import.meta.env.DEV && <p className="text-xs text-muted-foreground">Demo accounts (development only) come from the seeded database; run seed_demo to reset them.</p>}
       </Card>
     </div>
   )

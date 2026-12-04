@@ -113,6 +113,22 @@ def demo_login(request: HttpRequest, payload: DemoLoginIn) -> UserEnvelope:
     return UserEnvelope(user=serialize(user))
 
 
+class AccountIn(Schema):
+    name: str = Field(min_length=2, max_length=120)
+
+
+@router.put("/me", response=UserEnvelope, summary="Update your display name")
+def update_me(request: HttpRequest, payload: AccountIn) -> UserEnvelope:
+    user = request.user
+    if not user.is_authenticated:
+        raise unauthorized("Sign in first", "unauthenticated")
+    assert isinstance(user, User)
+    user.name = payload.name.strip()
+    user.save(update_fields=["name"])
+    audit("account.updated", actor=user, subject_type="user", subject_id=user.pk)
+    return UserEnvelope(user=serialize(user))
+
+
 @router.post("/logout", summary="End the session")
 def logout_view(request: HttpRequest) -> dict[str, bool]:
     logout(request)

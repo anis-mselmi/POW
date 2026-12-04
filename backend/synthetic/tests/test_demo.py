@@ -173,3 +173,13 @@ def test_pending_demo_company_has_a_request_for_the_admin(demo: None) -> None:
     queue = _demo_client("alex@pow.example").get("/api/admin/verification/queue").json()
     orbitly = next(row for row in queue if row["legal_name"] == "Orbitly")
     assert orbitly["status"] == "PENDING_REVIEW" and orbitly["request_id"] is not None
+
+
+def test_signed_in_user_can_rename_their_account(demo: None) -> None:
+    client = _demo_client("yasmine@demo.pow.example")
+    body = client.put("/api/auth/me", data=json.dumps({"name": "Yasmine B."}), content_type="application/json").json()
+    assert body["user"]["name"] == "Yasmine B."
+    assert (
+        Client().put("/api/auth/me", data=json.dumps({"name": "X Y"}), content_type="application/json").status_code
+        == 401
+    )

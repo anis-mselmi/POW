@@ -33,13 +33,15 @@ export interface paths {
     /** Sign in as a seeded demo account (DEMO_LOGIN only) */
     post: operations["accounts_api_demo_login"];
   };
-  "/api/auth/logout": {
-    /** End the session */
-    post: operations["accounts_api_logout_view"];
-  };
   "/api/auth/me": {
     /** Current user or null */
     get: operations["accounts_api_me"];
+    /** Update your display name */
+    put: operations["accounts_api_update_me"];
+  };
+  "/api/auth/logout": {
+    /** End the session */
+    post: operations["accounts_api_logout_view"];
   };
   "/api/engineer/profile": {
     /** Current engineer profile (created on first read) */
@@ -422,6 +424,11 @@ export interface components {
        * Format: email
        */
       email: string;
+    };
+    /** AccountIn */
+    AccountIn: {
+      /** Name */
+      name: string;
     };
     /** EngineerProfileOut */
     EngineerProfileOut: {
@@ -2334,15 +2341,6 @@ export interface operations {
       };
     };
   };
-  /** End the session */
-  accounts_api_logout_view: {
-    responses: {
-      /** @description OK */
-      200: {
-        content: never;
-      };
-    };
-  };
   /** Current user or null */
   accounts_api_me: {
     responses: {
@@ -2351,6 +2349,31 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["UserEnvelope"];
         };
+      };
+    };
+  };
+  /** Update your display name */
+  accounts_api_update_me: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AccountIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["UserEnvelope"];
+        };
+      };
+    };
+  };
+  /** End the session */
+  accounts_api_logout_view: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: never;
       };
     };
   };
