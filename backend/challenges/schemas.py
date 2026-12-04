@@ -193,3 +193,17 @@ class CompanyOverviewOut(Schema):
     funnel: list[FunnelStepOut]
     per_challenge: list[ChallengeApplicantsOut]
     activity: list[ActivityOut]
+
+
+class CompanyPublicOut(Schema):
+    id: int
+    name: str
+    verified: bool
+    synthetic: bool
+    website: str
+    location: str
+    industry: str
+    size_label: str
+    description: str
+    founded_year: int | None
+    challenges: list[ChallengeCardOut]

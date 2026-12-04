@@ -77,7 +77,9 @@ export default function ChallengeDetailsPage() {
         <CompanyAvatar company={company} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <span>{company.name}</span>
+            <Link to={`/companies/${challenge.company.id}`} className="hover:text-foreground hover:underline">
+              {company.name}
+            </Link>
             {company.synthetic === false ? company.verification === 'verified' && <LiveVerificationBadge status="VERIFIED" /> : <VerificationBadge status={company.verification} showLabel />}
           </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{challenge.title}</h1>

@@ -121,6 +121,10 @@ def _companies(data: dict[str, Any], refs: DemoRefs) -> None:
             representative_role="Founder",
             status=status,
             verified_at=timezone.now() if status == Company.Status.VERIFIED else None,
+            industry=row["industry"],
+            size_label=row["size"],
+            description=row["description"],
+            founded_year=row["founded"],
         )
     for row in data["users"]:
         if row["role"] in MEMBER_ROLE:

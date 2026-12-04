@@ -2313,6 +2313,38 @@
         }
       }
     },
+    "/api/company/about": {
+      "put": {
+        "operationId": "companies_api_update_about",
+        "summary": "Public description of the company (editable at any status)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "company"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AboutIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/company/evidence": {
       "post": {
         "operationId": "companies_api_upload_evidence",
@@ -2525,6 +2557,38 @@
         },
         "tags": [
           "company"
+        ]
+      }
+    },
+    "/api/companies/{company_id}": {
+      "get": {
+        "operationId": "challenges_api_company_profile",
+        "summary": "Public company profile with open challenges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "schema": {
+              "title": "Company Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyPublicOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "companies"
         ]
       }
     },
@@ -6583,6 +6647,29 @@
               }
             ],
             "title": "Verified At"
+          },
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "size_label": {
+            "title": "Size Label",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
           }
         },
         "required": [
@@ -6598,7 +6685,11 @@
           "representative_name",
           "representative_role",
           "status",
-          "verified_at"
+          "verified_at",
+          "industry",
+          "size_label",
+          "description",
+          "founded_year"
         ],
         "title": "CompanyOut",
         "type": "object"
@@ -6633,6 +6724,17 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
           }
         },
         "required": [
@@ -6642,7 +6744,8 @@
           "mime",
           "size_bytes",
           "sha256",
-          "created_at"
+          "created_at",
+          "request_id"
         ],
         "title": "EvidenceOut",
         "type": "object"
@@ -6802,6 +6905,43 @@
         "title": "CompanyIn",
         "type": "object"
       },
+      "AboutIn": {
+        "properties": {
+          "industry": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Industry",
+            "type": "string"
+          },
+          "size_label": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Size Label",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1800,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          }
+        },
+        "title": "AboutIn",
+        "type": "object"
+      },
       "SubmitOut": {
         "properties": {
           "request_id": {
@@ -6885,6 +7025,79 @@
           "url"
         ],
         "title": "LinkOut",
+        "type": "object"
+      },
+      "CompanyPublicOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "size_label": {
+            "title": "Size Label",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "challenges": {
+            "items": {
+              "$ref": "#/components/schemas/ChallengeCardOut"
+            },
+            "title": "Challenges",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "verified",
+          "synthetic",
+          "website",
+          "location",
+          "industry",
+          "size_label",
+          "description",
+          "founded_year",
+          "challenges"
+        ],
+        "title": "CompanyPublicOut",
         "type": "object"
       },
       "AdminQueueItem": {

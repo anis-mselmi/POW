@@ -17,6 +17,7 @@ from .schemas import (
     ChallengeCardOut,
     ChallengeDetailOut,
     ChallengeListQuery,
+    CompanyPublicOut,
     CompanyRef,
     CompensationOut,
     MilestoneOut,
@@ -181,3 +182,28 @@ def apply(request: HttpRequest, challenge_id: int, payload: ApplyIn) -> ApplyOut
         user, challenge, payload.motivation.strip(), session_id=payload.session_id
     )
     return ApplyOut(challenge_id=challenge.pk, status=application.status)
+
+
+companies_router = Router(tags=["companies"])
+
+
+@companies_router.get("/{company_id}", response=CompanyPublicOut, summary="Public company profile with open challenges")
+def company_profile(request: HttpRequest, company_id: int) -> CompanyPublicOut:
+    current_user(request)
+    company = Company.objects.select_related("owner").filter(pk=company_id).first()
+    if company is None:
+        raise not_found("Company not found")
+    open_challenges = services.published_queryset().filter(company=company).order_by("deadline")
+    return CompanyPublicOut(
+        id=company.pk,
+        name=company.legal_name,
+        verified=company.status == Company.Status.VERIFIED,
+        synthetic=company.owner.is_synthetic,
+        website=company.website,
+        location=company.address,
+        industry=company.industry,
+        size_label=company.size_label,
+        description=company.description,
+        founded_year=company.founded_year,
+        challenges=[card(c) for c in open_challenges],
+    )

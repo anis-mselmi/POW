@@ -281,6 +281,10 @@ export interface paths {
     /** Create or update company details */
     put: operations["companies_api_upsert_profile"];
   };
+  "/api/company/about": {
+    /** Public description of the company (editable at any status) */
+    put: operations["companies_api_update_about"];
+  };
   "/api/company/evidence": {
     /** Upload one verification document */
     post: operations["companies_api_upload_evidence"];
@@ -306,6 +310,10 @@ export interface paths {
   "/api/company/evidence/{evidence_id}/link": {
     /** Short-lived signed download link */
     get: operations["companies_api_evidence_link"];
+  };
+  "/api/companies/{company_id}": {
+    /** Public company profile with open challenges */
+    get: operations["challenges_api_company_profile"];
   };
   "/api/evidence/download": {
     /** Stream a document via a signed link */
@@ -1880,6 +1888,14 @@ export interface components {
       status: string;
       /** Verified At */
       verified_at: string | null;
+      /** Industry */
+      industry: string;
+      /** Size Label */
+      size_label: string;
+      /** Description */
+      description: string;
+      /** Founded Year */
+      founded_year: number | null;
     };
     /** EvidenceOut */
     EvidenceOut: {
@@ -1900,6 +1916,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Request Id */
+      request_id: number | null;
     };
     /** RequestOut */
     RequestOut: {
@@ -1946,6 +1964,26 @@ export interface components {
       /** Representative Role */
       representative_role: string;
     };
+    /** AboutIn */
+    AboutIn: {
+      /**
+       * Industry
+       * @default
+       */
+      industry?: string;
+      /**
+       * Size Label
+       * @default
+       */
+      size_label?: string;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /** Founded Year */
+      founded_year?: number | null;
+    };
     /** SubmitOut */
     SubmitOut: {
       /** Request Id */
@@ -1978,6 +2016,31 @@ export interface components {
     LinkOut: {
       /** Url */
       url: string;
+    };
+    /** CompanyPublicOut */
+    CompanyPublicOut: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
+      /** Verified */
+      verified: boolean;
+      /** Synthetic */
+      synthetic: boolean;
+      /** Website */
+      website: string;
+      /** Location */
+      location: string;
+      /** Industry */
+      industry: string;
+      /** Size Label */
+      size_label: string;
+      /** Description */
+      description: string;
+      /** Founded Year */
+      founded_year: number | null;
+      /** Challenges */
+      challenges: components["schemas"]["ChallengeCardOut"][];
     };
     /** AdminQueueItem */
     AdminQueueItem: {
@@ -3120,6 +3183,22 @@ export interface operations {
       };
     };
   };
+  /** Public description of the company (editable at any status) */
+  companies_api_update_about: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AboutIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompanyOut"];
+        };
+      };
+    };
+  };
   /** Upload one verification document */
   companies_api_upload_evidence: {
     requestBody: {
@@ -3224,6 +3303,22 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["LinkOut"];
+        };
+      };
+    };
+  };
+  /** Public company profile with open challenges */
+  challenges_api_company_profile: {
+    parameters: {
+      path: {
+        company_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompanyPublicOut"];
         };
       };
     };

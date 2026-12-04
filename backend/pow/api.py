@@ -13,6 +13,7 @@ from certificates.api import (
 from certificates.api import (
     reviewer_router as certificate_reviewer_router,
 )
+from challenges.api import companies_router as public_companies_router
 from challenges.api import router as challenges_router
 from challenges.company_api import overview_router as company_overview_router
 from challenges.company_api import router as company_challenges_router
@@ -86,5 +87,6 @@ api.add_router("/ai", info_router)
 api.add_router("/fraud", moderation_router)
 api.add_router("/admin", moderation_admin_router)
 api.add_router("/company", company_router)
+api.add_router("/companies", public_companies_router)
 api.add_router("/evidence", download_router)
 api.add_router("/admin", admin_router)

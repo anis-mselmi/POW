@@ -32,3 +32,23 @@ test('company publishes a challenge that an engineer then finds in the marketpla
   await expect(page.getByText('Challenge archived')).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: TITLE })).toContainText('Archived')
 })
+
+test('company edits its public profile and engineers see it on the company page', async ({ page }) => {
+  await signInAs(page, 'Nadia Karimi')
+  await page.goto('/company/verification')
+  await expect(page.getByText('Verified company')).toBeVisible()
+  await expect(page.getByLabel('Legal company name')).toBeDisabled()
+  await page.getByLabel('Description').fill('NovaGrid builds real-time monitoring software for regional electricity grids.')
+  await page.getByRole('button', { name: 'Save public profile' }).click()
+  await expect(page.getByText('Public profile saved')).toBeVisible()
+
+  await signInAs(page, 'Yasmine Ben Ali')
+  await page.goto('/challenges')
+  await page.getByLabel('Search challenges').fill('Spring Boot')
+  await page.getByRole('link', { name: 'Optimize a Spring Boot REST API' }).click()
+  await page.getByRole('link', { name: 'NovaGrid Systems' }).click()
+  await expect(page.getByRole('heading', { name: /NovaGrid Systems/ })).toBeVisible()
+  await expect(page.getByText('NovaGrid builds real-time monitoring software for regional electricity grids.')).toBeVisible()
+  await expect(page.getByText(/Energy software/)).toBeVisible()
+  await expect(page.getByText(/Open challenges \(\d+\)/)).toBeVisible()
+})

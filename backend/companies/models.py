@@ -21,6 +21,10 @@ class Company(models.Model):
     address = models.CharField(max_length=300)
     representative_name = models.CharField(max_length=120)
     representative_role = models.CharField(max_length=80)
+    industry = models.CharField(max_length=80, blank=True, default="")
+    size_label = models.CharField(max_length=40, blank=True, default="")
+    description = models.TextField(blank=True, default="", max_length=2000)
+    founded_year = models.PositiveSmallIntegerField(null=True, blank=True)
     status = models.CharField(max_length=32, choices=Status.choices, default=Status.UNVERIFIED)
     verified_at = models.DateTimeField(null=True, blank=True)
     verified_by = models.ForeignKey(

@@ -174,3 +174,26 @@ def test_quiz_banks_are_listed_for_the_challenge_form(banks: None) -> None:
         b for b in banks_out if b["id"] == "quiz-react"
     ).items()
     assert all(b["question_count"] > 0 for b in banks_out)
+
+
+def test_public_company_profile_shows_about_and_open_challenges_only(banks: None) -> None:
+    challenge = ChallengeFactory(title="Open one")
+    ChallengeFactory(title="Draft one", company=challenge.company, status=Challenge.Status.DRAFT)
+    owner_client = as_user(challenge.company.owner)
+    about = {
+        "industry": "Energy software",
+        "size_label": "120-250",
+        "description": "Grid monitoring.",
+        "founded_year": 2017,
+    }
+    assert post(owner_client, "/api/company/about", about, method="put").status_code == 200
+    profile = as_user(engineer()).get(f"/api/companies/{challenge.company_id}").json()
+    assert profile["industry"] == "Energy software" and profile["founded_year"] == 2017
+    assert [c["title"] for c in profile["challenges"]] == ["Open one"]
+    assert profile["synthetic"] is False
+    assert (
+        as_user(engineer())
+        .put("/api/company/about", data=json.dumps(about), content_type="application/json")
+        .status_code
+        == 403
+    )
