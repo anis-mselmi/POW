@@ -83,9 +83,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fail if the v2 backend references an external AI SDK or API
+      - name: Fail if the backend or the web app references an external AI SDK or API
         run: |
-          if grep -rniE "gemini|generativeai|generativelanguage|openai|anthropic" backend --exclude-dir=.venv; then
+          if grep -rniE "gemini|generativeai|generativelanguage|openai|anthropic" backend web/src web/e2e web/package.json --exclude-dir=.venv; then
             echo "External AI reference found in v2 code"
             exit 1
           fi
