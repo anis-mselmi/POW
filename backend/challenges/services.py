@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from django.db import transaction
 from django.db.models import Count, Q, QuerySet
@@ -12,6 +13,7 @@ from accounts.models import User
 from accounts.roles import Role, has_role
 from companies.permissions import company_staff_ids, owned_company
 from core.errors import bad_request, conflict, forbidden
+from events.models import Event
 from events.services import log_event
 from moderation.risk import challenge_indicators
 from moderation.services import challenge_facts, record_indicators
@@ -235,7 +237,20 @@ def set_status(challenge: Challenge, target: str) -> Challenge:
     return challenge
 
 
-def apply_to_challenge(engineer: User, challenge: Challenge, motivation: str) -> Application:
+def shown_in_session(engineer: User, challenge: Challenge, session_id: UUID) -> bool:
+    """True when this challenge was logged as a match impression for this engineer in that /matches session."""
+    return Event.objects.filter(
+        type=EventType.MATCH_IMPRESSION.value,
+        actor_id=str(engineer.pk),
+        entity_id=str(challenge.pk),
+        payload__session_id=str(session_id),
+    ).exists()
+
+
+def apply_to_challenge(
+    engineer: User, challenge: Challenge, motivation: str, session_id: UUID | None = None
+) -> Application:
+    """Create the application. A session id is kept only when the impression it names exists, else it is dropped."""
     if not has_role(engineer, Role.ENGINEER):
         raise forbidden("Switch to an engineer account to apply.")
     if not is_open(challenge):
@@ -243,7 +258,10 @@ def apply_to_challenge(engineer: User, challenge: Challenge, motivation: str) ->
     if Application.objects.filter(challenge=challenge, engineer=engineer).exists():
         raise conflict("You already applied to this challenge.", "already_applied")
     with transaction.atomic():
-        application = Application.objects.create(challenge=challenge, engineer=engineer, motivation=motivation)
+        source = session_id if session_id and shown_in_session(engineer, challenge, session_id) else None
+        application = Application.objects.create(
+            challenge=challenge, engineer=engineer, motivation=motivation, source_session_id=source
+        )
         log_event(
             EventType.APPLIED,
             actor_id=str(engineer.pk),

@@ -226,6 +226,25 @@ def test_matches_endpoint_labels_results_and_requires_hours() -> None:
     assert 0 <= body[0]["score"] <= 100
 
 
+def test_application_keeps_the_matches_session_it_came_from() -> None:
+    user = with_hours(engineer())
+    shown = ChallengeFactory(title="Grid alerts")
+    other = ChallengeFactory(title="Ops dashboard")
+    client = as_user(user)
+    body = client.get("/api/matches").json()
+    session_id = body[0]["session_id"]
+    assert session_id and all(item["session_id"] == session_id for item in body)
+    Event.objects.filter(type=EventType.MATCH_IMPRESSION.value, entity_id=str(other.pk)).delete()
+    for challenge in (shown, other):
+        client.post(
+            f"/api/challenges/{challenge.pk}/apply",
+            data=json.dumps({"session_id": session_id}),
+            content_type="application/json",
+        )
+    assert str(Application.objects.get(challenge=shown, engineer=user).source_session_id) == session_id
+    assert Application.objects.get(challenge=other, engineer=user).source_session_id is None
+
+
 def test_shadow_is_only_scheduled_when_a_model_is_loaded() -> None:
     user = with_hours(engineer())
     ChallengeFactory()

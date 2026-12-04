@@ -47,6 +47,7 @@ class Ranked:
     model_version: str
     fallback: bool
     excluded: list[str] = field(default_factory=list)
+    session_id: str | None = None
 
 
 def serving_for(user_id: int) -> Serving:
@@ -121,12 +122,17 @@ def rank_for_engineer(user: User) -> Ranked:
     serving = serving_for(user.pk)
     result: RankResult = serving.predictor.rank(engineer, inputs)
     by_key = {str(c.pk): c for c in challenges}
+    session_id = str(uuid.uuid4())
     with transaction.atomic():
         _record("rank", serving, entity_id=user.pk)
-        _log_impressions(user, result, by_key, session_id=str(uuid.uuid4()))
+        _log_impressions(user, result, by_key, session_id=session_id)
     _maybe_shadow(user.pk, serving, [c.pk for c in challenges])
     return Ranked(
-        items=list(result.items), source=result.source, model_version=result.model_version, fallback=serving.fallback
+        items=list(result.items),
+        source=result.source,
+        model_version=result.model_version,
+        fallback=serving.fallback,
+        session_id=session_id,
     )
 
 

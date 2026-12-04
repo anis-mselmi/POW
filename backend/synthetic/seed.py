@@ -15,8 +15,10 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 from pow_ml.events import EventType
+from pow_ml.rules import RulesPredictor
 
 from accounts.models import EngineerProfile, User
 from ai import adapters
@@ -38,7 +40,10 @@ from .models import HiddenProfile
 
 UNUSABLE_PASSWORD = make_password(None)
 CHUNK = 2000
-IMPRESSIONS_PER_ENGINEER = 50
+SESSIONS_PER_ENGINEER = (5, 20)
+IMPRESSIONS_PER_SESSION = (10, 20)
+SESSION_POOL = 40
+APPLY_PER_IMPRESSION = 0.03
 CERTIFICATE_CAP = 300
 PIPELINE_RATIO = 0.3
 SUBMISSION_RATIO = 0.85
@@ -65,6 +70,15 @@ class Plan:
     challenges: int = 600
     months: int = 6
     seed: int = 0
+
+
+@dataclass
+class Session:
+    """One synthetic /matches list: its id, when it was opened, and the challenges shown, best first."""
+
+    id: str
+    opened_at: datetime
+    shown: list[Challenge]
 
 
 @dataclass
@@ -99,14 +113,19 @@ def run(plan: Plan) -> Report:
     report = Report()
     call_command("seed_quizzes")
     start = g.window_start(plan.months)
-    banks = {b.topic: b for b in QuizBank.objects.prefetch_related("questions")}
+    banks = {
+        b.topic: b
+        for b in QuizBank.objects.order_by("pk").prefetch_related(
+            Prefetch("questions", Question.objects.order_by("pk"))
+        )
+    }
     companies, activity = _create_companies(rng, plan, report)
     engineers = _create_engineers(rng, plan, report)
     challenges = _create_challenges(rng, plan, companies, activity, banks, start, report)
-    applications = _apply(rng, engineers, challenges, start, plan, report)
+    sessions = _sessions(rng, engineers, challenges, start, plan, report)
+    applications = _apply(rng, engineers, sessions, report)
     passed = _quizzes(rng, applications, banks, start, plan, report)
     _skills(engineers, report)
-    _impressions(rng, engineers, challenges, start, plan, report)
     submissions = _submissions(rng, passed, challenges, companies, start, plan, report)
     _certificates(rng, submissions, start, plan, report)
     _pipeline(rng, passed, challenges, start, plan, report)
@@ -273,24 +292,41 @@ def _create_challenges(
 
 
 def _apply(
-    rng: random.Random, engineers: list[User], challenges: list[Challenge], start: datetime, plan: Plan, report: Report
+    rng: random.Random,
+    engineers: list[User],
+    sessions: dict[int, list[Session]],
+    report: Report,
 ) -> list[Application]:
+    """Applications come from impressions: an engineer applies to a challenge shown in one of their sessions, shortly
+    after that session opened, and the application keeps the session id."""
     hidden = {h.user_id: h for h in HiddenProfile.objects.all()}
-    published = [c for c in challenges if c.status == Challenge.Status.PUBLISHED]
+    now = timezone.now()
     rows: list[Application] = []
+    seen: set[tuple[int, int]] = set()
+    stamp_of: dict[int, datetime] = {}
     for engineer in engineers:
         profile = hidden[engineer.pk]
-        for challenge in rng.sample(published, k=min(len(published), 8)):
-            overlap = len(set(challenge.technologies) & set(TECHNOLOGY_BY_TOPIC.get(challenge.quiz.topic, []))) / 2
-            if g.match_quality(rng, profile.field_pref, challenge.field, overlap) > 0.45:
+        for session in sessions.get(engineer.pk, []):
+            for challenge in session.shown:
+                if (engineer.pk, challenge.pk) in seen or rng.random() >= APPLY_PER_IMPRESSION:
+                    continue
+                overlap = len(set(challenge.technologies) & set(TECHNOLOGY_BY_TOPIC.get(challenge.quiz.topic, []))) / 2
+                if g.match_quality(rng, profile.field_pref, challenge.field, overlap) <= 0.45:
+                    continue
+                seen.add((engineer.pk, challenge.pk))
                 rows.append(
                     Application(
-                        challenge=challenge, engineer=engineer, status=Application.Status.APPLIED, motivation=""
+                        challenge=challenge,
+                        engineer=engineer,
+                        status=Application.Status.APPLIED,
+                        motivation="",
+                        source_session_id=uuid.UUID(session.id),
                     )
                 )
+                stamp_of[len(rows) - 1] = min(session.opened_at + timedelta(minutes=rng.randint(1, 24 * 60)), now)
     with transaction.atomic():
         Application.objects.bulk_create(rows, batch_size=CHUNK)
-    stamps = [(row.pk, g.sample_timestamp(rng, start, plan.months)) for row in rows]
+    stamps = [(row.pk, stamp_of[index]) for index, row in enumerate(rows)]
     _backdate(Application, "applied_at", stamps)
     for row, (_, ts) in zip(rows, stamps, strict=True):
         row.applied_at = ts
@@ -422,14 +458,17 @@ def _skills(engineers: list[User], report: Report) -> None:
     report.add("skill_refresh_runs", len(engineers))
 
 
-def _impressions(
+def _sessions(
     rng: random.Random, engineers: list[User], challenges: list[Challenge], start: datetime, plan: Plan, report: Report
-) -> None:
-    from pow_ml.rules import RulesPredictor
-
+) -> dict[int, list[Session]]:
+    """Each engineer opens several /matches lists over the window. Each list is a random 10-20 subset of the top
+    ranked challenges, logged as match impressions that share one session_id. Returns the lists per engineer."""
     predictor = RulesPredictor()
-    inputs = [adapters.challenge_to_ai(c) for c in challenges if c.status == Challenge.Status.PUBLISHED]
-    by_key = {str(c.pk): c for c in challenges}
+    published = [c for c in challenges if c.status == Challenge.Status.PUBLISHED]
+    inputs = [adapters.challenge_to_ai(c) for c in published]
+    by_key = {str(c.pk): c for c in published}
+    order = {str(c.pk): index for index, c in enumerate(published)}
+    sessions: dict[int, list[Session]] = {}
     events: list[Event] = []
     for engineer in engineers:
         try:
@@ -437,34 +476,43 @@ def _impressions(
         except adapters.AvailabilityMissing:
             continue
         ranked = predictor.rank(engineer_in, inputs)
-        session_id = str(uuid.UUID(int=rng.getrandbits(128), version=4))
-        for position, item in enumerate(ranked.items[:IMPRESSIONS_PER_ENGINEER]):
-            challenge = by_key[item.id]
-            if item.features is None:
-                continue
-            events.append(
-                build_event(
-                    EventType.MATCH_IMPRESSION,
-                    actor_id=str(engineer.pk),
-                    entity_id=str(challenge.pk),
-                    payload={
-                        "position": position,
-                        "score": item.score,
-                        "source": ranked.source,
-                        "model_version": ranked.model_version,
-                        "feature_snapshot": item.features,
-                        "session_id": session_id,
-                        "surface": "engineer_matches",
-                    },
-                    model_version=ranked.model_version,
-                    created_at=g.sample_timestamp(rng, start, plan.months),
-                    is_synthetic=True,
+        scored = [item for item in ranked.items if item.features is not None]
+        pool = sorted(scored, key=lambda item: (-item.score, order[item.id]))[:SESSION_POOL]
+        mine: list[Session] = []
+        for _ in range(rng.randint(*SESSIONS_PER_ENGINEER)):
+            size = min(len(pool), rng.randint(*IMPRESSIONS_PER_SESSION))
+            chosen = sorted(rng.sample(pool, k=size), key=lambda item: (-item.score, order[item.id]))
+            session_id = str(uuid.UUID(int=rng.getrandbits(128), version=4))
+            opened_at = g.sample_timestamp(rng, start, plan.months)
+            for position, item in enumerate(chosen):
+                challenge = by_key[item.id]
+                events.append(
+                    build_event(
+                        EventType.MATCH_IMPRESSION,
+                        actor_id=str(engineer.pk),
+                        entity_id=str(challenge.pk),
+                        payload={
+                            "position": position,
+                            "score": item.score,
+                            "source": ranked.source,
+                            "model_version": ranked.model_version,
+                            "feature_snapshot": item.features,
+                            "session_id": session_id,
+                            "surface": "engineer_matches",
+                        },
+                        model_version=ranked.model_version,
+                        created_at=opened_at + timedelta(seconds=position),
+                        is_synthetic=True,
+                    )
                 )
-            )
+            mine.append(Session(session_id, opened_at, [by_key[item.id] for item in chosen]))
+        sessions[engineer.pk] = mine
         if len(events) >= CHUNK * 10:
             _write_events(events, report)
             events = []
     _write_events(events, report)
+    report.add("match_sessions", sum(len(v) for v in sessions.values()))
+    return sessions
 
 
 def _submissions(

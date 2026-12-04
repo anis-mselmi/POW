@@ -160,5 +160,7 @@ def apply(request: HttpRequest, challenge_id: int, payload: ApplyIn) -> ApplyOut
     challenge = Challenge.objects.filter(pk=challenge_id, status=Challenge.Status.PUBLISHED).first()
     if challenge is None:
         raise not_found("Challenge not found")
-    application: Application = services.apply_to_challenge(user, challenge, payload.motivation.strip())
+    application: Application = services.apply_to_challenge(
+        user, challenge, payload.motivation.strip(), session_id=payload.session_id
+    )
     return ApplyOut(challenge_id=challenge.pk, status=application.status)

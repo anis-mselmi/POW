@@ -38,6 +38,7 @@ class MatchOut(Schema):
     source: str
     ai_label: str
     note: str
+    session_id: str | None = None
 
 
 class CandidateOut(Schema):
@@ -105,6 +106,7 @@ def matches(request: HttpRequest) -> list[MatchOut]:
                 source=ranked.source,
                 ai_label=_label(ranked.source),
                 note=RELEVANCE_NOTE,
+                session_id=ranked.session_id,
             )
         )
     return out

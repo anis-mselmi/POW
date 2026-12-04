@@ -103,6 +103,9 @@ class Application(models.Model):
     motivation = models.TextField(blank=True, default="")
     applied_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    source_session_id = models.UUIDField(
+        null=True, blank=True, db_index=True, help_text="The /matches session the application came from."
+    )
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["challenge", "engineer"], name="application_once_uq")]

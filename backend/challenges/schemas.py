@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 
 from ninja import Schema
 from pydantic import Field
@@ -85,6 +86,7 @@ class ChallengeDetailOut(ChallengeCardOut):
 
 class ApplyIn(Schema):
     motivation: str = Field(default="", max_length=2000)
+    session_id: UUID | None = None
 
 
 class ApplyOut(Schema):
