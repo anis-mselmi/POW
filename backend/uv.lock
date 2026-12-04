@@ -688,7 +688,7 @@ dev = [
 
 [[package]]
 name = "pow-ml"
-version = "0.7.1"
+version = "0.8.0"
 source = { editable = "../../pow-ml" }
 dependencies = [
     { name = "numpy" },
@@ -703,7 +703,7 @@ requires-dist = [
     { name = "huggingface-hub", marker = "extra == 'serve'", specifier = ">=0.24" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "jupyter", marker = "extra == 'train'", specifier = ">=1.0" },
-    { name = "lightgbm", marker = "extra == 'serve'", specifier = ">=4.3" },
+    { name = "lightgbm", marker = "extra == 'serve'", specifier = ">=4.7" },
     { name = "matplotlib", marker = "extra == 'train'", specifier = ">=3.9" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "numpy", specifier = ">=1.26" },

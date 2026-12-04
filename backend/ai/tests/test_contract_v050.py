@@ -7,6 +7,8 @@ import pytest
 from django.core.management import call_command
 from django.test import Client
 from pow_ml.events import EventType
+from pow_ml.features.match import FEATURE_NAMES
+from pow_ml.features.rank import RANK_FEATURE_NAMES
 from pow_ml.schemas import MatchOut, RankResult
 
 from accounts.models import EngineerProfile
@@ -102,8 +104,8 @@ def test_ranking_logs_one_impression_per_shown_challenge_with_its_feature_vector
     assert len(impressions) == 2
     assert [e.payload["position"] for e in impressions] == [0, 1]
     snapshot = impressions[0].payload["feature_snapshot"]
-    assert set(snapshot) == {"skill_coverage", "difficulty_fit", "interest_fit", "availability_fit"}
-    assert all(0.0 <= v <= 1.0 for v in snapshot.values())
+    assert set(snapshot) == set(RANK_FEATURE_NAMES)
+    assert all(0.0 <= snapshot[name] <= 1.0 for name in FEATURE_NAMES)
     assert impressions[0].payload["source"] == "rules"
     sessions = {e.payload["session_id"] for e in impressions}
     assert len(sessions) == 1

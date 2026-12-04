@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: anis-mselmi/pow-ml
-          ref: v0.7.1
+          ref: v0.8.0
           path: pow-ml
       - uses: astral-sh/setup-uv@v5
         with:
@@ -123,7 +123,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: anis-mselmi/pow-ml
-          ref: v0.7.1
+          ref: v0.8.0
           path: pow-ml
       - uses: astral-sh/setup-uv@v5
         with:
