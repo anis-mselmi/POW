@@ -688,7 +688,7 @@ dev = [
 
 [[package]]
 name = "pow-ml"
-version = "0.6.0"
+version = "0.7.0"
 source = { editable = "../../pow-ml" }
 dependencies = [
     { name = "numpy" },
