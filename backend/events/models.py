@@ -11,6 +11,7 @@ class Event(models.Model):
     model_version = models.CharField(max_length=64, blank=True, default="")
     payload = models.JSONField(default=dict)
     created_at = models.DateTimeField()
+    is_synthetic = models.BooleanField(default=False, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]

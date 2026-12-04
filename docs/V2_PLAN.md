@@ -332,6 +332,13 @@ Also settled during Phase 2:
 
 Phase 2 (accounts, companies, verification) is implemented. Phase 3 (challenges and quizzes) is next. Its quiz data model must carry `skill` and `difficulty` per question for `quiz_answer` events.
 
+## 12. Pilot milestone (after Phase 9)
+
+- **Who:** 2–3 companies or clubs posting 5–10 real challenges; 30–50 real engineers; their company reviewers.
+- **Synthetic rows:** `users.is_synthetic` and `events.is_synthetic` mark seed and demo data. Seed commands always write `true`. Events inherit the flag from their actor. `export_events` excludes synthetic rows unless `--include-synthetic` is given, and writes a manifest with row counts and a SHA-256.
+- **AI data page** (`GET /api/ai/data`, admin; UI in Phase 7 admin): live counts of real labelled outcomes. Ranking outcome = one shown challenge for one real engineer, with a funnel shown → applied → passed → accepted. Graded submissions and quiz answers are counted from real rows. Gate B targets: ranking outcomes ≥ 300, quiz answers ≈ 1000, graded submissions ≈ 200.
+- **Not yet:** `seed_demo` (Phase 7), the Supabase database (pending owner login), and the `pow_ml_reader` role.
+
 ## 11. History
 
 - Phase 0: this plan (commit `a81b344`).

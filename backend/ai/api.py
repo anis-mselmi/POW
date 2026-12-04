@@ -12,7 +12,7 @@ from core.errors import forbidden, not_found
 from submissions.models import Submission
 from submissions.services import reviewer_context
 
-from . import services
+from . import pilot, services
 
 RELEVANCE_NOTE = "Relevance, not a hiring prediction."
 User = get_user_model()
@@ -185,3 +185,9 @@ def my_skills(request: HttpRequest) -> SkillsOut:
 def ai_info(request: HttpRequest) -> InfoOut:
     require_roles(request, [Role.ADMIN])
     return InfoOut(data=services.info())
+
+
+@info_router.get("/data", summary="Pilot data counters: real labelled outcomes against Gate B (admin)")
+def ai_data(request: HttpRequest) -> dict[str, object]:
+    require_roles(request, [Role.ADMIN])
+    return pilot.counters()
