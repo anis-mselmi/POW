@@ -328,3 +328,20 @@ def test_engineer_workspace_shows_feedback_then_the_certificate(banks: None) -> 
     assert before["certificate_id"] is None
     public_id = as_user(reviewer).post(f"/api/reviewer/submissions/{submission.pk}/certificate").json()["public_id"]
     assert engineer_client.get(url).json()["certificate_id"] == public_id
+
+
+def test_queue_and_detail_carry_quiz_milestones_and_certificate_state(banks: None) -> None:
+    submission, reviewer = accepted_submission()
+    client = as_user(reviewer)
+    row = next(r for r in client.get("/api/reviewer/submissions").json() if r["id"] == submission.pk)
+    assert row["has_certificate"] is False and row["best_quiz_score"] == 100
+    detail = client.get(f"/api/reviewer/submissions/{submission.pk}").json()
+    assert detail["can_issue_certificate"] is True and detail["certificate_id"] is None
+    assert [a["passed"] for a in detail["quiz_attempts"]] == [True]
+    assert [m["title"] for m in detail["milestones"]] == [m.title for m in submission.challenge.milestones.all()]
+    assert detail["history"][-1]["status"] == "accepted"
+    public_id = client.post(f"/api/reviewer/submissions/{submission.pk}/certificate").json()["public_id"]
+    detail = client.get(f"/api/reviewer/submissions/{submission.pk}").json()
+    assert detail["certificate_id"] == public_id and detail["can_issue_certificate"] is False
+    row = next(r for r in client.get("/api/reviewer/submissions").json() if r["id"] == submission.pk)
+    assert row["has_certificate"] is True

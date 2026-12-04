@@ -4515,6 +4515,26 @@
               }
             ],
             "title": "Submitted At"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "has_certificate": {
+            "title": "Has Certificate",
+            "type": "boolean"
+          },
+          "best_quiz_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Quiz Score"
           }
         },
         "required": [
@@ -4523,9 +4543,50 @@
           "challenge_title",
           "engineer_name",
           "status",
-          "submitted_at"
+          "submitted_at",
+          "updated_at",
+          "has_certificate",
+          "best_quiz_score"
         ],
         "title": "ReviewQueueItem",
+        "type": "object"
+      },
+      "QuizScoreOut": {
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          }
+        },
+        "required": [
+          "score",
+          "passed",
+          "submitted_at"
+        ],
+        "title": "QuizScoreOut",
         "type": "object"
       },
       "ReviewDetailOut": {
@@ -4597,6 +4658,58 @@
             },
             "title": "Rubric Keys",
             "type": "array"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneStateOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "quiz_attempts": {
+            "items": {
+              "$ref": "#/components/schemas/QuizScoreOut"
+            },
+            "title": "Quiz Attempts",
+            "type": "array"
+          },
+          "certificate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Id"
+          },
+          "certificate_issued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Issued At"
+          },
+          "can_issue_certificate": {
+            "title": "Can Issue Certificate",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4613,7 +4726,14 @@
           "supporting_links",
           "evidence_checks",
           "evaluations",
-          "rubric_keys"
+          "rubric_keys",
+          "engineer_headline",
+          "milestones",
+          "history",
+          "quiz_attempts",
+          "certificate_id",
+          "certificate_issued_at",
+          "can_issue_certificate"
         ],
         "title": "ReviewDetailOut",
         "type": "object"

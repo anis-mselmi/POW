@@ -22,7 +22,7 @@ async function answerAll(page: Page, questions: FixtureQuestion[], correct: bool
   await page.getByRole('button', { name: /Submit answers/ }).click()
 }
 
-test('engineer finds a match, applies, passes the quiz on the server clock and submits a solution', async ({ page }) => {
+test('engineer applies, passes the quiz and submits; the reviewer accepts and approves a certificate', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('button', { name: /Yasmine Ben Ali/ }).click()
   await expect(page).toHaveURL(/\/engineer$/)
@@ -73,4 +73,24 @@ test('engineer finds a match, applies, passes the quiz on the server clock and s
   await page.reload()
   await expect(page.getByText('20% complete')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Status timeline' })).toBeVisible()
+
+  await page.goto('/select-role')
+  await page.getByRole('button', { name: /Rafael Costa/ }).click()
+  await expect(page.getByText('Now viewing as Rafael Costa')).toBeVisible()
+  await page.goto('/reviewer')
+  const row = page.getByRole('row', { name: /Yasmine Ben Ali/ }).filter({ hasText: 'Optimize a Spring Boot REST API' })
+  await row.getByRole('link', { name: 'Review' }).click()
+  await expect(page.getByText('Best score 100%')).toBeVisible()
+  await expect(page.getByLabel('AI draft')).toContainText('No draft for this submission')
+  await page.getByRole('button', { name: /Start review/ }).click()
+  for (const label of ['Technical correctness', 'Code quality', 'Problem solving', 'Communication']) {
+    await page.getByRole('radiogroup', { name: label }).getByRole('radio', { name: '5' }).click()
+  }
+  await page.getByLabel('Written feedback').fill('Clear measurements, a clean fetch join and a well-argued cache TTL.')
+  await page.getByText('Recommend this engineer for an interview').click()
+  await page.getByRole('button', { name: /Accept contribution/ }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Accept contribution' }).click()
+  await page.getByRole('button', { name: /Approve certificate issuance/ }).click()
+  await expect(page.getByText(/Certificate POW-\d{4}-\d{4} issued/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View certificate' })).toBeVisible()
 })

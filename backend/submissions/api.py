@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Any
 
+from django.db.models import Exists, Max, OuterRef, Subquery
 from django.http import HttpRequest
 from ninja import Router, Schema
 from pydantic import Field
@@ -12,6 +13,7 @@ from certificates.models import Certificate
 from challenges.models import Challenge, Milestone
 from companies.models import CompanyMembership
 from core.errors import not_found
+from quizzes.models import QuizAttempt
 
 from . import services
 from .models import RUBRIC_KEYS, Evaluation, EvidenceCheck, Submission
@@ -122,6 +124,15 @@ class ReviewQueueItem(Schema):
     engineer_name: str
     status: str
     submitted_at: datetime | None
+    updated_at: datetime
+    has_certificate: bool
+    best_quiz_score: int | None
+
+
+class QuizScoreOut(Schema):
+    score: int | None
+    passed: bool
+    submitted_at: datetime | None
 
 
 class ReviewDetailOut(Schema):
@@ -139,6 +150,13 @@ class ReviewDetailOut(Schema):
     evidence_checks: list[EvidenceCheckOut]
     evaluations: list[EvaluationOut]
     rubric_keys: list[str]
+    engineer_headline: str
+    milestones: list[MilestoneStateOut]
+    history: list[HistoryOut]
+    quiz_attempts: list[QuizScoreOut]
+    certificate_id: str | None
+    certificate_issued_at: datetime | None
+    can_issue_certificate: bool
 
 
 def _evidence_out(check: EvidenceCheck) -> EvidenceCheckOut:
@@ -276,6 +294,15 @@ def queue(request: HttpRequest) -> list[ReviewQueueItem]:
         Submission.objects.filter(challenge__company_id__in=list(company_ids))
         .exclude(status=Submission.Status.DRAFT)
         .select_related("challenge", "engineer")
+        .annotate(
+            has_certificate=Exists(Certificate.objects.filter(submission=OuterRef("pk"))),
+            best_quiz_score=Subquery(
+                QuizAttempt.objects.filter(challenge=OuterRef("challenge"), engineer=OuterRef("engineer"))
+                .values("engineer")
+                .annotate(best=Max("score"))
+                .values("best")[:1]
+            ),
+        )
         .order_by("-submitted_at")
     )
     return [
@@ -286,6 +313,9 @@ def queue(request: HttpRequest) -> list[ReviewQueueItem]:
             engineer_name=s.engineer.name,
             status=s.status,
             submitted_at=s.submitted_at,
+            updated_at=s.updated_at,
+            has_certificate=s.has_certificate,
+            best_quiz_score=s.best_quiz_score,
         )
         for s in submissions
     ]
@@ -324,7 +354,31 @@ def detail(request: HttpRequest, submission_id: int) -> ReviewDetailOut:
         evidence_checks=[_evidence_out(c) for c in submission.evidence_checks.all()],
         evaluations=[_evaluation_out(e) for e in submission.evaluations.select_related("reviewer").all()],
         rubric_keys=list(RUBRIC_KEYS),
+        **_review_context(submission),
     )
+
+
+def _review_context(submission: Submission) -> dict[str, Any]:
+    """What a reviewer sees next to the evidence: milestones, history, quiz results and certificate state."""
+    done = set(submission.milestones_done.values_list("pk", flat=True))
+    certificate = Certificate.objects.filter(submission=submission).first()
+    attempts = QuizAttempt.objects.filter(
+        challenge=submission.challenge, engineer=submission.engineer, submitted_at__isnull=False
+    ).order_by("started_at")
+    profile = getattr(submission.engineer, "engineer_profile", None)
+    accepted = submission.evaluations.filter(decision=Evaluation.Decision.ACCEPTED).exists()
+    return {
+        "engineer_headline": profile.headline if profile else "",
+        "milestones": [
+            MilestoneStateOut(id=m.pk, position=m.position, title=m.title, done=m.pk in done)
+            for m in submission.challenge.milestones.all()
+        ],
+        "history": _history_out(submission),
+        "quiz_attempts": [QuizScoreOut(score=a.score, passed=a.passed, submitted_at=a.submitted_at) for a in attempts],
+        "certificate_id": certificate.public_id if certificate else None,
+        "certificate_issued_at": certificate.issued_at if certificate else None,
+        "can_issue_certificate": certificate is None and submission.status == Submission.Status.ACCEPTED and accepted,
+    }
 
 
 @reviewer_router.post("/submissions/{submission_id}/start-review", response=ReviewDetailOut, summary="Start reviewing")

@@ -1093,6 +1093,24 @@ export interface components {
       status: string;
       /** Submitted At */
       submitted_at: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Has Certificate */
+      has_certificate: boolean;
+      /** Best Quiz Score */
+      best_quiz_score: number | null;
+    };
+    /** QuizScoreOut */
+    QuizScoreOut: {
+      /** Score */
+      score: number | null;
+      /** Passed */
+      passed: boolean;
+      /** Submitted At */
+      submitted_at: string | null;
     };
     /** ReviewDetailOut */
     ReviewDetailOut: {
@@ -1124,6 +1142,20 @@ export interface components {
       evaluations: components["schemas"]["EvaluationOut"][];
       /** Rubric Keys */
       rubric_keys: string[];
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Milestones */
+      milestones: components["schemas"]["MilestoneStateOut"][];
+      /** History */
+      history: components["schemas"]["HistoryOut"][];
+      /** Quiz Attempts */
+      quiz_attempts: components["schemas"]["QuizScoreOut"][];
+      /** Certificate Id */
+      certificate_id: string | null;
+      /** Certificate Issued At */
+      certificate_issued_at: string | null;
+      /** Can Issue Certificate */
+      can_issue_certificate: boolean;
     };
     /** EvaluationIn */
     EvaluationIn: {
