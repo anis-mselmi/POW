@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, CalendarPlus, ExternalLink, GitPullRequest, Star } from 'lucide-react'
+import { Award, CalendarPlus, FileSignature, GitPullRequest, Loader2, Star } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store/app-store'
-import { useChallengeMap, useCompanyMap } from '@/hooks/use-session'
-import { STAGE_LABEL, formatDate, formatDateTime, rubricAverage } from '@/lib/format'
-import type { InterviewInvitation, RecruitmentApplication } from '@/types'
+import { toStageHistory, useEntryDetail, useInvite, useRecordOffer, type PipelineEntry } from '@/api/recruitment'
+import { STAGE_LABEL, formatDate, formatDateTime } from '@/lib/format'
+import type { InterviewInvitation, InvitationStatus, RecruitmentStage } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,39 +15,41 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { UserAvatar } from '@/components/shared/Avatars'
 import { InvitationBadge, StageBadge } from '@/components/shared/Pill'
 import { StatusTimeline } from '@/components/shared/Timeline'
-import { TechTags } from '@/components/shared/Blocks'
 
 const defaultSlot = () => {
   const d = new Date(Date.now() + 5 * 86_400_000)
-  d.setHours(14, 0, 0, 0)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T14:00`
 }
 
-export function InviteDialog({ record, open, onOpenChange }: { record: RecruitmentApplication; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const invite = useAppStore((s) => s.inviteToInterview)
-  const engineer = useAppStore((s) => s.engineers.find((e) => e.id === record.engineerId))
-  const vacancy = useAppStore((s) => s.vacancies.find((v) => v.id === record.vacancyId))
+export function InviteDialog({ entry, open, onOpenChange }: { entry: PipelineEntry; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const invite = useInvite()
   const [when, setWhen] = useState(defaultSlot)
   const [format, setFormat] = useState<InterviewInvitation['format']>('video')
-  const [message, setMessage] = useState(() => `Hi ${engineer?.fullName.split(' ')[0] ?? ''}, we were impressed by your verified contribution and would love to talk${vacancy ? ` about our ${vacancy.title} role` : ''}.`)
+  const [message, setMessage] = useState(() => `Hi ${entry.engineer_name.split(' ')[0]}, we were impressed by your verified contribution and would love to talk.`)
   const [error, setError] = useState<string>()
 
   const submit = () => {
     if (message.trim().length < 15) return setError('Write a short personal message.')
-    const res = invite(record.id, { scheduledAt: new Date(when).toISOString(), format, message: message.trim() })
-    if (!res.ok) return setError(res.error)
-    toast.success('Interview invitation sent', { description: `${engineer?.fullName} has been notified.` })
-    setError(undefined)
-    onOpenChange(false)
+    invite.mutate(
+      { id: entry.id, scheduledAt: new Date(when).toISOString(), format, message: message.trim() },
+      {
+        onSuccess: () => {
+          toast.success('Interview invitation sent', { description: `${entry.engineer_name} has been notified.` })
+          setError(undefined)
+          onOpenChange(false)
+        },
+        onError: (e) => setError(e.message),
+      },
+    )
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invite {engineer?.fullName} to interview</DialogTitle>
-          <DialogDescription>The engineer can accept or decline from their dashboard.</DialogDescription>
+          <DialogTitle>Invite {entry.engineer_name} to interview</DialogTitle>
+          <DialogDescription>The engineer can accept or decline from their recruitment page.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -59,7 +60,9 @@ export function InviteDialog({ record, open, onOpenChange }: { record: Recruitme
             <div className="space-y-1.5">
               <Label htmlFor="inv-format">Format</Label>
               <Select value={format} onValueChange={(v) => setFormat(v as InterviewInvitation['format'])}>
-                <SelectTrigger id="inv-format" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="inv-format" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="video">Video call</SelectItem>
                   <SelectItem value="onsite">On-site</SelectItem>
@@ -75,95 +78,136 @@ export function InviteDialog({ record, open, onOpenChange }: { record: Recruitme
           {error && <p className="text-xs text-destructive">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit}><CalendarPlus /> Send invitation</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={submit} disabled={invite.isPending}>
+            <CalendarPlus /> Send invitation
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-export function CandidateSheet({ record, onClose }: { record?: RecruitmentApplication; onClose: () => void }) {
-  const engineer = useAppStore((s) => s.engineers.find((e) => e.id === record?.engineerId))
-  const allSubs = useAppStore((s) => s.submissions)
-  const allEvals = useAppStore((s) => s.evaluations)
-  const allAttempts = useAppStore((s) => s.attempts)
-  const allCerts = useAppStore((s) => s.certificates)
-  const allInv = useAppStore((s) => s.invitations)
-  const vacancy = useAppStore((s) => s.vacancies.find((v) => v.id === record?.vacancyId))
-  const companies = useCompanyMap()
-  const chMap = useChallengeMap()
+export function OfferDialog({ entry, open, onOpenChange }: { entry: PipelineEntry; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const record = useRecordOffer()
+  const [note, setNote] = useState('')
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Record an offer for {entry.engineer_name}</DialogTitle>
+          <DialogDescription>An offer must be on record before the candidate can be marked hired. The hiring decision stays yours.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <Label htmlFor="offer-note">Offer note</Label>
+          <Textarea id="offer-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Role, start date, terms…" />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            disabled={record.isPending}
+            onClick={() =>
+              record.mutate(
+                { id: entry.id, note: note.trim() },
+                { onSuccess: () => { toast.success('Offer recorded'); onOpenChange(false) }, onError: (e) => toast.error(e.message) },
+              )
+            }
+          >
+            <FileSignature /> Record offer
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
-  const data = useMemo(() => {
-    if (!record) return undefined
-    const accepted = allSubs.filter((s) => s.engineerId === record.engineerId && s.status === 'accepted')
-    return {
-      accepted: accepted.map((s) => ({ s, ev: allEvals.find((e) => e.submissionId === s.id && e.decision === 'accepted'), cert: allCerts.find((c) => c.submissionId === s.id) })),
-      attempts: allAttempts.filter((a) => a.engineerId === record.engineerId && a.passed),
-      invitations: allInv.filter((i) => i.recruitmentId === record.id),
-    }
-  }, [record, allSubs, allEvals, allAttempts, allCerts, allInv])
+export function CandidateSheet({ entryId, onClose }: { entryId?: number; onClose: () => void }) {
+  const detail = useEntryDetail(entryId)
+  const entry = detail.data
 
   return (
-    <Sheet open={!!record} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={entryId !== undefined} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        {record && engineer && data && (
+        {!entry ? (
+          <Loader2 className="m-6 size-5 animate-spin text-muted-foreground" aria-label="Loading candidate" />
+        ) : (
           <>
             <SheetHeader>
               <div className="flex items-center gap-3">
-                <UserAvatar name={engineer.fullName} color={engineer.avatarColor} size="lg" />
+                <UserAvatar name={entry.engineer_name} size="lg" />
                 <div>
-                  <SheetTitle>{engineer.fullName}</SheetTitle>
-                  <SheetDescription>{engineer.headline}</SheetDescription>
+                  <SheetTitle>{entry.engineer_name}</SheetTitle>
+                  <SheetDescription>{entry.engineer_headline}</SheetDescription>
                 </div>
               </div>
             </SheetHeader>
             <div className="space-y-6 px-4 pb-6">
               <div className="flex flex-wrap items-center gap-2">
-                <StageBadge stage={record.stage} />
-                {vacancy && <span className="text-sm text-muted-foreground">for {vacancy.title}</span>}
-                <Button asChild variant="link" size="sm" className="ml-auto"><Link to={`/portfolio/${engineer.id}`}>Portfolio <ExternalLink /></Link></Button>
+                <StageBadge stage={entry.stage as RecruitmentStage} />
+                {entry.challenge_title && <span className="text-sm text-muted-foreground">via {entry.challenge_title}</span>}
               </div>
-              <TechTags items={engineer.skills.map((s) => s.name)} />
-              {record.notes && <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">{record.notes}</p>}
+              {entry.notes && <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">{entry.notes}</p>}
 
               <section>
-                <h3 className="mb-2 text-sm font-semibold">Accepted contributions ({data.accepted.length})</h3>
-                {data.accepted.length === 0 && <p className="text-sm text-muted-foreground">No accepted contributions yet.</p>}
+                <h3 className="mb-2 text-sm font-semibold">Accepted contributions ({entry.contributions.length})</h3>
+                {entry.contributions.length === 0 && <p className="text-sm text-muted-foreground">No accepted contributions yet.</p>}
                 <div className="space-y-3">
-                  {data.accepted.map(({ s, ev, cert }) => {
-                    const ch = chMap.get(s.challengeId)
-                    return (
-                      <div key={s.id} className="rounded-lg border p-3">
-                        <div className="text-sm font-medium">{ch?.title}</div>
-                        <div className="text-xs text-muted-foreground">{companies.get(ch?.companyId ?? '')?.name} · {formatDate(s.updatedAt)}{ev && ` · ${rubricAverage(ev.scores)}%`}</div>
-                        {ev && <p className="mt-2 text-sm italic text-muted-foreground">“{ev.feedback}”</p>}
-                        {ev?.recommendInterview && <p className="mt-1 flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300"><Star className="size-3" /> Reviewer recommends an interview</p>}
-                        <div className="mt-2 flex gap-3 text-xs">
-                          {s.prUrl && <a href={s.prUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline"><GitPullRequest className="size-3" /> PR</a>}
-                          {cert && <Link to={`/verify/${cert.id}`} className="flex items-center gap-1 text-primary hover:underline"><Award className="size-3" /> {cert.id}</Link>}
-                        </div>
+                  {entry.contributions.map((c) => (
+                    <div key={`${c.challenge_title}-${c.accepted_at}`} className="rounded-lg border p-3">
+                      <div className="text-sm font-medium">{c.challenge_title}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {c.company_name} · {formatDate(c.accepted_at)}
+                        {c.percent !== null && ` · ${c.percent}%`}
                       </div>
-                    )
-                  })}
+                      {c.feedback && <p className="mt-2 text-sm italic text-muted-foreground">“{c.feedback}”</p>}
+                      {c.recommend_interview && (
+                        <p className="mt-1 flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300">
+                          <Star className="size-3" /> Reviewer recommends an interview
+                        </p>
+                      )}
+                      <div className="mt-2 flex gap-3 text-xs">
+                        {c.pr_url && (
+                          <a href={c.pr_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline">
+                            <GitPullRequest className="size-3" /> PR
+                          </a>
+                        )}
+                        {c.certificate_id && (
+                          <Link to={`/certificates/${c.certificate_id}`} className="flex items-center gap-1 text-primary hover:underline">
+                            <Award className="size-3" /> {c.certificate_id}
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">Written feedback is shown only for your own company’s challenges.</p>
               </section>
 
               <section>
-                <h3 className="mb-2 text-sm font-semibold">Passed qualifications</h3>
+                <h3 className="mb-2 text-sm font-semibold">Passed qualifications (measured by quiz)</h3>
                 <ul className="space-y-1 text-sm text-muted-foreground">
-                  {data.attempts.length === 0 && <li>None</li>}
-                  {data.attempts.map((a) => <li key={a.id}>• {chMap.get(a.challengeId)?.title} — {a.score}%</li>)}
+                  {entry.passed_quizzes.length === 0 && <li>None</li>}
+                  {entry.passed_quizzes.map((q, i) => (
+                    <li key={i}>
+                      • {q.challenge_title} — {q.score ?? 0}%
+                    </li>
+                  ))}
                 </ul>
               </section>
 
-              {data.invitations.length > 0 && (
+              {entry.invitations.length > 0 && (
                 <section>
                   <h3 className="mb-2 text-sm font-semibold">Interview invitations</h3>
-                  {data.invitations.map((i) => (
+                  {entry.invitations.map((i) => (
                     <div key={i.id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                      <span>{formatDateTime(i.scheduledAt)} · {i.format}</span>
-                      <InvitationBadge status={i.status} />
+                      <span>
+                        {formatDateTime(i.scheduled_at)} · {i.format}
+                      </span>
+                      <InvitationBadge status={i.status as InvitationStatus} />
                     </div>
                   ))}
                 </section>
@@ -171,7 +215,7 @@ export function CandidateSheet({ record, onClose }: { record?: RecruitmentApplic
 
               <section>
                 <h3 className="mb-2 text-sm font-semibold">History</h3>
-                <StatusTimeline events={record.history} labels={STAGE_LABEL} />
+                <StatusTimeline events={toStageHistory(entry.history)} labels={STAGE_LABEL} />
               </section>
             </div>
           </>

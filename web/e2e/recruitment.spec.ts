@@ -6,14 +6,8 @@ async function signInAs(page: Page, name: string) {
   await expect(page.getByText(`Now viewing as ${name}`)).toBeVisible()
 }
 
-/**
- * Store-backed part of the demo journey on seeded data: recruitment. The engineer, reviewer and certificate steps run
- * on the API in engineer-journey.spec.ts. Each page moves from this spec to the API specs as it is migrated.
- */
-test('recruiter → engineer flow on seeded data', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-
+/** Recruitment on the API with seed_demo data: a recruiter shortlists and invites, the engineer accepts. */
+test('recruiter shortlists and invites a qualified engineer, who accepts', async ({ page }) => {
   await signInAs(page, 'Leila Mansour')
   await page.goto('/recruiter/pipeline')
   const qualified = page.getByRole('region', { name: 'Qualified' })
@@ -31,4 +25,19 @@ test('recruiter → engineer flow on seeded data', async ({ page }) => {
   await expect(page.getByText('Your recruitment status moved to Interview.')).toBeVisible()
   await page.reload()
   await expect(page.locator('[data-slot="card"]').filter({ hasText: 'NovaGrid Systems' }).getByText('Accepted', { exact: true }).first()).toBeVisible()
+})
+
+test('recruiter sees ranked applicants, the talent pool and a candidate with company-scoped feedback', async ({ page }) => {
+  await signInAs(page, 'Leila Mansour')
+  await page.goto('/recruiter')
+  await expect(page.getByRole('heading', { name: 'Recruiter dashboard' })).toBeVisible()
+  await expect(page.getByText('Applicants ranked for a challenge')).toBeVisible()
+  await expect(page.getByText(/Relevance, not a hiring prediction/)).toBeVisible()
+  await expect(page.getByText('Amina Diallo')).toBeVisible()
+
+  await page.goto('/recruiter/pipeline')
+  const interview = page.getByRole('region', { name: 'Interview' })
+  await interview.getByText('Lucas Moreau', { exact: true }).click()
+  await expect(page.getByRole('dialog').getByText(/Great measurements and a very clean PR/)).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('POW-2026-0398')).toBeVisible()
 })

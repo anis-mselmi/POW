@@ -177,6 +177,14 @@ export interface paths {
     /** Add an engineer from the talent pool */
     post: operations["recruitment_api_add_candidate"];
   };
+  "/api/recruiter/companies": {
+    /** Companies you recruit for */
+    get: operations["recruitment_api_recruiting_companies"];
+  };
+  "/api/recruiter/talent": {
+    /** Engineers with accepted work who are not in your pipeline */
+    get: operations["recruitment_api_talent"];
+  };
   "/api/recruiter/pipeline/{entry_id}": {
     /** Candidate detail and history */
     get: operations["recruitment_api_entry_detail"];
@@ -1348,6 +1356,12 @@ export interface components {
       company_name: string;
       /** Challenge Id */
       challenge_id: number | null;
+      /** Challenge Title */
+      challenge_title: string | null;
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Recommended */
+      recommended: boolean;
       /** Stage */
       stage: string;
       /** Notes */
@@ -1395,6 +1409,46 @@ export interface components {
        */
       stage?: string;
     };
+    /** RecruitingCompanyOut */
+    RecruitingCompanyOut: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
+    };
+    /** TalentOut */
+    TalentOut: {
+      /** Engineer Id */
+      engineer_id: number;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Accepted */
+      accepted: number;
+      /** Certificate Companies */
+      certificate_companies: string[];
+    };
+    /** ContributionOut */
+    ContributionOut: {
+      /** Challenge Title */
+      challenge_title: string;
+      /** Company Name */
+      company_name: string;
+      /** Percent */
+      percent: number | null;
+      /** Feedback */
+      feedback: string | null;
+      /** Recommend Interview */
+      recommend_interview: boolean;
+      /** Pr Url */
+      pr_url: string;
+      /** Certificate Id */
+      certificate_id: string | null;
+      /**
+       * Accepted At
+       * Format: date-time
+       */
+      accepted_at: string;
+    };
     /** EntryDetailOut */
     EntryDetailOut: {
       /** Id */
@@ -1409,6 +1463,12 @@ export interface components {
       company_name: string;
       /** Challenge Id */
       challenge_id: number | null;
+      /** Challenge Title */
+      challenge_title: string | null;
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Recommended */
+      recommended: boolean;
       /** Stage */
       stage: string;
       /** Notes */
@@ -1426,6 +1486,17 @@ export interface components {
       history: {
           [key: string]: unknown;
         }[];
+      /** Contributions */
+      contributions: components["schemas"]["ContributionOut"][];
+      /** Passed Quizzes */
+      passed_quizzes: components["schemas"]["PassedQuizOut"][];
+    };
+    /** PassedQuizOut */
+    PassedQuizOut: {
+      /** Challenge Title */
+      challenge_title: string;
+      /** Score */
+      score: number | null;
     };
     /** StageIn */
     StageIn: {
@@ -1474,10 +1545,48 @@ export interface components {
        */
       note?: string;
     };
+    /** MyEntryOut */
+    MyEntryOut: {
+      /** Id */
+      id: number;
+      /** Engineer Id */
+      engineer_id: number;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Company Id */
+      company_id: number;
+      /** Company Name */
+      company_name: string;
+      /** Challenge Id */
+      challenge_id: number | null;
+      /** Challenge Title */
+      challenge_title: string | null;
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Recommended */
+      recommended: boolean;
+      /** Stage */
+      stage: string;
+      /** Notes */
+      notes: string;
+      /** Invitations */
+      invitations: components["schemas"]["InvitationOut"][];
+      /** Offers */
+      offers: number;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** History */
+      history: {
+          [key: string]: unknown;
+        }[];
+    };
     /** MyRecruitmentOut */
     MyRecruitmentOut: {
       /** Entries */
-      entries: components["schemas"]["EntryOut"][];
+      entries: components["schemas"]["MyEntryOut"][];
     };
     /** RespondIn */
     RespondIn: {
@@ -2777,6 +2886,28 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["EntryOut"];
+        };
+      };
+    };
+  };
+  /** Companies you recruit for */
+  recruitment_api_recruiting_companies: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["RecruitingCompanyOut"][];
+        };
+      };
+    };
+  };
+  /** Engineers with accepted work who are not in your pipeline */
+  recruitment_api_talent: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TalentOut"][];
         };
       };
     };

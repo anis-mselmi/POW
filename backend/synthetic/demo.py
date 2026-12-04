@@ -5,16 +5,13 @@ are moved so the fixture's reference day becomes today, which keeps deadlines op
 """
 
 import json
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
 
 from accounts.models import EngineerProfile, User
 from accounts.roles import Role, ensure_groups, grant
@@ -23,6 +20,8 @@ from companies.models import Company, CompanyMembership
 from events.models import Event
 from quizzes.models import QuizBank
 
+from .demo_activity import seed_activity
+from .demo_base import DemoRefs, demo_user, shift
 from .purge import delete_users
 
 FIXTURE = Path(__file__).parent / "fixtures" / "demo.json"
@@ -36,26 +35,9 @@ COMPANY_STATUS = {
 MEMBER_ROLE = {"reviewer": CompanyMembership.Role.REVIEWER, "recruiter": CompanyMembership.Role.RECRUITER}
 
 
-@dataclass
-class DemoRefs:
-    """Fixture ids mapped to the rows created for them."""
-
-    users: dict[str, User] = field(default_factory=dict)
-    engineers: dict[str, User] = field(default_factory=dict)
-    companies: dict[str, Company] = field(default_factory=dict)
-    challenges: dict[str, Challenge] = field(default_factory=dict)
-
-
 def load() -> dict[str, Any]:
     data: dict[str, Any] = json.loads(FIXTURE.read_text(encoding="utf-8"))
     return data
-
-
-def shift(value: str, offset: timedelta) -> datetime:
-    parsed = parse_datetime(value)
-    if parsed is None:
-        raise ValueError(f"Bad fixture date: {value}")
-    return parsed + offset
 
 
 def reset() -> int:
@@ -80,18 +62,13 @@ def seed(now: datetime | None = None) -> DemoRefs:
     _engineers(data, refs)
     _challenges(data, refs, offset)
     _saved(data, refs)
+    seed_activity(data, refs, offset)
     return refs
-
-
-def _demo_user(email: str, name: str) -> User:
-    return User.objects.create(
-        email=email.lower(), name=name, is_synthetic=True, is_demo=True, password=make_password(None)
-    )
 
 
 def _users(data: dict[str, Any], refs: DemoRefs) -> None:
     for row in data["users"]:
-        user = _demo_user(row["email"], row["name"])
+        user = demo_user(row["email"], row["name"])
         grant(user, Role(row["role"]))
         if row["role"] == "admin":
             user.is_staff = True
@@ -105,7 +82,7 @@ def _companies(data: dict[str, Any], refs: DemoRefs) -> None:
         domain = row["website"].removeprefix("https://").removeprefix("http://").strip("/")
         owner = owners.get(row["id"])
         if owner is None:
-            owner = _demo_user(f"team@{domain}", f"{row['name']} team")
+            owner = demo_user(f"team@{domain}", f"{row['name']} team")
             grant(owner, Role.COMPANY)
         status = COMPANY_STATUS[row["verification"]]
         refs.companies[row["id"]] = Company.objects.create(

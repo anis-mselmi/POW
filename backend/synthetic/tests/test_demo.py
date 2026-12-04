@@ -12,7 +12,8 @@ from accounts.roles import Role, has_role
 from ai import pilot
 from certificates.models import Certificate
 from challenges.models import Challenge, SavedChallenge
-from companies.models import CompanyMembership
+from companies.models import Company, CompanyMembership
+from recruitment.models import Invitation, PipelineEntry
 from submissions.models import Evaluation, Submission
 from synthetic.demo import load, seed
 from synthetic.purge import purge
@@ -109,5 +110,60 @@ def test_seed_runs_again_after_demo_work_produced_a_certificate(demo: None) -> N
         issued_at=timezone.now(),
     )
     seed()
-    assert not Certificate.objects.exists()
+    assert not Certificate.objects.filter(public_id="POW-2026-9001").exists()
+    assert Certificate.objects.count() == len(load()["certificates"])
     assert User.objects.filter(email="yasmine@demo.pow.example").count() == 1
+
+
+def test_activity_is_seeded_with_working_certificates_and_pipeline(demo: None) -> None:
+    data = load()
+    assert Submission.objects.count() == len(data["submissions"])
+    assert Evaluation.objects.count() == len(data["evaluations"])
+    assert PipelineEntry.objects.count() == len(data["recruitment"])
+    assert Invitation.objects.filter(status="pending").count() == 1
+    certificate = Certificate.objects.get(public_id="POW-2026-0398")
+    anonymous = Client().get(f"/api/verify/{certificate.public_id}", {"code": certificate.verification_code}).json()
+    assert anonymous["valid"] is True and anonymous["synthetic"] is True
+    reviewer = Client()
+    reviewer.post(
+        "/api/auth/demo-login", data=json.dumps({"email": "rafael@novagrid.example"}), content_type="application/json"
+    )
+    queue = reviewer.get("/api/reviewer/submissions").json()
+    assert {"Mei Lin", "Omar Trabelsi"} & {row["engineer_name"] for row in queue}
+    recruiter = Client()
+    recruiter.post(
+        "/api/auth/demo-login", data=json.dumps({"email": "leila@novagrid.example"}), content_type="application/json"
+    )
+    stages = {e["engineer_name"]: e["stage"] for e in recruiter.get("/api/recruiter/pipeline").json()}
+    assert stages["Lucas Moreau"] == "interview" and stages["Mei Lin"] == "qualified"
+
+
+def _demo_client(email: str) -> Client:
+    client = Client()
+    client.post("/api/auth/demo-login", data=json.dumps({"email": email}), content_type="application/json")
+    return client
+
+
+def test_candidate_detail_hides_other_companies_feedback(demo: None) -> None:
+    helix = _demo_client("thomas@helixhealth.example")
+    entry = next(e for e in helix.get("/api/recruiter/pipeline").json() if e["engineer_name"] == "Yasmine Ben Ali")
+    detail = helix.get(f"/api/recruiter/pipeline/{entry['id']}").json()
+    lumen_work = next(c for c in detail["contributions"] if c["company_name"] == "Lumen Studio")
+    assert lumen_work["feedback"] is None and lumen_work["certificate_id"] == "POW-2026-0412"
+    novagrid = _demo_client("leila@novagrid.example")
+    lucas = next(e for e in novagrid.get("/api/recruiter/pipeline").json() if e["engineer_name"] == "Lucas Moreau")
+    assert lucas["recommended"] is True and lucas["challenge_title"] == "Optimize a Spring Boot REST API"
+    own = novagrid.get(f"/api/recruiter/pipeline/{lucas['id']}").json()["contributions"][0]
+    assert own["feedback"] and own["percent"] == 93
+
+
+def test_talent_pool_lists_accepted_engineers_outside_the_pipeline(demo: None) -> None:
+    talent = {t["engineer_name"]: t for t in _demo_client("leila@novagrid.example").get("/api/recruiter/talent").json()}
+    assert "Lucas Moreau" not in talent
+    assert talent["Amina Diallo"]["certificate_companies"] == ["Helix Health Labs"]
+
+
+def test_recruiter_sees_the_companies_they_recruit_for(demo: None) -> None:
+    assert _demo_client("leila@novagrid.example").get("/api/recruiter/companies").json() == [
+        {"id": Company.objects.get(legal_name="NovaGrid Systems").pk, "name": "NovaGrid Systems"}
+    ]

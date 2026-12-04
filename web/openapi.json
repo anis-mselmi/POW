@@ -1479,6 +1479,58 @@
         }
       }
     },
+    "/api/recruiter/companies": {
+      "get": {
+        "operationId": "recruitment_api_recruiting_companies",
+        "summary": "Companies you recruit for",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecruitingCompanyOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "recruitment"
+        ]
+      }
+    },
+    "/api/recruiter/talent": {
+      "get": {
+        "operationId": "recruitment_api_talent",
+        "summary": "Engineers with accepted work who are not in your pipeline",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TalentOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "recruitment"
+        ]
+      }
+    },
     "/api/recruiter/pipeline/{entry_id}": {
       "get": {
         "operationId": "recruitment_api_entry_detail",
@@ -5372,6 +5424,25 @@
             ],
             "title": "Challenge Id"
           },
+          "challenge_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Title"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "string"
@@ -5404,6 +5475,9 @@
           "company_id",
           "company_name",
           "challenge_id",
+          "challenge_title",
+          "engineer_headline",
+          "recommended",
           "stage",
           "notes",
           "invitations",
@@ -5477,6 +5551,125 @@
         "title": "TalentPoolIn",
         "type": "object"
       },
+      "RecruitingCompanyOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RecruitingCompanyOut",
+        "type": "object"
+      },
+      "TalentOut": {
+        "properties": {
+          "engineer_id": {
+            "title": "Engineer Id",
+            "type": "integer"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "certificate_companies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certificate Companies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engineer_id",
+          "engineer_name",
+          "accepted",
+          "certificate_companies"
+        ],
+        "title": "TalentOut",
+        "type": "object"
+      },
+      "ContributionOut": {
+        "properties": {
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "recommend_interview": {
+            "title": "Recommend Interview",
+            "type": "boolean"
+          },
+          "pr_url": {
+            "title": "Pr Url",
+            "type": "string"
+          },
+          "certificate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Id"
+          },
+          "accepted_at": {
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_title",
+          "company_name",
+          "percent",
+          "feedback",
+          "recommend_interview",
+          "pr_url",
+          "certificate_id",
+          "accepted_at"
+        ],
+        "title": "ContributionOut",
+        "type": "object"
+      },
       "EntryDetailOut": {
         "properties": {
           "id": {
@@ -5510,6 +5703,25 @@
             ],
             "title": "Challenge Id"
           },
+          "challenge_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Title"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "string"
@@ -5541,6 +5753,20 @@
             },
             "title": "History",
             "type": "array"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/ContributionOut"
+            },
+            "title": "Contributions",
+            "type": "array"
+          },
+          "passed_quizzes": {
+            "items": {
+              "$ref": "#/components/schemas/PassedQuizOut"
+            },
+            "title": "Passed Quizzes",
+            "type": "array"
           }
         },
         "required": [
@@ -5550,14 +5776,44 @@
           "company_id",
           "company_name",
           "challenge_id",
+          "challenge_title",
+          "engineer_headline",
+          "recommended",
           "stage",
           "notes",
           "invitations",
           "offers",
           "updated_at",
-          "history"
+          "history",
+          "contributions",
+          "passed_quizzes"
         ],
         "title": "EntryDetailOut",
+        "type": "object"
+      },
+      "PassedQuizOut": {
+        "properties": {
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "challenge_title",
+          "score"
+        ],
+        "title": "PassedQuizOut",
         "type": "object"
       },
       "StageIn": {
@@ -5647,11 +5903,116 @@
         "title": "OfferIn",
         "type": "object"
       },
+      "MyEntryOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "engineer_id": {
+            "title": "Engineer Id",
+            "type": "integer"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "challenge_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Id"
+          },
+          "challenge_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Title"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationOut"
+            },
+            "title": "Invitations",
+            "type": "array"
+          },
+          "offers": {
+            "title": "Offers",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "History",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "engineer_id",
+          "engineer_name",
+          "company_id",
+          "company_name",
+          "challenge_id",
+          "challenge_title",
+          "engineer_headline",
+          "recommended",
+          "stage",
+          "notes",
+          "invitations",
+          "offers",
+          "updated_at",
+          "history"
+        ],
+        "title": "MyEntryOut",
+        "type": "object"
+      },
       "MyRecruitmentOut": {
         "properties": {
           "entries": {
             "items": {
-              "$ref": "#/components/schemas/EntryOut"
+              "$ref": "#/components/schemas/MyEntryOut"
             },
             "title": "Entries",
             "type": "array"
