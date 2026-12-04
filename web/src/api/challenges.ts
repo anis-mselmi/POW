@@ -111,17 +111,55 @@ export function useToggleSaved() {
 export type MatchesResult = { status: 'ok'; items: ApiMatch[] } | { status: 'needs-hours'; message: string }
 
 /** Ranked challenges for the signed-in engineer. A missing weekly-hours value is a state to show, not an error. */
+async function fetchMatches(): Promise<MatchesResult> {
+  try {
+    return { status: 'ok', items: unwrap(await api.GET('/api/matches')) }
+  } catch (e) {
+    if (e instanceof ApiRequestError && e.code === 'availability_required') return { status: 'needs-hours', message: e.message }
+    throw e
+  }
+}
+
 export function useMatches(enabled: boolean) {
+  return useQuery({ queryKey: ['matches'], enabled, queryFn: fetchMatches })
+}
+
+export type ChallengeDetailOut = components['schemas']['ChallengeDetailOut']
+
+export function useChallenge(id: number) {
   return useQuery({
-    queryKey: ['matches'],
-    enabled,
-    queryFn: async (): Promise<MatchesResult> => {
-      try {
-        return { status: 'ok', items: unwrap(await api.GET('/api/matches')) }
-      } catch (e) {
-        if (e instanceof ApiRequestError && e.code === 'availability_required') return { status: 'needs-hours', message: e.message }
-        throw e
-      }
+    queryKey: ['challenge', id],
+    enabled: Number.isInteger(id) && id > 0,
+    queryFn: async () => unwrap(await api.GET('/api/challenges/{challenge_id}', { params: { path: { challenge_id: id } } })),
+  })
+}
+
+/** The /matches session that showed this challenge, if the engineer opened the matches list in this visit. */
+export function matchSessionId(client: ReturnType<typeof useQueryClient>, challengeId: number): string | null {
+  const result = client.getQueryData<MatchesResult>(['matches'])
+  if (result?.status !== 'ok') return null
+  return result.items.find((m) => m.challenge_id === challengeId)?.session_id ?? null
+}
+
+export function useApply(challengeId: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (motivation: string) =>
+      unwrap(
+        await api.POST('/api/challenges/{challenge_id}/apply', {
+          params: { path: { challenge_id: challengeId } },
+          body: { motivation, session_id: matchSessionId(client, challengeId) },
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['challenge', challengeId] })
+      void client.invalidateQueries({ queryKey: ['challenges'] })
     },
   })
+}
+
+/** Matches already fetched in this visit. Never fetches: a fetch logs impressions for the whole list. */
+export function useCachedMatch(challengeId: number): ApiMatch | undefined {
+  const result = useQuery({ queryKey: ['matches'], enabled: false, queryFn: fetchMatches }).data
+  return result?.status === 'ok' ? result.items.find((m) => m.challenge_id === challengeId) : undefined
 }

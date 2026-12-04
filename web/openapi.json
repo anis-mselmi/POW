@@ -3179,6 +3179,10 @@
                 "type": "null"
               }
             ]
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3205,7 +3209,8 @@
           "reference_repo",
           "reference_figma",
           "quiz",
-          "my_state"
+          "my_state",
+          "can_edit"
         ],
         "title": "ChallengeDetailOut",
         "type": "object"
@@ -3238,6 +3243,17 @@
             "title": "Applied",
             "type": "boolean"
           },
+          "application_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Status"
+          },
           "attempts": {
             "title": "Attempts",
             "type": "integer"
@@ -3246,9 +3262,31 @@
             "title": "Passed",
             "type": "boolean"
           },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
           "attempts_remaining": {
             "title": "Attempts Remaining",
             "type": "integer"
+          },
+          "retake_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retake Reason"
           },
           "can_apply": {
             "title": "Can Apply",
@@ -3270,9 +3308,12 @@
         "required": [
           "stage",
           "applied",
+          "application_status",
           "attempts",
           "passed",
+          "best_score",
           "attempts_remaining",
+          "retake_reason",
           "can_apply",
           "can_take_quiz",
           "can_enter_workspace",

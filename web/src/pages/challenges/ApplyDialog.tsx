@@ -5,8 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Send } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Challenge } from '@/types'
-import { useAppStore } from '@/store/app-store'
+import { toCompensation, useApply, type ChallengeDetailOut } from '@/api/challenges'
 import { formatMoney } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -19,24 +18,24 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-export function ApplyDialog({ challenge }: { challenge: Challenge }) {
-  const apply = useAppStore((s) => s.applyToChallenge)
+export function ApplyDialog({ challenge }: { challenge: ChallengeDetailOut }) {
+  const apply = useApply(challenge.id)
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const { register, handleSubmit, formState, reset } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { motivation: '', terms: false } })
 
   const onSubmit = (v: Values) => {
-    const res = apply(challenge.id, v.motivation)
-    if (!res.ok) {
-      toast.error(res.error)
-      return
-    }
-    toast.success('Application submitted', {
-      description: 'Next step: pass the qualification quiz.',
-      action: { label: 'Start quiz', onClick: () => navigate(`/quiz/${challenge.id}`) },
+    apply.mutate(v.motivation, {
+      onSuccess: () => {
+        toast.success('Application submitted', {
+          description: 'Next step: pass the qualification quiz.',
+          action: { label: 'Start quiz', onClick: () => navigate(`/quiz/${challenge.id}`) },
+        })
+        setOpen(false)
+        reset()
+      },
+      onError: (e) => toast.error(e.message),
     })
-    setOpen(false)
-    reset()
   }
 
   return (
@@ -58,10 +57,10 @@ export function ApplyDialog({ challenge }: { challenge: Challenge }) {
             {formState.errors.motivation && <p className="text-xs text-destructive">{formState.errors.motivation.message}</p>}
           </div>
           <div className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-            <div className="font-medium text-foreground">Challenge terms (demo)</div>
+            <div className="font-medium text-foreground">Challenge terms</div>
             <ul className="mt-1 list-inside list-disc space-y-0.5">
-              <li>Compensation: {formatMoney(challenge.compensation)} on acceptance</li>
-              <li>Maximum expected effort: {challenge.maxEffortHours} hours — report the challenge if it exceeds this</li>
+              <li>Compensation: {formatMoney(toCompensation(challenge.compensation))} on acceptance</li>
+              <li>Maximum expected effort: {challenge.max_effort_hours} hours — report the challenge if it exceeds this</li>
               <li>
                 Ownership: {challenge.category === 'open-source' ? 'contributions are licensed under the project’s open-source licence' : 'you keep ownership until your contribution is accepted and paid'}
               </li>
@@ -77,7 +76,7 @@ export function ApplyDialog({ challenge }: { challenge: Challenge }) {
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button type="submit" form="apply-form">
+          <Button type="submit" form="apply-form" disabled={apply.isPending}>
             Submit application
           </Button>
         </DialogFooter>

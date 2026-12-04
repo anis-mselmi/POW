@@ -5,6 +5,7 @@ from accounts.models import User
 from accounts.permissions import current_user
 from companies.models import Company
 from core.errors import bad_request, not_found
+from quizzes.models import QuizAttempt
 
 from . import services
 from .models import Application, Challenge, SavedChallenge
@@ -70,12 +71,21 @@ def _applicants(challenge: Challenge) -> int:
 
 def _my_state(challenge: Challenge, user: User) -> MyStateOut:
     state = services.engineer_state(challenge, user)
+    best = (
+        QuizAttempt.objects.filter(challenge=challenge, engineer=user, submitted_at__isnull=False)
+        .order_by("-score")
+        .values_list("score", flat=True)
+        .first()
+    )
     return MyStateOut(
         stage=state.stage,
         applied=state.application is not None,
+        application_status=state.application.status if state.application else None,
         attempts=state.attempts,
         passed=state.passed,
+        best_score=best,
         attempts_remaining=state.retake.remaining,
+        retake_reason=state.retake.reason,
         can_apply=state.can_apply,
         can_take_quiz=state.can_take_quiz,
         can_enter_workspace=state.can_enter_workspace,
@@ -105,6 +115,7 @@ def detail(challenge: Challenge, user: User) -> ChallengeDetailOut:
             question_count=bank.questions.count(),
         ),
         my_state=_my_state(challenge, user) if is_engineer else None,
+        can_edit=services.can_manage(user, challenge),
     )
 
 

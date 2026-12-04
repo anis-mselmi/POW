@@ -602,6 +602,8 @@ export interface components {
       reference_figma: string;
       quiz: components["schemas"]["QuizSummaryOut"];
       my_state: components["schemas"]["MyStateOut"] | null;
+      /** Can Edit */
+      can_edit: boolean;
     };
     /** MilestoneOut */
     MilestoneOut: {
@@ -616,12 +618,18 @@ export interface components {
       stage: string;
       /** Applied */
       applied: boolean;
+      /** Application Status */
+      application_status: string | null;
       /** Attempts */
       attempts: number;
       /** Passed */
       passed: boolean;
+      /** Best Score */
+      best_score: number | null;
       /** Attempts Remaining */
       attempts_remaining: number;
+      /** Retake Reason */
+      retake_reason: string | null;
       /** Can Apply */
       can_apply: boolean;
       /** Can Take Quiz */

@@ -164,3 +164,22 @@ export function MatchReasons({ reasons, missing, eligible = true, max = 2 }: { r
     </div>
   )
 }
+
+/** The full match explanation from the API: score, AI/Rules label, reasons, missing skills and the relevance note. */
+export function ApiMatchPanel({ score, source, reasons, missing, eligible, note }: { score: number; source: 'ai' | 'rules'; reasons: string[]; missing: string[]; eligible: boolean; note: string }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <MatchRing score={score} size={58} />
+        <div>
+          <div className="flex items-center gap-2 font-semibold">
+            Match score <SourceTag source={source} />
+          </div>
+          <p className="text-xs text-muted-foreground">{note}</p>
+        </div>
+      </div>
+      <MatchReasons reasons={reasons} missing={missing} eligible={eligible} max={reasons.length} />
+      <p className="text-[11px] text-muted-foreground">Name, location, university and biography are never used for matching. A match score is not a probability of being hired.</p>
+    </div>
+  )
+}

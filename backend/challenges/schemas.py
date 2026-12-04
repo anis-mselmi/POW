@@ -65,9 +65,12 @@ class QuizSummaryOut(Schema):
 class MyStateOut(Schema):
     stage: str
     applied: bool
+    application_status: str | None
     attempts: int
     passed: bool
+    best_score: int | None
     attempts_remaining: int
+    retake_reason: str | None
     can_apply: bool
     can_take_quiz: bool
     can_enter_workspace: bool
@@ -84,6 +87,7 @@ class ChallengeDetailOut(ChallengeCardOut):
     reference_figma: str
     quiz: QuizSummaryOut
     my_state: MyStateOut | None
+    can_edit: bool
 
 
 class ApplyIn(Schema):

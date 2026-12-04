@@ -1,3 +1,4 @@
+import { api, unwrap } from '@/api/client'
 import { useState, type ReactNode } from 'react'
 import { Flag } from 'lucide-react'
 import { toast } from 'sonner'
@@ -26,7 +27,13 @@ const TITLES: Record<ReportType, string> = {
   'company-verification': 'Request verification',
 }
 
-export function ReportDialog({ type, targetId, targetLabel, trigger }: { type: ReportType; targetId: string; targetLabel: string; trigger?: ReactNode }) {
+/** A report on a server record: filed with the API's moderation queue for human review. */
+export interface ApiReportTarget {
+  targetType: 'user' | 'company' | 'challenge' | 'submission'
+  targetId: string
+}
+
+export function ReportDialog({ type, targetId, targetLabel, trigger, apiTarget }: { type: ReportType; targetId: string; targetLabel: string; trigger?: ReactNode; apiTarget?: ApiReportTarget }) {
   const createReport = useAppStore((s) => s.createReport)
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState(REASONS[type][0])
@@ -34,6 +41,19 @@ export function ReportDialog({ type, targetId, targetLabel, trigger }: { type: R
   const [error, setError] = useState<string>()
 
   const submit = () => {
+    if (apiTarget) {
+      void api
+        .POST('/api/fraud/reports', { body: { target_type: apiTarget.targetType, target_id: apiTarget.targetId, reason, details: details.trim() } })
+        .then(unwrap)
+        .then(() => {
+          toast.success('Report filed', { description: 'Sent to the moderation queue for human review.' })
+          setOpen(false)
+          setDetails('')
+          setError(undefined)
+        })
+        .catch((e: Error) => setError(e.message))
+      return
+    }
     const res = createReport({ type, targetId, targetLabel, reason, details })
     if (!res.ok) {
       setError(res.error)
