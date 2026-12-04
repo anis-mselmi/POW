@@ -23,7 +23,8 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
   ```
 
 ## 2. Rubric criteria and scale differ from the app's rubric (business rule)
-- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: the contract adopts the app rubric: `problem_solving`, 0–100; `architecture` is dropped)
+- **Status:** accepted — waiting for pow-ml v0.4.0. Owner decision: the contract adopts the app's criteria (`problem_solving` replaces `architecture`).
+- **Scale correction (found in Phase 4):** the earlier note said the app scores 0–100. The app's reviewer UI scores each criterion in whole steps from 1 to 5, and the overall percent is the mean divided by 5. The app stores that scale. The contract's 0–10 floats must change to match. **Owner to confirm the scale before v0.4.0.**
 - **What:** the app's rubric (`src/types/index.ts`, `RubricKey`) is `correctness, codeQuality, problemSolving, testing, documentation, communication`, scored 0–100. `RubricScores` is `correctness, code_quality, testing, documentation, architecture, communication`, scored 0–10. The app has `problemSolving`; the contract has `architecture` and no `problem_solving`.
 - **Why:** the rubric is a rule the product must keep (reviewer grading and certificate averages). `draft` and `final` in `evaluation_submitted` must use the same six criteria the reviewer sees. Either the contract adds `problem_solving` (and `architecture` becomes optional or is dropped), or the product changes its rubric. That is a product decision, so the app will not rename criteria on its own.
 - **Interim behaviour:** the app stores its own rubric and only sends the criteria the contract shares. Draft scores are not shown until this is resolved.
@@ -67,3 +68,6 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
 - `EvaluationSubmittedPayload.decision` (`accept | reject | needs_work`) ↔ app (`accepted | rejected | revision-requested`). The app maps them; the contract stays as it is.
 - `SkillIn.level` (1–5) ↔ app proficiency (`beginner..expert` → 2..5), and `preferred_difficulty` (1–4). These are the mappings already documented in pow-ml `CHANGELOG.md` v0.1.0.
 - `ChallengeIn.category` carries the engineering field, as documented in pow-ml `CHANGELOG.md` v0.1.0.
+
+## Events blocked until v0.4.0
+- `evaluation_submitted` and `draft_score_shown` carry a `RubricScores` payload. The contract's criteria and scale (0–10) do not match the app's, so these events are **not logged yet**. Logging them with zeros or converted values would corrupt the training data. Certificates (`certificate_issued`) and submissions (`submission_created`) are logged now because their payloads match.

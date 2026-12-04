@@ -6,10 +6,10 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import Role, grant
-from challenges.models import Challenge
+from challenges.models import Application, Challenge
 from companies.checks import normalize_name
-from companies.models import Company
-from quizzes.models import QuizBank
+from companies.models import Company, CompanyMembership
+from quizzes.models import QuizAttempt, QuizBank
 
 
 class UserFactory(factory.django.DjangoModelFactory):
@@ -85,3 +85,39 @@ def engineer(**kwargs: object) -> User:
     user = UserFactory(**kwargs)
     grant(user, Role.ENGINEER)
     return user
+
+
+def qualified_engineer(challenge: Challenge) -> User:
+    user = engineer()
+    now = timezone.now()
+    Application.objects.create(challenge=challenge, engineer=user, status=Application.Status.QUALIFIED)
+    QuizAttempt.objects.create(
+        challenge=challenge,
+        bank=challenge.quiz,
+        engineer=user,
+        started_at=now - timedelta(hours=1),
+        deadline_at=now - timedelta(minutes=50),
+        submitted_at=now - timedelta(minutes=52),
+        passed=True,
+        score=100,
+        correct_count=10,
+        total=10,
+    )
+    return user
+
+
+def reviewer_for(company: Company) -> User:
+    user = UserFactory()
+    grant(user, Role.REVIEWER)
+    CompanyMembership.objects.create(company=company, user=user, role=CompanyMembership.Role.REVIEWER)
+    return user
+
+
+RUBRIC_FOUR = {
+    "correctness": 4,
+    "codeQuality": 4,
+    "problemSolving": 4,
+    "testing": 4,
+    "documentation": 4,
+    "communication": 4,
+}

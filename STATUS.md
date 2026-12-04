@@ -1,6 +1,6 @@
 # pow v2 — STATUS
 
-- **Current phase:** Phase 3 done (challenges, applications, saved, quiz banks, server-side timer and grading, events). Phase 4 (submissions, reviews, certificates) is next.
+- **Current phase:** Phase 4 done (submissions, evidence checks, reviews, certificates, public verification). Phase 5 (recruitment, notifications, moderation) is next.
 - **Branch:** `v2` (pushed). PR #1 `v2 → main` was merged by the project owner, so `main` contains the v2 workspace, Phase 1 and the Phase 0 plan. From now on work stays on `v2` and nothing is merged to `main` by this session.
 - **pow-ml adopted tag: `v0.3.3`** (CI checks out this ref; `uv.lock` regenerated against it). Bump deliberately when a new tag is adopted.
 - **pow-ml:** `anis-mselmi/pow-ml` exists. Read at this phase: `CHANGELOG.md` (v0.1.0 → v0.3.0), `README.md`, `STATUS.md`, `pow_ml/{schemas,interface,events}.py`. Added to the backend as an editable path dependency (`../../pow-ml`, core extras). Contract version in use: `v0.3.0` tag (working tree reports `0.3.1`, uncommitted on their side).
@@ -13,6 +13,21 @@
   - `events`: validates every event against `pow_ml.events` before storing it. Phase 3 writes `applied`, `challenge_saved`, `challenge_viewed`, `quiz_answer` and `quiz_completed`.
   - `accounts`: `EngineerProfile` with `availability_hours_per_week` (contract request #3).
 - **CI**: pins `pow-ml` to tag `v0.3.3` and runs `uv sync --locked`. Mypy and coverage now cover the new apps.
+
+## Phase 4 — what works (192 backend tests, 96.3% coverage)
+- **Submissions** (`submissions/`): workspace (milestones, resources, status history), draft save (URL formats as in `validation.ts`; locked outside draft and revision-requested), submit (full form, one evidence link, transitions enforced, application becomes `submitted`), and evidence checks.
+- **Evidence checks**: GitHub PR and Figma ported from `server/src/verification`. Results are stored per submission with their statements. Shared-evidence flags are raised on the moderation log (`evidence-claimed-by-multiple-users` high, `evidence-reused-across-challenges` medium). Checks run on submit and on demand. HTTP goes to fixed API hosts only.
+- **Reviews**: reviewer queue scoped by reviewer membership; start review; evaluate with six criteria, feedback of at least 10 characters, and decisions that set the application to `completed` or `not-selected`. Only a reviewer of the issuing company can act.
+- **Certificates** (`certificates/`): issued only for accepted work, by a reviewer of the issuing company, once per submission. Public IDs `POW-YYYY-NNNN` from 0401, allocated under a Postgres advisory lock. Each certificate has an HMAC verification code. `GET /api/verify/{id}?code=` is public, and a changed field or a forged code fails. Revoked certificates do not verify. The owner gets the code and the `/verify/…` path. Company members see details without the code.
+- **Events logged**: `submission_created`, `certificate_issued`. `evaluation_submitted` and `draft_score_shown` are blocked until pow-ml v0.4.0 (rubric mismatch, see below).
+
+## Phase 4 — decisions and corrections
+- **Rubric scale correction.** Contract request #2 said the app scores 0–100. The reviewer UI actually scores each criterion from 1 to 5, and the overall percent is the mean divided by 5. The app stores 1–5. **Owner to confirm the scale before pow-ml v0.4.0.** The criterion names follow the owner's decision (`problemSolving` in the app, `problem_solving` in the contract).
+- **Draft score (AI)** is not produced yet; the `draft` field stays empty until Phase 6.
+- **Connected accounts (OAuth) are not built.** Authorship therefore always reports "unverified" (GitHub) or "not connected" (Figma). The GitHub check uses the optional server token `GITHUB_TOKEN`. The connected-account branches are ported and tested with an injected fetch, but nothing calls them yet.
+- **Disputes** are reports of type `dispute` (Phase 5), not a separate table.
+- **Recruitment upsert on acceptance** (`challenge-completed`) belongs to Phase 5.
+- **Certificate revocation** is not exposed by an endpoint yet. The status check exists.
 
 ## Decisions taken in Phase 3 (please review)
 - **Quiz difficulty is a placeholder.** The bank has no difficulty per question, and `quiz_answer` requires one. Questions get `single=2`, `multiple=3`, `code=4` (`quizzes/management/commands/seed_quizzes.py`). Real values need an owner decision.

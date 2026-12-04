@@ -17,6 +17,7 @@ dependencies = [
     "publicsuffix2>=2.20191221",
     "email-validator>=2.4.0",
     "pow-ml",
+    "httpx>=0.29.0",
 ]
 
 [dependency-groups]
@@ -80,6 +81,6 @@ django_settings_module = "pow.settings.dev"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "pow.settings.dev"
 python_files = ["test_*.py"]
-testpaths = ["tests", "accounts", "companies", "moderation", "core", "challenges", "quizzes", "events"]
+testpaths = ["tests", "accounts", "companies", "moderation", "core", "challenges", "quizzes", "events", "submissions", "certificates"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["ignore:No directory at:UserWarning"]

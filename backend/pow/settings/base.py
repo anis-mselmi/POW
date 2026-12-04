@@ -43,6 +43,8 @@ INSTALLED_APPS = [
     "challenges",
     "quizzes",
     "events",
+    "submissions",
+    "certificates",
 ]
 
 MIDDLEWARE = [
@@ -119,6 +121,8 @@ MAX_UPLOAD_MB = env.int("MAX_UPLOAD_MB", default=10)
 DATA_UPLOAD_MAX_MEMORY_SIZE = (MAX_UPLOAD_MB + 1) * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 SIGNED_URL_TTL_SECONDS = 300
+GITHUB_TOKEN = env("GITHUB_TOKEN", default="")
+CERTIFICATE_SIGNING_KEY = env("CERTIFICATE_SIGNING_KEY", default=SECRET_KEY)
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")

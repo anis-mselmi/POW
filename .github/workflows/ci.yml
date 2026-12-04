@@ -51,13 +51,13 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy pow core accounts companies moderation challenges quizzes events tests conftest.py
+      - run: uv run mypy pow core accounts companies moderation challenges quizzes events submissions certificates tests conftest.py
       - run: uv run python manage.py check --deploy --fail-level ERROR
         env:
           DJANGO_SETTINGS_MODULE: pow.settings.prod
           SECRET_KEY: ci-only-secret-not-used-elsewhere-prod
       - run: uv run python manage.py makemigrations --check --dry-run
-      - run: uv run pytest --cov=core --cov=accounts --cov=companies --cov=moderation --cov=challenges --cov=quizzes --cov=events --cov=pow --cov-report=term-missing --cov-fail-under=85
+      - run: uv run pytest --cov=core --cov=accounts --cov=companies --cov=moderation --cov=challenges --cov=quizzes --cov=events --cov=submissions --cov=certificates --cov=pow --cov-report=term-missing --cov-fail-under=85
 
   web:
     name: Web (lint, typecheck, tests, build)
