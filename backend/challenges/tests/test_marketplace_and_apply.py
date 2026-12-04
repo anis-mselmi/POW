@@ -11,6 +11,7 @@ from pow_ml.events import EventType
 
 from accounts.roles import Role, grant
 from challenges.models import Application, Challenge, SavedChallenge
+from companies.models import Company
 from events.models import Event
 from tests.factories import ChallengeFactory, CompanyFactory, UserFactory, engineer
 
@@ -42,6 +43,18 @@ def test_only_published_challenges_are_listed(banks: None) -> None:
     ChallengeFactory(title="Hidden draft", status=Challenge.Status.DRAFT)
     ChallengeFactory(title="Hidden archived", status=Challenge.Status.ARCHIVED)
     assert names(as_user(user).get("/api/challenges")) == ["Live one"]
+
+
+def test_cards_say_whether_the_company_is_verified_and_synthetic(banks: None) -> None:
+    user = engineer()
+    ChallengeFactory(title="Real")
+    synthetic = CompanyFactory(
+        owner=UserFactory(email="o@synthetic.invalid", is_synthetic=True), status=Company.Status.VERIFIED
+    )
+    ChallengeFactory(title="Synthetic", company=synthetic)
+    body = {c["title"]: c["company"] for c in as_user(user).get("/api/challenges").json()}
+    assert body["Real"]["synthetic"] is False and body["Synthetic"]["synthetic"] is True
+    assert body["Real"]["verified"] is False and body["Synthetic"]["verified"] is True
 
 
 def test_search_matches_title_company_and_technology(banks: None) -> None:
@@ -133,6 +146,8 @@ def test_company_user_sees_no_engineer_state(banks: None) -> None:
     challenge = ChallengeFactory()
     body = as_user(challenge.company.owner).get(f"/api/challenges/{challenge.pk}").json()
     assert body["my_state"] is None
+    assert body["can_edit"] is True
+    assert as_user(engineer()).get(f"/api/challenges/{challenge.pk}").json()["can_edit"] is False
 
 
 def test_save_toggles_and_logs_event(banks: None) -> None:
@@ -202,8 +217,10 @@ def test_applied_engineer_state_allows_quiz(banks: None) -> None:
     client.post(f"/api/challenges/{challenge.pk}/apply", data=json.dumps({}), content_type="application/json")
     state = client.get(f"/api/challenges/{challenge.pk}").json()["my_state"]
     assert state["stage"] == "applied"
+    assert state["application_status"] == "applied"
     assert state["can_take_quiz"] is True
     assert state["attempts_remaining"] == 3
+    assert state["best_score"] is None and state["retake_reason"] is None
 
 
 def test_applicant_count_reflects_applications(banks: None) -> None:

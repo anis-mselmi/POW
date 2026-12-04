@@ -1,21 +1,18 @@
 import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Loader2, Menu } from 'lucide-react'
-import { useCurrentUser, useMyCompany } from '@/hooks/use-session'
+import { useCurrentUser, type SessionUser } from '@/hooks/use-session'
 import { ROLE_LABEL } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { User } from '@/types'
 import { Wordmark } from '@/components/brand/BrandIcons'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { UserAvatar, VerificationBadge } from '@/components/shared/Avatars'
+import { UserAvatar } from '@/components/shared/Avatars'
 import { navFor } from './nav'
 import { RoleSwitcher } from './RoleSwitcher'
 import { NotificationBell, ThemeToggle } from './TopbarWidgets'
-import { ModeIndicator } from './ModeIndicator'
 
-function SidebarNav({ user, onNavigate }: { user: User; onNavigate?: () => void }) {
-  const company = useMyCompany()
+function SidebarNav({ user, onNavigate }: { user: SessionUser; onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
@@ -54,17 +51,11 @@ function SidebarNav({ user, onNavigate }: { user: User; onNavigate?: () => void 
       </nav>
       <div className="border-t p-3">
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2.5 rounded-md p-2 hover:bg-accent">
-          <UserAvatar name={user.name} color={user.avatarColor} size="sm" />
+          <UserAvatar name={user.name} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium">{user.name}</div>
             <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-              {company ? (
-                <>
-                  {company.name} <VerificationBadge status={company.verification} />
-                </>
-              ) : (
-                ROLE_LABEL[user.role]
-              )}
+              {ROLE_LABEL[user.role]}
             </div>
           </div>
         </Link>
@@ -112,10 +103,9 @@ export function AppShell() {
             <div className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground sm:flex">
               <span className="eyebrow text-foreground">{ROLE_LABEL[user.role]}</span>
               <span className="text-foreground/30">/</span>
-              <span className="truncate">{user.title}</span>
+              <span className="truncate">{user.email}</span>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
-              <ModeIndicator className="hidden md:inline-flex" />
               <RoleSwitcher />
               <NotificationBell />
               <ThemeToggle />

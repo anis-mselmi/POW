@@ -1,11 +1,23 @@
 import { useMemo, useState } from 'react'
-import { SearchX, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { AlertCircle, SearchX, Search, SlidersHorizontal, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store/app-store'
-import { useApplicantCount, useCompanyMap, useCurrentEngineer, useCurrentUser } from '@/hooks/use-session'
-import { demonstratedSkills, useMatches } from '@/services/matching'
+import { useMe } from '@/api/session'
+import {
+  cardView,
+  companyView,
+  EMPTY_MARKETPLACE_FILTERS,
+  useAllTechnologies,
+  useChallenges,
+  useMatches,
+  useSavedIds,
+  useToggleSaved,
+  type ApiMatch,
+  type CompensationFilter,
+  type MarketplaceFilters,
+  type ServerSort,
+} from '@/api/challenges'
 import { SourceTag } from '@/components/shared/MatchScore'
-import { allTechnologies, EMPTY_FILTERS, filterChallenges, sortChallenges, type ChallengeFilters, type CompensationFilter, type SortKey } from '@/lib/filters'
 import { CATEGORY_LABEL, DIFFICULTY_LABEL } from '@/lib/format'
 import type { ChallengeCategory, Difficulty } from '@/types'
 import { cn } from '@/lib/utils'
@@ -16,8 +28,10 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Checkbox } from '@/components/ui/checkbox'
-import { ChallengeCard } from '@/components/shared/ChallengeCard'
+import { ChallengeCard, type CardMatch } from '@/components/shared/ChallengeCard'
 import { EmptyState, PageHeader } from '@/components/shared/Blocks'
+
+type SortKey = ServerSort | 'match'
 
 const DIFFS: Difficulty[] = ['beginner', 'intermediate', 'advanced', 'expert']
 const CATS: ChallengeCategory[] = ['hiring', 'paid', 'open-source']
@@ -47,41 +61,53 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
+function toCardMatch(m: ApiMatch): CardMatch {
+  return { score: m.score, source: m.ai_label === 'AI' ? 'ai' : 'rules', reasons: m.reasons, missing: m.missing_skills, eligible: m.eligible }
+}
+
 export default function MarketplacePage() {
-  const challenges = useAppStore((s) => s.challenges)
-  const savedMap = useAppStore((s) => s.saved)
-  const toggleSaved = useAppStore((s) => s.toggleSaved)
-  const user = useCurrentUser()
-  const engineer = useCurrentEngineer()
-  const companies = useCompanyMap()
-  const applicants = useApplicantCount()
-  const saved = useMemo(() => (user ? savedMap[user.id] ?? [] : []), [savedMap, user])
+  const me = useMe().data ?? null
+  const isEngineer = !!me?.roles.includes('engineer')
+  const [filters, setFilters] = useState<MarketplaceFilters>(EMPTY_MARKETPLACE_FILTERS)
+  const [sort, setSort] = useState<SortKey>(isEngineer ? 'match' : 'newest')
+  const set = (patch: Partial<MarketplaceFilters>) => setFilters((f) => ({ ...f, ...patch }))
 
-  const [filters, setFilters] = useState<ChallengeFilters>(EMPTY_FILTERS)
-  const [sort, setSort] = useState<SortKey>(engineer ? 'match' : 'newest')
-  const set = (patch: Partial<ChallengeFilters>) => setFilters((f) => ({ ...f, ...patch }))
-
-  const techs = useMemo(() => allTechnologies(challenges), [challenges])
-  const submissions = useAppStore((s) => s.submissions)
-  const published = useMemo(() => challenges.filter((c) => c.status === 'published'), [challenges])
-  const demonstrated = useMemo(() => (engineer ? demonstratedSkills(engineer.id, submissions, challenges) : []), [engineer, submissions, challenges])
-  const { set: matchSet, loading: matchLoading } = useMatches(engineer, published, demonstrated)
-  const matches = useMemo(() => matchSet?.matches ?? new Map(), [matchSet])
+  const list = useChallenges(filters, sort === 'match' ? 'newest' : sort)
+  const techs = useAllTechnologies()
+  const savedIds = useSavedIds(!!me)
+  const saved = useMemo(() => new Set(savedIds.data ?? []), [savedIds.data])
+  const toggleSaved = useToggleSaved()
+  const matchQuery = useMatches(isEngineer)
+  const matchResult = matchQuery.data
+  const matches = useMemo(() => new Map((matchResult?.status === 'ok' ? matchResult.items : []).map((m) => [m.challenge_id, m])), [matchResult])
+  const matchSource = matchResult?.status === 'ok' ? matchResult.items[0] : undefined
 
   const results = useMemo(() => {
-    const filtered = filterChallenges(challenges, filters, { companies, saved })
-    return sortChallenges(filtered, sort, { applicants, match: engineer ? (c) => matches.get(c.id)?.score ?? 0 : undefined })
-  }, [challenges, filters, companies, saved, sort, applicants, matches, engineer])
+    const rows = list.data ?? []
+    if (sort !== 'match' || !isEngineer) return rows
+    return [...rows].sort((a, b) => (matches.get(b.id)?.score ?? -1) - (matches.get(a.id)?.score ?? -1))
+  }, [list.data, sort, isEngineer, matches])
 
   const activeCount =
     filters.technologies.length + filters.difficulties.length + filters.categories.length + (filters.compensation !== 'any' ? 1 : 0) + (filters.hiringOnly ? 1 : 0) + (filters.savedOnly ? 1 : 0)
+
+  const onToggleSave = (id: number) => {
+    const next = !saved.has(id)
+    toggleSaved.mutate(
+      { id, saved: next },
+      {
+        onSuccess: () => toast(next ? 'Challenge saved' : 'Removed from saved'),
+        onError: (e) => toast.error('Could not update saved challenges', { description: e.message }),
+      },
+    )
+  }
 
   return (
     <div>
       <PageHeader
         eyebrow="Marketplace"
         title="Technical challenges"
-        description="Scoped engineering problems from fictional demo companies. Every challenge shows compensation, an effort cap and whether it can lead to a hire."
+        description="Scoped engineering problems from companies. Every challenge shows compensation, an effort cap and whether it can lead to a hire."
       />
 
       <div className="sticky top-14 z-20 -mx-4 mb-5 space-y-3 border-b bg-background/90 px-4 pb-4 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
@@ -89,8 +115,8 @@ export default function MarketplacePage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
-              value={filters.query}
-              onChange={(e) => set({ query: e.target.value })}
+              value={filters.q}
+              onChange={(e) => set({ q: e.target.value })}
               placeholder="Search by title, company or technology…"
               className="pl-9"
               aria-label="Search challenges"
@@ -132,7 +158,7 @@ export default function MarketplacePage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {engineer && <SelectItem value="match">Best match</SelectItem>}
+                {isEngineer && <SelectItem value="match">Best match</SelectItem>}
                 <SelectItem value="newest">Newest</SelectItem>
                 <SelectItem value="deadline">Deadline soonest</SelectItem>
                 <SelectItem value="compensation">Highest pay</SelectItem>
@@ -158,14 +184,14 @@ export default function MarketplacePage() {
             <Switch id="hiring-only" checked={filters.hiringOnly} onCheckedChange={(v) => set({ hiringOnly: v })} />
             <Label htmlFor="hiring-only" className="text-xs font-normal">Hiring opportunities</Label>
           </div>
-          {user && (
+          {me && (
             <div className="flex items-center gap-2">
               <Switch id="saved-only" checked={filters.savedOnly} onCheckedChange={(v) => set({ savedOnly: v })} />
-              <Label htmlFor="saved-only" className="text-xs font-normal">Saved ({saved.length})</Label>
+              <Label htmlFor="saved-only" className="text-xs font-normal">Saved ({saved.size})</Label>
             </div>
           )}
-          {(activeCount > 0 || filters.query) && (
-            <Button variant="ghost" size="xs" onClick={() => setFilters(EMPTY_FILTERS)} className="ml-auto">
+          {(activeCount > 0 || filters.q) && (
+            <Button variant="ghost" size="xs" onClick={() => setFilters(EMPTY_MARKETPLACE_FILTERS)} className="ml-auto">
               <X /> Clear filters
             </Button>
           )}
@@ -181,42 +207,46 @@ export default function MarketplacePage() {
         )}
       </div>
 
+      {matchResult?.status === 'needs-hours' && (
+        <div className="mb-3 flex items-center gap-2 border-l-[3px] border-warning pl-3 text-sm" role="status">
+          <AlertCircle className="size-4 text-warning" aria-hidden />
+          Add the hours you can give each week to see match scores.
+          <Link to="/engineer/profile" className="font-medium underline underline-offset-2">Update profile</Link>
+        </div>
+      )}
+      {matchQuery.isError && <p className="mb-3 text-sm text-warning">Match scores are unavailable right now.</p>}
+
       <div className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        {results.length} challenge{results.length === 1 ? '' : 's'}
-        {engineer && sort === 'match' && (matchLoading ? ' · computing AI match scores…' : ' · ranked by match score')}
-        {engineer && matchSet && (
+        {list.isPending ? 'Loading challenges…' : `${results.length} challenge${results.length === 1 ? '' : 's'}`}
+        {isEngineer && sort === 'match' && matchResult?.status === 'ok' && ' · ranked by match score'}
+        {matchSource && (
           <span className="ml-2 inline-flex items-center gap-1.5">
-            <SourceTag source={matchSet.source} model={matchSet.model} reason={matchSet.fallbackReason} />
-            {matchSet.source === 'rules' && matchSet.fallbackReason && matchSet.fallbackReason !== 'Demo mode' && <span className="text-warning">AI unavailable — showing rule-based scores ({matchSet.fallbackReason})</span>}
+            <SourceTag source={matchSource.ai_label === 'AI' ? 'ai' : 'rules'} />
+            <span className="text-xs">{matchSource.note}</span>
           </span>
         )}
       </div>
 
-      {results.length === 0 ? (
+      {list.isError ? (
+        <EmptyState icon={AlertCircle} title="Challenges could not be loaded" description={list.error.message} action={<Button variant="outline" onClick={() => void list.refetch()}>Try again</Button>} />
+      ) : !list.isPending && results.length === 0 ? (
         <EmptyState
           icon={SearchX}
           title="No challenges match these filters"
           description="Try removing a technology or widening the compensation range."
-          action={<Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>Reset filters</Button>}
+          action={<Button variant="outline" onClick={() => setFilters(EMPTY_MARKETPLACE_FILTERS)}>Reset filters</Button>}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {results.map((c, i) => (
               <ChallengeCard
                 key={c.id}
-                challenge={c}
-                company={companies.get(c.companyId)}
-                applicants={applicants(c)}
-                match={engineer ? (matchLoading ? 'pending' : matches.get(c.id)) : undefined}
-                saved={saved.includes(c.id)}
-                onToggleSave={
-                  user
-                    ? () => {
-                        const now = toggleSaved(c.id)
-                        toast(now ? 'Challenge saved' : 'Removed from saved')
-                      }
-                    : undefined
-                }
+                challenge={cardView(c)}
+                company={companyView(c.company)}
+                applicants={c.applicants}
+                match={isEngineer ? (matchQuery.isPending ? 'pending' : matches.has(c.id) ? toCardMatch(matches.get(c.id)!) : undefined) : undefined}
+                saved={saved.has(c.id)}
+                onToggleSave={me ? () => onToggleSave(c.id) : undefined}
                 index={i}
               />
             ))}

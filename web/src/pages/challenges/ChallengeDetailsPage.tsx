@@ -1,20 +1,17 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Briefcase, CalendarClock, CheckCircle2, Clock, FileQuestion, Gauge, Info, ListChecks, Scale, ShieldCheck, Upload, Users, Wallet } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { useApplicantCount, useCurrentEngineer, useCurrentUser } from '@/hooks/use-session'
-import { quizById } from '@/data/quizzes'
-import { demonstratedSkills, useMatchExplanation } from '@/services/matching'
-import { useMemo } from 'react'
-import { Loader2 } from 'lucide-react'
+import { ArrowLeft, Briefcase, CalendarClock, CheckCircle2, Clock, FileQuestion, Gauge, Info, ListChecks, Loader2, Scale, Upload, Users, Wallet } from 'lucide-react'
+import { useMe } from '@/api/session'
+import { cardView, companyView, toCompensation, useCachedMatch, useChallenge } from '@/api/challenges'
 import { daysUntil, formatDate, formatMoney } from '@/lib/format'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CompanyAvatar, UserAvatar, VerificationBadge } from '@/components/shared/Avatars'
+import { CompanyAvatar, LiveVerificationBadge, VerificationBadge } from '@/components/shared/Avatars'
 import { CategoryBadge, ChallengeStatusBadge, DifficultyBadge } from '@/components/shared/Pill'
 import { EmptyState, TechTags } from '@/components/shared/Blocks'
-import { MatchDetails } from '@/components/shared/MatchScore'
+import { ApiMatchPanel } from '@/components/shared/MatchScore'
 import { GithubIcon, FigmaIcon } from '@/components/brand/BrandIcons'
+import type { ChallengeStatus } from '@/types'
 import { ChallengeActions } from './ChallengeActions'
 
 function Block({ icon: Icon, title, children }: { icon: typeof Info; title: string; children: ReactNode }) {
@@ -47,24 +44,28 @@ function List({ items, ordered }: { items: string[]; ordered?: boolean }) {
 }
 
 export default function ChallengeDetailsPage() {
-  const { id } = useParams()
-  const challenge = useAppStore((s) => s.challenges.find((c) => c.id === id))
-  const company = useAppStore((s) => s.companies.find((c) => c.id === challenge?.companyId))
-  const vacancy = useAppStore((s) => s.vacancies.find((v) => v.id === challenge?.vacancyId))
-  const user = useCurrentUser()
-  const engineer = useCurrentEngineer()
-  const applicants = useApplicantCount()
-  const submissions = useAppStore((s) => s.submissions)
-  const allChallenges = useAppStore((s) => s.challenges)
-  const demonstrated = useMemo(() => (engineer ? demonstratedSkills(engineer.id, submissions, allChallenges) : []), [engineer, submissions, allChallenges])
-  const ai = useMatchExplanation(engineer, challenge, demonstrated)
+  const id = Number(useParams().id)
+  const me = useMe().data ?? null
+  const query = useChallenge(id)
+  const match = useCachedMatch(id)
+  const challenge = query.data
 
-  if (!challenge || !user) {
-    return <EmptyState title="Challenge not found" description="It may have been archived or removed from this demo." action={<Button asChild><Link to="/challenges">Back to marketplace</Link></Button>} />
+  if (query.isPending && Number.isInteger(id)) {
+    return (
+      <div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading challenge">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+  if (!challenge || !me) {
+    return <EmptyState title="Challenge not found" description="It may have been archived or removed." action={<Button asChild><Link to="/challenges">Back to marketplace</Link></Button>} />
   }
 
-  const quiz = quizById(challenge.quizId)
+  const view = cardView(challenge)
+  const company = companyView(challenge.company)
+  const compensation = toCompensation(challenge.compensation)
   const days = daysUntil(challenge.deadline)
+  const isEngineer = me.roles.includes('engineer')
 
   return (
     <div>
@@ -76,17 +77,17 @@ export default function ChallengeDetailsPage() {
         <CompanyAvatar company={company} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Link to={`/companies/${company?.id}`} className="hover:text-foreground hover:underline">
-              {company?.name}
+            <Link to={`/companies/${challenge.company.id}`} className="hover:text-foreground hover:underline">
+              {company.name}
             </Link>
-            {company && <VerificationBadge status={company.verification} showLabel />}
+            {company.synthetic === false ? company.verification === 'verified' && <LiveVerificationBadge status="VERIFIED" /> : <VerificationBadge status={company.verification} showLabel />}
           </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{challenge.title}</h1>
           <p className="mt-2 max-w-3xl text-muted-foreground">{challenge.summary}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <CategoryBadge category={challenge.category} />
-            <DifficultyBadge difficulty={challenge.difficulty} />
-            {challenge.status !== 'published' && <ChallengeStatusBadge status={challenge.status} />}
+            <CategoryBadge category={view.category} />
+            <DifficultyBadge difficulty={view.difficulty} />
+            {challenge.status !== 'published' && <ChallengeStatusBadge status={challenge.status as ChallengeStatus} />}
             <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{challenge.field}</span>
           </div>
         </div>
@@ -98,100 +99,63 @@ export default function ChallengeDetailsPage() {
             <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{challenge.description}</p>
             <TechTags items={challenge.technologies} />
             <div className="flex flex-wrap gap-2">
-              {challenge.referenceRepo && (
+              {challenge.reference_repo && (
                 <Button asChild variant="outline" size="sm">
-                  <a href={challenge.referenceRepo} target="_blank" rel="noreferrer">
+                  <a href={challenge.reference_repo} target="_blank" rel="noreferrer">
                     <GithubIcon className="size-4" /> Reference repository
                   </a>
                 </Button>
               )}
-              {challenge.referenceFigma && (
+              {challenge.reference_figma && (
                 <Button asChild variant="outline" size="sm">
-                  <a href={challenge.referenceFigma} target="_blank" rel="noreferrer">
+                  <a href={challenge.reference_figma} target="_blank" rel="noreferrer">
                     <FigmaIcon className="size-4" /> Reference Figma file
                   </a>
                 </Button>
               )}
             </div>
-            {(challenge.referenceRepo || challenge.referenceFigma) && <p className="text-xs text-muted-foreground">Reference links point to fictional demo resources and may not exist.</p>}
           </Block>
           <div className="grid gap-4 md:grid-cols-2">
             <Block icon={FileQuestion} title="Qualification requirements">
               <List items={challenge.requirements} />
-              {quiz && (
-                <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">{quiz.title}</span> · {quiz.questions.length} questions · {Math.round(quiz.timeLimitSec / 60)} min · pass at {quiz.passingScore}% · {quiz.maxAttempts} attempts
-                </div>
-              )}
+              <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">{challenge.quiz.topic} quiz</span> · {challenge.quiz.question_count} questions · {Math.round(challenge.quiz.time_limit_seconds / 60)} min · pass at {challenge.quiz.passing_score}% · {challenge.quiz.max_attempts} attempts
+              </div>
             </Block>
             <Block icon={Gauge} title="Evaluation criteria">
-              <List items={challenge.evaluationCriteria} />
+              <List items={challenge.evaluation_criteria} />
             </Block>
           </div>
           <Block icon={Upload} title="Submission instructions">
-            <List items={challenge.submissionInstructions} ordered />
+            <List items={challenge.submission_instructions} ordered />
           </Block>
           <Block icon={ListChecks} title="Milestones">
-            <List items={challenge.milestones} ordered />
+            <List items={challenge.milestones.map((m) => m.title)} ordered />
           </Block>
-          {vacancy && (
-            <Block icon={Briefcase} title="Linked vacancy">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="font-medium">{vacancy.title}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {vacancy.location} · {vacancy.employmentType} · {vacancy.salaryRange}
-                  </div>
-                </div>
-                <span className="rounded-full bg-teal-500/10 px-2 py-0.5 text-xs font-medium text-teal-700 dark:text-teal-300">{vacancy.open ? 'Open' : 'Closed'}</span>
-              </div>
-              <p className="text-sm text-muted-foreground">{vacancy.description}</p>
-              <p className="text-xs text-muted-foreground">Accepted contributions are visible to this company’s recruiters. Completing the challenge does not guarantee an interview or offer.</p>
-            </Block>
-          )}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Block icon={ShieldCheck} title="Reviewer">
-              <div className="flex items-center gap-3">
-                <UserAvatar name={challenge.reviewerName} color={company?.color} />
-                <div>
-                  <div className="text-sm font-medium">{challenge.reviewerName}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {challenge.reviewerTitle} · {company?.name}
-                  </div>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">Submissions are evaluated on a six-criteria rubric. Every decision includes written feedback.</p>
-            </Block>
-            <Block icon={Scale} title="Ownership & trust">
-              <ul className="space-y-1.5 text-sm text-muted-foreground">
-                <li>• {challenge.category === 'open-source' ? 'Contributions are licensed under the project’s open-source licence.' : 'You retain ownership until your contribution is accepted and paid.'}</li>
-                <li>• Effort is capped at {challenge.maxEffortHours} hours.</li>
-                <li>• Disputes can be raised from your workspace.</li>
-              </ul>
-            </Block>
-          </div>
-          <Block icon={Info} title={`About ${company?.name}`}>
-            <p className="text-sm text-muted-foreground">{company?.description}</p>
-            <div className="text-xs text-muted-foreground">
-              {company?.industry} · {company?.size} · {company?.location}
-            </div>
+          <Block icon={Scale} title="Ownership & trust">
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
+              <li>• {challenge.category === 'open-source' ? 'Contributions are licensed under the project’s open-source licence.' : 'You retain ownership until your contribution is accepted and paid.'}</li>
+              <li>• Effort is capped at {challenge.max_effort_hours} hours.</li>
+              <li>• Submissions are evaluated by the company’s reviewers on a six-criteria rubric, with written feedback.</li>
+              <li>• Disputes can be raised from your workspace.</li>
+            </ul>
           </Block>
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <Card className="gap-3 p-5">
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-semibold">{formatMoney(challenge.compensation)}</span>
-              <span className="text-xs text-muted-foreground">{challenge.compensation.type === 'paid' ? 'Paid on acceptance' : challenge.compensation.type === 'bounty' ? 'Sponsored bounty' : 'Unpaid'}</span>
+              <span className="text-2xl font-semibold">{formatMoney(compensation)}</span>
+              <span className="text-xs text-muted-foreground">{compensation.type === 'paid' ? 'Paid on acceptance' : compensation.type === 'bounty' ? 'Sponsored bounty' : 'Unpaid'}</span>
             </div>
             <dl className="grid grid-cols-2 gap-3 border-t pt-3 text-sm">
               <div>
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="size-3" /> Estimated</dt>
-                <dd className="font-medium">~{challenge.estimatedHours} hours</dd>
+                <dd className="font-medium">~{challenge.estimated_hours} hours</dd>
               </div>
               <div>
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground"><Wallet className="size-3" /> Effort cap</dt>
-                <dd className="font-medium">{challenge.maxEffortHours} hours max</dd>
+                <dd className="font-medium">{challenge.max_effort_hours} hours max</dd>
               </div>
               <div>
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarClock className="size-3" /> Deadline</dt>
@@ -200,26 +164,34 @@ export default function ChallengeDetailsPage() {
               </div>
               <div>
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground"><Users className="size-3" /> Applicants</dt>
-                <dd className="font-medium">{applicants(challenge)}</dd>
+                <dd className="font-medium">{challenge.applicants}</dd>
               </div>
             </dl>
             <div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs">
               <Briefcase className="size-3.5 text-teal" aria-hidden />
-              {challenge.recruitmentOpportunity ? <span><span className="font-medium">Hiring opportunity</span> — may lead to an interview</span> : <span className="text-muted-foreground">No hiring opportunity attached</span>}
+              {challenge.recruitment_opportunity ? (
+                <span>
+                  <span className="font-medium">Hiring opportunity</span> — may lead to an interview
+                </span>
+              ) : (
+                <span className="text-muted-foreground">No hiring opportunity attached</span>
+              )}
             </div>
           </Card>
-          <ChallengeActions challenge={challenge} user={user} />
-          {engineer && (
+          <ChallengeActions challenge={challenge} user={me} />
+          {isEngineer && (
             <Card className="p-5">
-              {ai.loading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" /> Computing AI match and explanation…
-                </div>
-              ) : ai.data ? (
-                <MatchDetails match={ai.data.match} summary={ai.data.text} summarySource={ai.data.textSource} />
-              ) : ai.fallback ? (
-                <MatchDetails match={ai.fallback} fallbackReason={ai.error} />
-              ) : null}
+              {match ? (
+                <ApiMatchPanel score={match.score} source={match.ai_label === 'AI' ? 'ai' : 'rules'} reasons={match.reasons} missing={match.missing_skills} eligible={match.eligible} note={match.note} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Your match score for this challenge is shown in the{' '}
+                  <Link to="/challenges" className="font-medium text-foreground underline underline-offset-2">
+                    marketplace
+                  </Link>
+                  .
+                </p>
+              )}
             </Card>
           )}
         </aside>

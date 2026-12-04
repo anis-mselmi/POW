@@ -7,7 +7,7 @@ from django.middleware.csrf import get_token
 from ninja import Router, Schema
 from pydantic import EmailStr, Field
 
-from core.errors import conflict, unauthorized
+from core.errors import conflict, not_found, unauthorized
 from moderation.services import audit
 
 from .models import User
@@ -77,6 +77,55 @@ def login_view(request: HttpRequest, payload: LoginIn) -> UserEnvelope:
     assert isinstance(user, User)
     login(request, user)
     audit("auth.login", actor=user, subject_type="user", subject_id=user.pk)
+    return UserEnvelope(user=serialize(user))
+
+
+class DemoAccountOut(Schema):
+    email: str
+    name: str
+    roles: list[str]
+
+
+class DemoLoginIn(Schema):
+    email: EmailStr
+
+
+def _require_demo_login() -> None:
+    if not settings.DEMO_LOGIN:
+        raise not_found("Demo login is disabled")
+
+
+@router.get("/demo-accounts", response=list[DemoAccountOut], summary="Seeded demo accounts (DEMO_LOGIN only)")
+def demo_accounts(request: HttpRequest) -> list[DemoAccountOut]:
+    _require_demo_login()
+    users = User.objects.filter(is_demo=True, is_active=True).prefetch_related("groups").order_by("pk")
+    return [DemoAccountOut(email=u.email, name=u.name, roles=role_names(u)) for u in users]
+
+
+@router.post("/demo-login", response={200: UserEnvelope}, summary="Sign in as a seeded demo account (DEMO_LOGIN only)")
+def demo_login(request: HttpRequest, payload: DemoLoginIn) -> UserEnvelope:
+    _require_demo_login()
+    user = User.objects.filter(email=str(payload.email).lower(), is_demo=True, is_active=True).first()
+    if user is None:
+        raise not_found("No demo account with this email")
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    audit("auth.demo_login", actor=user, subject_type="user", subject_id=user.pk)
+    return UserEnvelope(user=serialize(user))
+
+
+class AccountIn(Schema):
+    name: str = Field(min_length=2, max_length=120)
+
+
+@router.put("/me", response=UserEnvelope, summary="Update your display name")
+def update_me(request: HttpRequest, payload: AccountIn) -> UserEnvelope:
+    user = request.user
+    if not user.is_authenticated:
+        raise unauthorized("Sign in first", "unauthenticated")
+    assert isinstance(user, User)
+    user.name = payload.name.strip()
+    user.save(update_fields=["name"])
+    audit("account.updated", actor=user, subject_type="user", subject_id=user.pk)
     return UserEnvelope(user=serialize(user))
 
 

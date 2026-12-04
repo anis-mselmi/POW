@@ -1,3 +1,4 @@
+from django.db.models import Count, Q
 from django.http import HttpRequest
 from ninja import Router
 
@@ -10,10 +11,12 @@ from core.errors import bad_request, not_found
 from . import services
 from .api import detail
 from .models import Challenge
-from .schemas import ChallengeDetailOut, ChallengeIn, OwnChallengeOut
+from .overview import company_overview
+from .schemas import ChallengeDetailOut, ChallengeIn, CompanyOverviewOut, OwnChallengeOut
 from .services import ChallengeData
 
 router = Router(tags=["company challenges"])
+overview_router = Router(tags=["company challenges"])
 
 
 def _owner_company(request: HttpRequest) -> Company:
@@ -26,7 +29,9 @@ def _owner_company(request: HttpRequest) -> Company:
 
 def _own_challenge(request: HttpRequest, challenge_id: int) -> Challenge:
     company = _owner_company(request)
-    challenge = Challenge.objects.select_related("company", "quiz").filter(pk=challenge_id, company=company).first()
+    challenge = (
+        Challenge.objects.select_related("company__owner", "quiz").filter(pk=challenge_id, company=company).first()
+    )
     if challenge is None:
         raise not_found("Challenge not found")
     return challenge
@@ -63,6 +68,10 @@ def _data(payload: ChallengeIn) -> ChallengeData:
 @router.get("", response=list[OwnChallengeOut], summary="All challenges of the owning company")
 def list_own(request: HttpRequest) -> list[OwnChallengeOut]:
     company = _owner_company(request)
+    rows = Challenge.objects.filter(company=company).annotate(
+        applicant_count=Count("applications", distinct=True),
+        submission_count=Count("submissions", filter=~Q(submissions__status="draft"), distinct=True),
+    )
     return [
         OwnChallengeOut(
             id=c.pk,
@@ -70,11 +79,21 @@ def list_own(request: HttpRequest) -> list[OwnChallengeOut]:
             status=c.status,
             deadline=c.deadline,
             category=c.category,
-            applicants=c.applications.count(),
+            field=c.field,
+            difficulty=c.difficulty,
+            technologies=list(c.technologies),
+            applicants=c.applicant_count,
+            submissions=c.submission_count,
             updated_at=c.updated_at,
         )
-        for c in Challenge.objects.filter(company=company).select_related("company")
+        for c in rows.order_by("-updated_at")
     ]
+
+
+@overview_router.get("/overview", response=CompanyOverviewOut, summary="Company dashboard figures")
+def overview(request: HttpRequest) -> CompanyOverviewOut:
+    company = _owner_company(request)
+    return CompanyOverviewOut(company_name=company.legal_name, **company_overview(company))
 
 
 @router.post("", response={200: ChallengeDetailOut}, summary="Create a challenge as draft or publish it")

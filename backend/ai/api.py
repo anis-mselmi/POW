@@ -189,7 +189,29 @@ def ai_info(request: HttpRequest) -> InfoOut:
     return InfoOut(data=services.info())
 
 
-@info_router.get("/data", summary="Pilot data counters: real labelled outcomes against Gate B (admin)")
-def ai_data(request: HttpRequest) -> dict[str, object]:
+class FunnelOut(Schema):
+    shown: int
+    applied: int
+    passed: int
+    accepted: int
+
+
+class GateItemOut(Schema):
+    current: int
+    target: int
+    met: bool
+
+
+class AiDataOut(Schema):
+    funnel: FunnelOut
+    counts: dict[str, int]
+    gate_b: dict[str, GateItemOut]
+    synthetic_excluded: bool
+
+
+@info_router.get(
+    "/data", response=AiDataOut, summary="Pilot data counters: real labelled outcomes against Gate B (admin)"
+)
+def ai_data(request: HttpRequest) -> AiDataOut:
     require_roles(request, [Role.ADMIN])
-    return pilot.counters()
+    return AiDataOut(**pilot.counters())

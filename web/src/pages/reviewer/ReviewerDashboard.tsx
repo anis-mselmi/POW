@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, CheckCircle2, ClipboardList, Hourglass, RotateCcw } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { useChallengeMap, useCurrentUser, useEngineerMap, useMyCompany } from '@/hooks/use-session'
+import { Award, CheckCircle2, ClipboardList, Hourglass, Loader2, RotateCcw } from 'lucide-react'
+import { useMe } from '@/api/session'
+import { useReviewQueue, type ReviewQueueItem } from '@/api/reviewer'
 import { timeAgo } from '@/lib/format'
-import type { ChallengeSubmission } from '@/types'
+import type { SubmissionStatus } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -16,32 +16,21 @@ import { SubmissionBadge } from '@/components/shared/Pill'
 type Tab = 'queue' | 'revision' | 'certificates' | 'decided'
 
 export default function ReviewerDashboard() {
-  const user = useCurrentUser()
-  const company = useMyCompany()
-  const challenges = useAppStore((s) => s.challenges)
-  const submissions = useAppStore((s) => s.submissions)
-  const attempts = useAppStore((s) => s.attempts)
-  const certificates = useAppStore((s) => s.certificates)
-  const engineers = useEngineerMap()
-  const chMap = useChallengeMap()
+  const me = useMe().data
+  const queue = useReviewQueue()
   const [tab, setTab] = useState<Tab>('queue')
+  const subs = queue.data ?? []
 
-  const subs = useMemo(() => {
-    const ids = new Set(challenges.filter((c) => c.companyId === company?.id).map((c) => c.id))
-    return submissions.filter((s) => ids.has(s.challengeId) && s.status !== 'draft').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  }, [challenges, submissions, company])
-
-  const groups: Record<Tab, ChallengeSubmission[]> = {
+  const groups: Record<Tab, ReviewQueueItem[]> = {
     queue: subs.filter((s) => s.status === 'submitted' || s.status === 'under-review'),
     revision: subs.filter((s) => s.status === 'revision-requested'),
-    certificates: subs.filter((s) => s.status === 'accepted' && !certificates.some((c) => c.submissionId === s.id)),
+    certificates: subs.filter((s) => s.status === 'accepted' && !s.has_certificate),
     decided: subs.filter((s) => s.status === 'accepted' || s.status === 'rejected'),
   }
-  const bestScore = (s: ChallengeSubmission) => Math.max(0, ...attempts.filter((a) => a.engineerId === s.engineerId && a.challengeId === s.challengeId).map((a) => a.score))
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={`${user?.name} · ${company?.name}`} title="Review queue" description="Evaluate submissions for your company’s challenges. Decisions update the engineer’s dashboard instantly." />
+      <PageHeader eyebrow={me?.name ?? 'Reviewer'} title="Review queue" description="Evaluate submissions for your company’s challenges. Decisions update the engineer’s workspace." />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard index={0} label="Pending review" value={groups.queue.filter((s) => s.status === 'submitted').length} icon={ClipboardList} tone="blue" />
         <KpiCard index={1} label="In review" value={groups.queue.filter((s) => s.status === 'under-review').length} icon={Hourglass} tone="violet" />
@@ -56,7 +45,11 @@ export default function ReviewerDashboard() {
           <TabsTrigger value="decided">Decided ({groups.decided.length})</TabsTrigger>
         </TabsList>
       </Tabs>
-      {groups[tab].length === 0 ? (
+      {queue.isPending ? (
+        <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading queue" />
+      ) : queue.isError ? (
+        <EmptyState title="The queue could not be loaded" description={queue.error.message} />
+      ) : groups[tab].length === 0 ? (
         <EmptyState icon={CheckCircle2} title="Nothing here" description="New submissions for your challenges will appear in this queue." />
       ) : (
         <Card className="overflow-hidden p-0">
@@ -72,31 +65,27 @@ export default function ReviewerDashboard() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {groups[tab].map((s) => {
-                const e = engineers.get(s.engineerId)
-                return (
-                  <TableRow key={s.id}>
-                    <TableCell className="pl-5">
-                      <div className="flex items-center gap-2.5">
-                        <UserAvatar name={e?.fullName ?? '?'} color={e?.avatarColor} size="sm" />
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">{e?.fullName}</div>
-                          <div className="truncate text-xs text-muted-foreground">{e?.specialization}</div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-56 truncate">{chMap.get(s.challengeId)?.title}</TableCell>
-                    <TableCell className="hidden text-right tabular-nums md:table-cell">{bestScore(s)}%</TableCell>
-                    <TableCell><SubmissionBadge status={s.status} /></TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{timeAgo(s.updatedAt)}</TableCell>
-                    <TableCell className="pr-5 text-right">
-                      <Button asChild size="sm" variant={tab === 'queue' || tab === 'certificates' ? 'default' : 'outline'}>
-                        <Link to={`/reviewer/submissions/${s.id}`}>{tab === 'queue' ? 'Review' : tab === 'certificates' ? 'Approve' : 'Open'}</Link>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
+              {groups[tab].map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="pl-5">
+                    <div className="flex items-center gap-2.5">
+                      <UserAvatar name={s.engineer_name} size="sm" />
+                      <div className="truncate font-medium">{s.engineer_name}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-56 truncate">{s.challenge_title}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums md:table-cell">{s.best_quiz_score === null ? '—' : `${s.best_quiz_score}%`}</TableCell>
+                  <TableCell>
+                    <SubmissionBadge status={s.status as SubmissionStatus} />
+                  </TableCell>
+                  <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{timeAgo(s.updated_at)}</TableCell>
+                  <TableCell className="pr-5 text-right">
+                    <Button asChild size="sm" variant={tab === 'queue' || tab === 'certificates' ? 'default' : 'outline'}>
+                      <Link to={`/reviewer/submissions/${s.id}`}>{tab === 'queue' ? 'Review' : tab === 'certificates' ? 'Approve' : 'Open'}</Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </Card>

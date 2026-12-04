@@ -30,6 +30,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
     is_synthetic = models.BooleanField(default=False, db_index=True)
+    is_demo = models.BooleanField(
+        default=False, help_text="Seeded demo account (seed_demo). Always synthetic; quick login in dev only."
+    )
 
     objects = UserManager()
 

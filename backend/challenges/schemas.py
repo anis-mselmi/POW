@@ -20,6 +20,8 @@ SortValue = Literal["newest", "deadline", "compensation", "applicants"]
 class CompanyRef(Schema):
     id: int
     name: str
+    verified: bool
+    synthetic: bool
 
 
 class CompensationOut(Schema):
@@ -63,9 +65,12 @@ class QuizSummaryOut(Schema):
 class MyStateOut(Schema):
     stage: str
     applied: bool
+    application_status: str | None
     attempts: int
     passed: bool
+    best_score: int | None
     attempts_remaining: int
+    retake_reason: str | None
     can_apply: bool
     can_take_quiz: bool
     can_enter_workspace: bool
@@ -82,6 +87,7 @@ class ChallengeDetailOut(ChallengeCardOut):
     reference_figma: str
     quiz: QuizSummaryOut
     my_state: MyStateOut | None
+    can_edit: bool
 
 
 class ApplyIn(Schema):
@@ -151,5 +157,53 @@ class OwnChallengeOut(Schema):
     status: str
     deadline: datetime
     category: str
+    field: str
+    difficulty: str
+    technologies: list[str]
     applicants: int
+    submissions: int
     updated_at: datetime
+
+
+class FunnelStepOut(Schema):
+    stage: str
+    value: int
+
+
+class ChallengeApplicantsOut(Schema):
+    title: str
+    applicants: int
+
+
+class ActivityOut(Schema):
+    at: datetime
+    engineer_name: str
+    text: str
+
+
+class CompanyOverviewOut(Schema):
+    company_name: str
+    published: int
+    active_applications: int
+    pending_qualification: int
+    in_review: int
+    review_queue: int
+    shortlisted: int
+    open_invitations: int
+    funnel: list[FunnelStepOut]
+    per_challenge: list[ChallengeApplicantsOut]
+    activity: list[ActivityOut]
+
+
+class CompanyPublicOut(Schema):
+    id: int
+    name: str
+    verified: bool
+    synthetic: bool
+    website: str
+    location: str
+    industry: str
+    size_label: str
+    description: str
+    founded_year: int | None
+    challenges: list[ChallengeCardOut]

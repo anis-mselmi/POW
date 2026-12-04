@@ -29,6 +29,7 @@ class EvidenceOut(Schema):
     size_bytes: int
     sha256: str
     created_at: datetime
+    request_id: int | None
 
 
 class CheckOut(Schema):
@@ -61,6 +62,10 @@ class CompanyOut(Schema):
     representative_role: str
     status: str
     verified_at: datetime | None
+    industry: str
+    size_label: str
+    description: str
+    founded_year: int | None
 
     @staticmethod
     def from_company(company: Company) -> "CompanyOut":
@@ -78,7 +83,18 @@ class CompanyOut(Schema):
             representative_role=company.representative_role,
             status=company.status,
             verified_at=company.verified_at,
+            industry=company.industry,
+            size_label=company.size_label,
+            description=company.description,
+            founded_year=company.founded_year,
         )
+
+
+class AboutIn(Schema):
+    industry: str = Field(default="", max_length=80)
+    size_label: str = Field(default="", max_length=40)
+    description: str = Field(default="", max_length=2000)
+    founded_year: int | None = Field(default=None, ge=1800, le=2100)
 
 
 class VerificationStateOut(Schema):
@@ -151,4 +167,5 @@ def evidence_out(evidence: VerificationEvidence) -> EvidenceOut:
         size_bytes=evidence.size_bytes,
         sha256=evidence.sha256,
         created_at=evidence.created_at,
+        request_id=evidence.request_id,
     )

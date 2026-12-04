@@ -20,6 +20,7 @@ env = environ.Env(
     ADMIN_EMAILS=(list, []),
     SESSION_COOKIE_SECURE=(bool, False),
     CELERY_TASK_ALWAYS_EAGER=(bool, False),
+    DEMO_LOGIN=(bool, False),
 )
 for env_file in (REPO_DIR / ".env", BASE_DIR / ".env"):
     if env_file.exists():
@@ -29,6 +30,7 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
+DEMO_LOGIN = env("DEMO_LOGIN")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

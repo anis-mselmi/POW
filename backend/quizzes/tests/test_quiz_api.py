@@ -222,3 +222,37 @@ def test_draft_challenge_quiz_is_not_found(banks: None) -> None:
     challenge = ChallengeFactory(status=Challenge.Status.DRAFT)
     applied(user, challenge)
     assert as_user(user).get(f"/api/challenges/{challenge.pk}/quiz").status_code == 404
+
+
+def test_attempts_list_and_review_hide_answers_until_the_quiz_is_final(banks: None) -> None:
+    user = engineer()
+    challenge = ChallengeFactory()
+    applied(user, challenge)
+    client = as_user(user)
+    first = start(client, challenge).json()["id"]
+    submit(client, first, answers_for(challenge, correct=False))
+    attempts = client.get(f"/api/challenges/{challenge.pk}/quiz/attempts").json()
+    assert [a["id"] for a in attempts] == [first] and attempts[0]["passed"] is False
+    review = client.get(f"/api/quiz-attempts/{first}/review").json()
+    assert review["final"] is False
+    assert all(q["correct_options"] is None and q["explanation"] is None for q in review["questions"])
+    assert all(q["answered_correctly"] is False and q["selected"] for q in review["questions"])
+    second = start(client, challenge).json()["id"]
+    submit(client, second, answers_for(challenge, correct=True))
+    final = client.get(f"/api/quiz-attempts/{first}/review").json()
+    assert final["final"] is True
+    assert all(q["correct_options"] for q in final["questions"])
+
+
+def test_review_is_private_and_needs_a_submitted_attempt(banks: None) -> None:
+    user = engineer()
+    challenge = ChallengeFactory()
+    applied(user, challenge)
+    client = as_user(user)
+    attempt = start(client, challenge).json()["id"]
+    assert client.get(f"/api/quiz-attempts/{attempt}/review").status_code == 404
+    submit(client, attempt, answers_for(challenge, correct=True))
+    assert as_user(engineer()).get(f"/api/quiz-attempts/{attempt}/review").status_code == 404
+    quiz = client.get(f"/api/challenges/{challenge.pk}/quiz").json()
+    assert all("correct" not in q and "explanation" not in q for q in quiz["questions"])
+    assert quiz["description"] is not None

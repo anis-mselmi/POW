@@ -146,14 +146,25 @@
         }
       }
     },
-    "/api/auth/logout": {
-      "post": {
-        "operationId": "accounts_api_logout_view",
-        "summary": "End the session",
+    "/api/auth/demo-accounts": {
+      "get": {
+        "operationId": "accounts_api_demo_accounts",
+        "summary": "Seeded demo accounts (DEMO_LOGIN only)",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoAccountOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -161,7 +172,69 @@
         ]
       }
     },
+    "/api/auth/demo-login": {
+      "post": {
+        "operationId": "accounts_api_demo_login",
+        "summary": "Sign in as a seeded demo account (DEMO_LOGIN only)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLoginIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/auth/me": {
+      "put": {
+        "operationId": "accounts_api_update_me",
+        "summary": "Update your display name",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountIn"
+              }
+            }
+          },
+          "required": true
+        }
+      },
       "get": {
         "operationId": "accounts_api_me",
         "summary": "Current user or null",
@@ -176,6 +249,21 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "accounts_api_logout_view",
+        "summary": "End the session",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         },
         "tags": [
@@ -514,7 +602,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -523,6 +618,40 @@
       }
     },
     "/api/challenges/{challenge_id}/quiz/attempts": {
+      "get": {
+        "operationId": "quizzes_api_my_attempts",
+        "summary": "The current engineer's attempts, oldest first",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "schema": {
+              "title": "Challenge Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttemptSummaryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "quizzes"
+        ]
+      },
       "post": {
         "operationId": "quizzes_api_start_attempt",
         "summary": "Start or resume an attempt (server clock)",
@@ -594,6 +723,124 @@
           },
           "required": true
         }
+      }
+    },
+    "/api/quiz-attempts/{attempt_id}/review": {
+      "get": {
+        "operationId": "quizzes_api_review",
+        "summary": "Own answers; correct options once the quiz is final",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "schema": {
+              "title": "Attempt Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Correct options and explanations are shown only when the engineer passed or has no attempts left, so a retake\ncannot reuse them.",
+        "tags": [
+          "quizzes"
+        ]
+      }
+    },
+    "/api/quizzes": {
+      "get": {
+        "operationId": "quizzes_api_list_banks",
+        "summary": "Qualification quiz banks a challenge can use",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "quizzes"
+        ]
+      }
+    },
+    "/api/me/applications": {
+      "get": {
+        "operationId": "accounts_portfolio_api_my_applications",
+        "summary": "Your applications, newest first",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyApplicationOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "engineer"
+        ]
+      }
+    },
+    "/api/engineers/{engineer_id}/portfolio": {
+      "get": {
+        "operationId": "accounts_portfolio_api_portfolio",
+        "summary": "Verified work of an engineer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "engineer_id",
+            "schema": {
+              "title": "Engineer Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Only verified facts: accepted contributions, issued certificates and quiz-measured skill levels.",
+        "tags": [
+          "engineer"
+        ]
       }
     },
     "/api/company/challenges": {
@@ -780,6 +1027,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChallengeDetailOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "company challenges"
+        ]
+      }
+    },
+    "/api/company/overview": {
+      "get": {
+        "operationId": "challenges_company_api_overview",
+        "summary": "Company dashboard figures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOverviewOut"
                 }
               }
             }
@@ -1299,6 +1568,58 @@
         }
       }
     },
+    "/api/recruiter/companies": {
+      "get": {
+        "operationId": "recruitment_api_recruiting_companies",
+        "summary": "Companies you recruit for",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecruitingCompanyOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "recruitment"
+        ]
+      }
+    },
+    "/api/recruiter/talent": {
+      "get": {
+        "operationId": "recruitment_api_talent",
+        "summary": "Engineers with accepted work who are not in your pipeline",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TalentOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "recruitment"
+        ]
+      }
+    },
     "/api/recruiter/pipeline/{entry_id}": {
       "get": {
         "operationId": "recruitment_api_entry_detail",
@@ -1756,7 +2077,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDataOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2133,6 +2461,38 @@
         }
       }
     },
+    "/api/company/about": {
+      "put": {
+        "operationId": "companies_api_update_about",
+        "summary": "Public description of the company (editable at any status)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "company"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AboutIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/company/evidence": {
       "post": {
         "operationId": "companies_api_upload_evidence",
@@ -2345,6 +2705,38 @@
         },
         "tags": [
           "company"
+        ]
+      }
+    },
+    "/api/companies/{company_id}": {
+      "get": {
+        "operationId": "challenges_api_company_profile",
+        "summary": "Public company profile with open challenges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "schema": {
+              "title": "Company Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyPublicOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "companies"
         ]
       }
     },
@@ -2619,6 +3011,61 @@
           "password"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "DemoAccountOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "roles"
+        ],
+        "title": "DemoAccountOut",
+        "type": "object"
+      },
+      "DemoLoginIn": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "DemoLoginIn",
+        "type": "object"
+      },
+      "AccountIn": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AccountIn",
         "type": "object"
       },
       "EngineerProfileOut": {
@@ -2907,11 +3354,21 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "verified",
+          "synthetic"
         ],
         "title": "CompanyRef",
         "type": "object"
@@ -3071,6 +3528,10 @@
                 "type": "null"
               }
             ]
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3097,7 +3558,8 @@
           "reference_repo",
           "reference_figma",
           "quiz",
-          "my_state"
+          "my_state",
+          "can_edit"
         ],
         "title": "ChallengeDetailOut",
         "type": "object"
@@ -3130,6 +3592,17 @@
             "title": "Applied",
             "type": "boolean"
           },
+          "application_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Status"
+          },
           "attempts": {
             "title": "Attempts",
             "type": "integer"
@@ -3138,9 +3611,31 @@
             "title": "Passed",
             "type": "boolean"
           },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
           "attempts_remaining": {
             "title": "Attempts Remaining",
             "type": "integer"
+          },
+          "retake_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retake Reason"
           },
           "can_apply": {
             "title": "Can Apply",
@@ -3162,9 +3657,12 @@
         "required": [
           "stage",
           "applied",
+          "application_status",
           "attempts",
           "passed",
+          "best_score",
           "attempts_remaining",
+          "retake_reason",
           "can_apply",
           "can_take_quiz",
           "can_enter_workspace",
@@ -3282,6 +3780,181 @@
           }
         },
         "title": "ApplyIn",
+        "type": "object"
+      },
+      "OptionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "OptionOut",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt",
+          "code",
+          "options"
+        ],
+        "title": "QuestionOut",
+        "type": "object"
+      },
+      "QuizOut": {
+        "properties": {
+          "quiz_id": {
+            "title": "Quiz Id",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "time_limit_seconds": {
+            "title": "Time Limit Seconds",
+            "type": "integer"
+          },
+          "passing_score": {
+            "title": "Passing Score",
+            "type": "integer"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "quiz_id",
+          "topic",
+          "title",
+          "description",
+          "time_limit_seconds",
+          "passing_score",
+          "max_attempts",
+          "questions"
+        ],
+        "title": "QuizOut",
+        "type": "object"
+      },
+      "AttemptSummaryOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "deadline_at": {
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "correct_count": {
+            "title": "Correct Count",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "deadline_at",
+          "submitted_at",
+          "score",
+          "correct_count",
+          "total",
+          "passed",
+          "timed_out"
+        ],
+        "title": "AttemptSummaryOut",
         "type": "object"
       },
       "AttemptOut": {
@@ -3408,6 +4081,295 @@
         "title": "SubmitIn",
         "type": "object"
       },
+      "ReviewOut": {
+        "properties": {
+          "attempt": {
+            "$ref": "#/components/schemas/AttemptSummaryOut"
+          },
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewQuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attempt",
+          "final",
+          "questions"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
+      "ReviewQuestionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "selected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Selected",
+            "type": "array"
+          },
+          "answered_correctly": {
+            "title": "Answered Correctly",
+            "type": "boolean"
+          },
+          "correct_options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Options"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt",
+          "code",
+          "options",
+          "selected",
+          "answered_correctly",
+          "correct_options",
+          "explanation"
+        ],
+        "title": "ReviewQuestionOut",
+        "type": "object"
+      },
+      "BankOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "title",
+          "question_count"
+        ],
+        "title": "BankOut",
+        "type": "object"
+      },
+      "MyApplicationOut": {
+        "properties": {
+          "challenge_id": {
+            "title": "Challenge Id",
+            "type": "integer"
+          },
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "submission_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Status"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "challenge_title",
+          "company_name",
+          "status",
+          "applied_at",
+          "submission_status"
+        ],
+        "title": "MyApplicationOut",
+        "type": "object"
+      },
+      "PortfolioCertificateOut": {
+        "properties": {
+          "public_id": {
+            "title": "Public Id",
+            "type": "string"
+          },
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "overall_score": {
+            "title": "Overall Score",
+            "type": "integer"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "public_id",
+          "challenge_title",
+          "company_name",
+          "overall_score",
+          "technologies",
+          "issued_at"
+        ],
+        "title": "PortfolioCertificateOut",
+        "type": "object"
+      },
+      "PortfolioOut": {
+        "properties": {
+          "engineer_id": {
+            "title": "Engineer Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "specialization": {
+            "title": "Specialization",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "accepted_contributions": {
+            "title": "Accepted Contributions",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioSkillOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioCertificateOut"
+            },
+            "title": "Certificates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engineer_id",
+          "name",
+          "headline",
+          "specialization",
+          "synthetic",
+          "accepted_contributions",
+          "skills",
+          "certificates"
+        ],
+        "title": "PortfolioOut",
+        "type": "object"
+      },
+      "PortfolioSkillOut": {
+        "properties": {
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "number"
+          }
+        },
+        "required": [
+          "skill",
+          "level"
+        ],
+        "title": "PortfolioSkillOut",
+        "type": "object"
+      },
       "OwnChallengeOut": {
         "properties": {
           "id": {
@@ -3431,8 +4393,27 @@
             "title": "Category",
             "type": "string"
           },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
           "applicants": {
             "title": "Applicants",
+            "type": "integer"
+          },
+          "submissions": {
+            "title": "Submissions",
             "type": "integer"
           },
           "updated_at": {
@@ -3447,7 +4428,11 @@
           "status",
           "deadline",
           "category",
+          "field",
+          "difficulty",
+          "technologies",
           "applicants",
+          "submissions",
           "updated_at"
         ],
         "title": "OwnChallengeOut",
@@ -3641,31 +4626,170 @@
         "title": "ChallengeIn",
         "type": "object"
       },
-      "EvidenceOut": {
+      "ActivityOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "engineer_name",
+          "text"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
+      "ChallengeApplicantsOut": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "applicants"
+        ],
+        "title": "ChallengeApplicantsOut",
+        "type": "object"
+      },
+      "CompanyOverviewOut": {
+        "properties": {
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "integer"
+          },
+          "active_applications": {
+            "title": "Active Applications",
+            "type": "integer"
+          },
+          "pending_qualification": {
+            "title": "Pending Qualification",
+            "type": "integer"
+          },
+          "in_review": {
+            "title": "In Review",
+            "type": "integer"
+          },
+          "review_queue": {
+            "title": "Review Queue",
+            "type": "integer"
+          },
+          "shortlisted": {
+            "title": "Shortlisted",
+            "type": "integer"
+          },
+          "open_invitations": {
+            "title": "Open Invitations",
+            "type": "integer"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStepOut"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "per_challenge": {
+            "items": {
+              "$ref": "#/components/schemas/ChallengeApplicantsOut"
+            },
+            "title": "Per Challenge",
+            "type": "array"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "title": "Activity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "company_name",
+          "published",
+          "active_applications",
+          "pending_qualification",
+          "in_review",
+          "review_queue",
+          "shortlisted",
+          "open_invitations",
+          "funnel",
+          "per_challenge",
+          "activity"
+        ],
+        "title": "CompanyOverviewOut",
+        "type": "object"
+      },
+      "FunnelStepOut": {
+        "properties": {
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stage",
+          "value"
+        ],
+        "title": "FunnelStepOut",
+        "type": "object"
+      },
+      "EvaluationOut": {
         "properties": {
           "id": {
             "title": "Id",
             "type": "integer"
           },
-          "kind": {
-            "title": "Kind",
+          "reviewer_name": {
+            "title": "Reviewer Name",
             "type": "string"
           },
-          "file_name": {
-            "title": "File Name",
-            "type": "string"
+          "scores": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Scores",
+            "type": "object"
           },
-          "mime": {
-            "title": "Mime",
-            "type": "string"
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
+          "percent": {
+            "title": "Percent",
             "type": "integer"
           },
-          "sha256": {
-            "title": "Sha256",
+          "feedback": {
+            "title": "Feedback",
             "type": "string"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "recommend_interview": {
+            "title": "Recommend Interview",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",
@@ -3675,14 +4799,50 @@
         },
         "required": [
           "id",
-          "kind",
-          "file_name",
-          "mime",
-          "size_bytes",
-          "sha256",
+          "reviewer_name",
+          "scores",
+          "percent",
+          "feedback",
+          "decision",
+          "recommend_interview",
           "created_at"
         ],
-        "title": "EvidenceOut",
+        "title": "EvaluationOut",
+        "type": "object"
+      },
+      "EvidenceCheckOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": true,
+            "title": "Result",
+            "type": "object"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "result",
+          "checked_at"
+        ],
+        "title": "EvidenceCheckOut",
         "type": "object"
       },
       "HistoryOut": {
@@ -3803,7 +4963,7 @@
           },
           "evidence_checks": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceOut"
+              "$ref": "#/components/schemas/EvidenceCheckOut"
             },
             "title": "Evidence Checks",
             "type": "array"
@@ -3867,6 +5027,24 @@
           "can_submit": {
             "title": "Can Submit",
             "type": "boolean"
+          },
+          "evaluations": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationOut"
+            },
+            "title": "Evaluations",
+            "type": "array"
+          },
+          "certificate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Id"
           }
         },
         "required": [
@@ -3877,7 +5055,9 @@
           "reference_figma",
           "submission",
           "editable",
-          "can_submit"
+          "can_submit",
+          "evaluations",
+          "certificate_id"
         ],
         "title": "WorkspaceOut",
         "type": "object"
@@ -3953,6 +5133,26 @@
               }
             ],
             "title": "Submitted At"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "has_certificate": {
+            "title": "Has Certificate",
+            "type": "boolean"
+          },
+          "best_quiz_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Quiz Score"
           }
         },
         "required": [
@@ -3961,61 +5161,50 @@
           "challenge_title",
           "engineer_name",
           "status",
-          "submitted_at"
+          "submitted_at",
+          "updated_at",
+          "has_certificate",
+          "best_quiz_score"
         ],
         "title": "ReviewQueueItem",
         "type": "object"
       },
-      "EvaluationOut": {
+      "QuizScoreOut": {
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
           },
-          "reviewer_name": {
-            "title": "Reviewer Name",
-            "type": "string"
-          },
-          "scores": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Scores",
-            "type": "object"
-          },
-          "percent": {
-            "title": "Percent",
-            "type": "integer"
-          },
-          "feedback": {
-            "title": "Feedback",
-            "type": "string"
-          },
-          "decision": {
-            "title": "Decision",
-            "type": "string"
-          },
-          "recommend_interview": {
-            "title": "Recommend Interview",
+          "passed": {
+            "title": "Passed",
             "type": "boolean"
           },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
           }
         },
         "required": [
-          "id",
-          "reviewer_name",
-          "scores",
-          "percent",
-          "feedback",
-          "decision",
-          "recommend_interview",
-          "created_at"
+          "score",
+          "passed",
+          "submitted_at"
         ],
-        "title": "EvaluationOut",
+        "title": "QuizScoreOut",
         "type": "object"
       },
       "ReviewDetailOut": {
@@ -4069,7 +5258,7 @@
           },
           "evidence_checks": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceOut"
+              "$ref": "#/components/schemas/EvidenceCheckOut"
             },
             "title": "Evidence Checks",
             "type": "array"
@@ -4087,6 +5276,58 @@
             },
             "title": "Rubric Keys",
             "type": "array"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneStateOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "quiz_attempts": {
+            "items": {
+              "$ref": "#/components/schemas/QuizScoreOut"
+            },
+            "title": "Quiz Attempts",
+            "type": "array"
+          },
+          "certificate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Id"
+          },
+          "certificate_issued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Issued At"
+          },
+          "can_issue_certificate": {
+            "title": "Can Issue Certificate",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4103,7 +5344,14 @@
           "supporting_links",
           "evidence_checks",
           "evaluations",
-          "rubric_keys"
+          "rubric_keys",
+          "engineer_headline",
+          "milestones",
+          "history",
+          "quiz_attempts",
+          "certificate_id",
+          "certificate_issued_at",
+          "can_issue_certificate"
         ],
         "title": "ReviewDetailOut",
         "type": "object"
@@ -4247,6 +5495,14 @@
               }
             ],
             "title": "Verification Path"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4262,7 +5518,9 @@
           "status",
           "issued_at",
           "verification_code",
-          "verification_path"
+          "verification_path",
+          "engineer_name",
+          "synthetic"
         ],
         "title": "CertificateOut",
         "type": "object"
@@ -4360,6 +5618,42 @@
               }
             ],
             "title": "Issued At"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "technologies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technologies"
+          },
+          "synthetic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synthetic"
           }
         },
         "required": [
@@ -4401,6 +5695,25 @@
             ],
             "title": "Challenge Id"
           },
+          "challenge_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Title"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "string"
@@ -4433,6 +5746,9 @@
           "company_id",
           "company_name",
           "challenge_id",
+          "challenge_title",
+          "engineer_headline",
+          "recommended",
           "stage",
           "notes",
           "invitations",
@@ -4506,6 +5822,125 @@
         "title": "TalentPoolIn",
         "type": "object"
       },
+      "RecruitingCompanyOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RecruitingCompanyOut",
+        "type": "object"
+      },
+      "TalentOut": {
+        "properties": {
+          "engineer_id": {
+            "title": "Engineer Id",
+            "type": "integer"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "certificate_companies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certificate Companies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engineer_id",
+          "engineer_name",
+          "accepted",
+          "certificate_companies"
+        ],
+        "title": "TalentOut",
+        "type": "object"
+      },
+      "ContributionOut": {
+        "properties": {
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "recommend_interview": {
+            "title": "Recommend Interview",
+            "type": "boolean"
+          },
+          "pr_url": {
+            "title": "Pr Url",
+            "type": "string"
+          },
+          "certificate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Id"
+          },
+          "accepted_at": {
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_title",
+          "company_name",
+          "percent",
+          "feedback",
+          "recommend_interview",
+          "pr_url",
+          "certificate_id",
+          "accepted_at"
+        ],
+        "title": "ContributionOut",
+        "type": "object"
+      },
       "EntryDetailOut": {
         "properties": {
           "id": {
@@ -4539,6 +5974,25 @@
             ],
             "title": "Challenge Id"
           },
+          "challenge_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Title"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "string"
@@ -4570,6 +6024,20 @@
             },
             "title": "History",
             "type": "array"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/ContributionOut"
+            },
+            "title": "Contributions",
+            "type": "array"
+          },
+          "passed_quizzes": {
+            "items": {
+              "$ref": "#/components/schemas/PassedQuizOut"
+            },
+            "title": "Passed Quizzes",
+            "type": "array"
           }
         },
         "required": [
@@ -4579,14 +6047,44 @@
           "company_id",
           "company_name",
           "challenge_id",
+          "challenge_title",
+          "engineer_headline",
+          "recommended",
           "stage",
           "notes",
           "invitations",
           "offers",
           "updated_at",
-          "history"
+          "history",
+          "contributions",
+          "passed_quizzes"
         ],
         "title": "EntryDetailOut",
+        "type": "object"
+      },
+      "PassedQuizOut": {
+        "properties": {
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "challenge_title",
+          "score"
+        ],
+        "title": "PassedQuizOut",
         "type": "object"
       },
       "StageIn": {
@@ -4676,11 +6174,116 @@
         "title": "OfferIn",
         "type": "object"
       },
+      "MyEntryOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "engineer_id": {
+            "title": "Engineer Id",
+            "type": "integer"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "challenge_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Id"
+          },
+          "challenge_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Title"
+          },
+          "engineer_headline": {
+            "title": "Engineer Headline",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationOut"
+            },
+            "title": "Invitations",
+            "type": "array"
+          },
+          "offers": {
+            "title": "Offers",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "History",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "engineer_id",
+          "engineer_name",
+          "company_id",
+          "company_name",
+          "challenge_id",
+          "challenge_title",
+          "engineer_headline",
+          "recommended",
+          "stage",
+          "notes",
+          "invitations",
+          "offers",
+          "updated_at",
+          "history"
+        ],
+        "title": "MyEntryOut",
+        "type": "object"
+      },
       "MyRecruitmentOut": {
         "properties": {
           "entries": {
             "items": {
-              "$ref": "#/components/schemas/EntryOut"
+              "$ref": "#/components/schemas/MyEntryOut"
             },
             "title": "Entries",
             "type": "array"
@@ -5062,6 +6665,90 @@
           "data"
         ],
         "title": "InfoOut",
+        "type": "object"
+      },
+      "AiDataOut": {
+        "properties": {
+          "funnel": {
+            "$ref": "#/components/schemas/FunnelOut"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "gate_b": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/GateItemOut"
+            },
+            "title": "Gate B",
+            "type": "object"
+          },
+          "synthetic_excluded": {
+            "title": "Synthetic Excluded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "funnel",
+          "counts",
+          "gate_b",
+          "synthetic_excluded"
+        ],
+        "title": "AiDataOut",
+        "type": "object"
+      },
+      "FunnelOut": {
+        "properties": {
+          "shown": {
+            "title": "Shown",
+            "type": "integer"
+          },
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shown",
+          "applied",
+          "passed",
+          "accepted"
+        ],
+        "title": "FunnelOut",
+        "type": "object"
+      },
+      "GateItemOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "met"
+        ],
+        "title": "GateItemOut",
         "type": "object"
       },
       "ReportOut": {
@@ -5676,6 +7363,29 @@
               }
             ],
             "title": "Verified At"
+          },
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "size_label": {
+            "title": "Size Label",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
           }
         },
         "required": [
@@ -5691,9 +7401,69 @@
           "representative_name",
           "representative_role",
           "status",
-          "verified_at"
+          "verified_at",
+          "industry",
+          "size_label",
+          "description",
+          "founded_year"
         ],
         "title": "CompanyOut",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "file_name",
+          "mime",
+          "size_bytes",
+          "sha256",
+          "created_at",
+          "request_id"
+        ],
+        "title": "EvidenceOut",
         "type": "object"
       },
       "RequestOut": {
@@ -5851,6 +7621,43 @@
         "title": "CompanyIn",
         "type": "object"
       },
+      "AboutIn": {
+        "properties": {
+          "industry": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Industry",
+            "type": "string"
+          },
+          "size_label": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Size Label",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "maximum": 2100,
+                "minimum": 1800,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          }
+        },
+        "title": "AboutIn",
+        "type": "object"
+      },
       "SubmitOut": {
         "properties": {
           "request_id": {
@@ -5934,6 +7741,79 @@
           "url"
         ],
         "title": "LinkOut",
+        "type": "object"
+      },
+      "CompanyPublicOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "size_label": {
+            "title": "Size Label",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "challenges": {
+            "items": {
+              "$ref": "#/components/schemas/ChallengeCardOut"
+            },
+            "title": "Challenges",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "verified",
+          "synthetic",
+          "website",
+          "location",
+          "industry",
+          "size_label",
+          "description",
+          "founded_year",
+          "challenges"
+        ],
+        "title": "CompanyPublicOut",
         "type": "object"
       },
       "AdminQueueItem": {

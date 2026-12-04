@@ -259,6 +259,7 @@ def test_engineer_sees_code_and_verification_path(banks: None) -> None:
     owner = Certificate.objects.get(public_id=issued["public_id"]).engineer
     mine = as_user(owner).get(f"/api/certificates/{issued['public_id']}").json()
     assert mine["verification_code"]
+    assert mine["engineer_name"] == owner.name and mine["synthetic"] is False
     assert mine["verification_path"].startswith(f"/verify/{issued['public_id']}?code=")
     listed = as_user(owner).get("/api/me/certificates").json()
     assert [c["public_id"] for c in listed] == [issued["public_id"]]
@@ -288,6 +289,8 @@ def test_public_verification_accepts_only_the_signed_code(banks: None) -> None:
     good = anonymous.get(f"/api/verify/{issued['public_id']}", {"code": code}).json()
     assert good["valid"] is True
     assert good["engineer_name"] == owner.name
+    assert good["synthetic"] is False and good["summary"] == EXPLANATION and good["technologies"]
+    assert "summary" not in {k for k, v in anonymous.get(f"/api/verify/{issued['public_id']}").json().items() if v}
     forged = anonymous.get(f"/api/verify/{issued['public_id']}", {"code": "0" * 24}).json()
     assert forged["valid"] is False
     assert forged["reason"] == "code_mismatch"
@@ -316,3 +319,32 @@ def test_changing_a_stored_field_breaks_the_signature(banks: None) -> None:
     other = UserFactory(email="someone-else@example.com")
     Certificate.objects.filter(pk=certificate.pk).update(engineer=other)
     assert Client().get(f"/api/verify/{issued['public_id']}", {"code": code}).json()["valid"] is False
+
+
+def test_engineer_workspace_shows_feedback_then_the_certificate(banks: None) -> None:
+    submission, reviewer = accepted_submission()
+    engineer_client = as_user(submission.engineer)
+    url = f"/api/challenges/{submission.challenge_id}/workspace"
+    before = engineer_client.get(url).json()
+    assert [e["decision"] for e in before["evaluations"]] == ["accepted"]
+    assert before["evaluations"][0]["reviewer_name"] == reviewer.name
+    assert before["certificate_id"] is None
+    public_id = as_user(reviewer).post(f"/api/reviewer/submissions/{submission.pk}/certificate").json()["public_id"]
+    assert engineer_client.get(url).json()["certificate_id"] == public_id
+
+
+def test_queue_and_detail_carry_quiz_milestones_and_certificate_state(banks: None) -> None:
+    submission, reviewer = accepted_submission()
+    client = as_user(reviewer)
+    row = next(r for r in client.get("/api/reviewer/submissions").json() if r["id"] == submission.pk)
+    assert row["has_certificate"] is False and row["best_quiz_score"] == 100
+    detail = client.get(f"/api/reviewer/submissions/{submission.pk}").json()
+    assert detail["can_issue_certificate"] is True and detail["certificate_id"] is None
+    assert [a["passed"] for a in detail["quiz_attempts"]] == [True]
+    assert [m["title"] for m in detail["milestones"]] == [m.title for m in submission.challenge.milestones.all()]
+    assert detail["history"][-1]["status"] == "accepted"
+    public_id = client.post(f"/api/reviewer/submissions/{submission.pk}/certificate").json()["public_id"]
+    detail = client.get(f"/api/reviewer/submissions/{submission.pk}").json()
+    assert detail["certificate_id"] == public_id and detail["can_issue_certificate"] is False
+    row = next(r for r in client.get("/api/reviewer/submissions").json() if r["id"] == submission.pk)
+    assert row["has_certificate"] is True

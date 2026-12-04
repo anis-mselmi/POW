@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Bell, Monitor, Moon, Sun } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { useMyNotifications } from '@/hooks/use-session'
+import { useUiStore } from '@/store/ui-store'
+import { useMarkRead, useNotifications } from '@/api/notifications'
 import { useResolvedTheme } from '@/hooks/use-theme'
 import { timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 export function ThemeToggle() {
-  const setTheme = useAppStore((s) => s.setTheme)
+  const setTheme = useUiStore((s) => s.setTheme)
   const resolved = useResolvedTheme()
   return (
     <DropdownMenu>
@@ -35,9 +35,10 @@ export function ThemeToggle() {
 }
 
 export function NotificationBell() {
-  const notifications = useMyNotifications()
-  const markRead = useAppStore((s) => s.markNotificationRead)
-  const markAll = useAppStore((s) => s.markAllNotificationsRead)
+  const notifications = useNotifications()
+  const mark = useMarkRead()
+  const markRead = (id: number) => mark.mutate({ ids: [id] })
+  const markAll = () => mark.mutate({ all: true })
   const navigate = useNavigate()
   const unread = notifications.filter((n) => !n.read).length
 

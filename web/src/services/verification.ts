@@ -1,5 +1,4 @@
-import { api } from './api'
-import type { EvidenceCheck } from '@/types'
+import { api as client, unwrap } from '@/api/client'
 
 export type CompanyStatus = 'UNVERIFIED' | 'PENDING_REVIEW' | 'VERIFIED' | 'REJECTED' | 'MORE_INFORMATION_REQUIRED'
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'not-performed'
@@ -58,24 +57,37 @@ export interface CompanyInput {
   representativeRole: string
 }
 
+type VerificationState = { company: LiveCompany | null; requests: VerificationRequestRow[]; evidence: EvidenceRow[] }
+
+/** Company verification on the POW API (session cookie + Django CSRF). Ids are numbers on the server, strings here. */
 export const companyVerificationApi = {
-  get: () => api<{ company: LiveCompany | null; requests: VerificationRequestRow[]; evidence: EvidenceRow[] }>('/api/company/verification'),
-  save: (input: CompanyInput) => api<{ company: LiveCompany }>('/api/company/profile', { method: 'PUT', body: input }),
-  upload: (file: File, kind: string) => {
+  get: async (): Promise<VerificationState> => unwrap(await client.GET('/api/company/verification')) as unknown as VerificationState,
+  save: async (input: CompanyInput): Promise<{ company: LiveCompany }> => {
+    const body = {
+      legal_name: input.legalName,
+      country: input.country,
+      registration_number: input.registrationNumber || null,
+      website: input.website,
+      email_domain: input.emailDomain,
+      address: input.address,
+      representative_name: input.representativeName,
+      representative_role: input.representativeRole,
+    }
+    return { company: unwrap(await client.PUT('/api/company/profile', { body })) as unknown as LiveCompany }
+  },
+  upload: async (file: File, kind: string): Promise<VerificationState> => {
     const form = new FormData()
     form.append('kind', kind)
     form.append('file', file)
-    return api<{ id: string }>('/api/company/evidence', { form })
+    const result = await client.POST('/api/company/evidence', { body: form as never, bodySerializer: (b) => b as unknown as FormData })
+    return unwrap(result) as unknown as VerificationState
   },
-  removeEvidence: (id: string) => api(`/api/company/evidence/${id}`, { method: 'DELETE', body: {} }),
-  submit: () => api<{ requestId: string; checks: VerificationCheck[] }>('/api/company/verification/submit', { method: 'POST', body: {} }),
-}
-
-export const evidenceApi = {
-  githubPr: (input: { url: string; expectedRepoUrl?: string; challengeRef?: string; submissionRef?: string }) =>
-    api<Extract<EvidenceCheck, { kind: 'github-pr' }>['result']>('/api/verification/github-pr', { body: input }),
-  figmaFile: (input: { url: string; challengeRef?: string; submissionRef?: string }) =>
-    api<Extract<EvidenceCheck, { kind: 'figma-file' }>['result']>('/api/verification/figma-file', { body: input }),
+  removeEvidence: async (id: string): Promise<VerificationState> =>
+    unwrap(await client.DELETE('/api/company/evidence/{evidence_id}', { params: { path: { evidence_id: Number(id) } } })) as unknown as VerificationState,
+  submit: async (): Promise<{ requestId: string; checks: VerificationCheck[] }> => {
+    const out = unwrap(await client.POST('/api/company/verification/submit'))
+    return { requestId: String(out.request_id), checks: out.checks as VerificationCheck[] }
+  },
 }
 
 export const STATUS_COPY: Record<CompanyStatus, { label: string; description: string }> = {

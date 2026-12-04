@@ -9,11 +9,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
-      '@shared': path.resolve(import.meta.dirname, '../shared'),
     },
   },
   server: {
-    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8787', changeOrigin: false } },
+    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false } },
   },
   build: {
     chunkSizeWarningLimit: 1200,
@@ -24,7 +23,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
-    env: { VITE_APP_MODE: 'demo' },
     // Server tests boot an in-memory PostgreSQL (WASM) per test; allow for slow, loaded machines.
     testTimeout: 30_000,
   },

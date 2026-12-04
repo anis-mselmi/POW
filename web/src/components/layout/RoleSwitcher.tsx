@@ -1,12 +1,9 @@
-import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight, Check, LogOut, Users } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { useCurrentUser } from '@/hooks/use-session'
-import { featuredDemoUserIds } from '@/data/people'
+import { useMe } from '@/api/session'
+import { featured, useDemoAccounts } from '@/api/demo'
 import { ROLE_LABEL } from '@/lib/format'
-import { useSwitchUser } from '@/hooks/use-switch-user'
-import type { User } from '@/types'
+import { primaryRole, useSignOut, useSwitchUser } from '@/hooks/use-switch-user'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -19,12 +16,13 @@ import {
 import { UserAvatar } from '@/components/shared/Avatars'
 
 export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
-  const users = useAppStore((s) => s.users)
-  const logout = useAppStore((s) => s.logout)
-  const current = useCurrentUser()
+  const demo = useDemoAccounts()
+  const me = useMe().data
+  const signOut = useSignOut()
   const switchUser = useSwitchUser()
   const navigate = useNavigate()
-  const featured = useMemo(() => featuredDemoUserIds.map((id) => users.find((u) => u.id === id)).filter((u): u is User => !!u), [users])
+  const accounts = featured(demo.data ?? [])
+  if (accounts.length === 0) return null
 
   return (
     <DropdownMenu>
@@ -36,14 +34,14 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Demo accounts · one click to switch</DropdownMenuLabel>
-        {featured.map((u) => (
-          <DropdownMenuItem key={u.id} onSelect={() => switchUser(u)} className="gap-3 py-2">
-            <UserAvatar name={u.name} color={u.avatarColor} size="sm" />
+        {accounts.map((u) => (
+          <DropdownMenuItem key={u.email} onSelect={() => void switchUser(u)} className="gap-3 py-2">
+            <UserAvatar name={u.name} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{u.name}</div>
-              <div className="truncate text-xs text-muted-foreground">{ROLE_LABEL[u.role]}</div>
+              <div className="truncate text-xs text-muted-foreground">{ROLE_LABEL[primaryRole(u.roles)]}</div>
             </div>
-            {current?.id === u.id && <Check className="text-primary" />}
+            {me?.email === u.email && <Check className="text-primary" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
@@ -52,8 +50,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
-            logout()
-            navigate('/')
+            void signOut()
           }}
         >
           <LogOut /> Sign out

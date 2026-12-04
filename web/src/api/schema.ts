@@ -25,13 +25,23 @@ export interface paths {
     /** Start a session */
     post: operations["accounts_api_login_view"];
   };
-  "/api/auth/logout": {
-    /** End the session */
-    post: operations["accounts_api_logout_view"];
+  "/api/auth/demo-accounts": {
+    /** Seeded demo accounts (DEMO_LOGIN only) */
+    get: operations["accounts_api_demo_accounts"];
+  };
+  "/api/auth/demo-login": {
+    /** Sign in as a seeded demo account (DEMO_LOGIN only) */
+    post: operations["accounts_api_demo_login"];
   };
   "/api/auth/me": {
     /** Current user or null */
     get: operations["accounts_api_me"];
+    /** Update your display name */
+    put: operations["accounts_api_update_me"];
+  };
+  "/api/auth/logout": {
+    /** End the session */
+    post: operations["accounts_api_logout_view"];
   };
   "/api/engineer/profile": {
     /** Current engineer profile (created on first read) */
@@ -64,12 +74,37 @@ export interface paths {
     get: operations["quizzes_api_get_quiz"];
   };
   "/api/challenges/{challenge_id}/quiz/attempts": {
+    /** The current engineer's attempts, oldest first */
+    get: operations["quizzes_api_my_attempts"];
     /** Start or resume an attempt (server clock) */
     post: operations["quizzes_api_start_attempt"];
   };
   "/api/quiz-attempts/{attempt_id}/submit": {
     /** Submit answers; rejected after the deadline */
     post: operations["quizzes_api_submit"];
+  };
+  "/api/quiz-attempts/{attempt_id}/review": {
+    /**
+     * Own answers; correct options once the quiz is final
+     * @description Correct options and explanations are shown only when the engineer passed or has no attempts left, so a retake
+     * cannot reuse them.
+     */
+    get: operations["quizzes_api_review"];
+  };
+  "/api/quizzes": {
+    /** Qualification quiz banks a challenge can use */
+    get: operations["quizzes_api_list_banks"];
+  };
+  "/api/me/applications": {
+    /** Your applications, newest first */
+    get: operations["accounts_portfolio_api_my_applications"];
+  };
+  "/api/engineers/{engineer_id}/portfolio": {
+    /**
+     * Verified work of an engineer
+     * @description Only verified facts: accepted contributions, issued certificates and quiz-measured skill levels.
+     */
+    get: operations["accounts_portfolio_api_portfolio"];
   };
   "/api/company/challenges": {
     /** All challenges of the owning company */
@@ -92,6 +127,10 @@ export interface paths {
   "/api/company/challenges/{challenge_id}/restore": {
     /** Restore an archived challenge to draft */
     post: operations["challenges_company_api_restore"];
+  };
+  "/api/company/overview": {
+    /** Company dashboard figures */
+    get: operations["challenges_company_api_overview"];
   };
   "/api/challenges/{challenge_id}/workspace": {
     /** Workspace for a qualified engineer */
@@ -150,6 +189,14 @@ export interface paths {
     get: operations["recruitment_api_pipeline"];
     /** Add an engineer from the talent pool */
     post: operations["recruitment_api_add_candidate"];
+  };
+  "/api/recruiter/companies": {
+    /** Companies you recruit for */
+    get: operations["recruitment_api_recruiting_companies"];
+  };
+  "/api/recruiter/talent": {
+    /** Engineers with accepted work who are not in your pipeline */
+    get: operations["recruitment_api_talent"];
   };
   "/api/recruiter/pipeline/{entry_id}": {
     /** Candidate detail and history */
@@ -255,6 +302,10 @@ export interface paths {
     /** Create or update company details */
     put: operations["companies_api_upsert_profile"];
   };
+  "/api/company/about": {
+    /** Public description of the company (editable at any status) */
+    put: operations["companies_api_update_about"];
+  };
   "/api/company/evidence": {
     /** Upload one verification document */
     post: operations["companies_api_upload_evidence"];
@@ -280,6 +331,10 @@ export interface paths {
   "/api/company/evidence/{evidence_id}/link": {
     /** Short-lived signed download link */
     get: operations["companies_api_evidence_link"];
+  };
+  "/api/companies/{company_id}": {
+    /** Public company profile with open challenges */
+    get: operations["challenges_api_company_profile"];
   };
   "/api/evidence/download": {
     /** Stream a document via a signed link */
@@ -363,6 +418,28 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** DemoAccountOut */
+    DemoAccountOut: {
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /** Roles */
+      roles: string[];
+    };
+    /** DemoLoginIn */
+    DemoLoginIn: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** AccountIn */
+    AccountIn: {
+      /** Name */
+      name: string;
     };
     /** EngineerProfileOut */
     EngineerProfileOut: {
@@ -509,6 +586,10 @@ export interface components {
       id: number;
       /** Name */
       name: string;
+      /** Verified */
+      verified: boolean;
+      /** Synthetic */
+      synthetic: boolean;
     };
     /** CompensationOut */
     CompensationOut: {
@@ -573,6 +654,8 @@ export interface components {
       reference_figma: string;
       quiz: components["schemas"]["QuizSummaryOut"];
       my_state: components["schemas"]["MyStateOut"] | null;
+      /** Can Edit */
+      can_edit: boolean;
     };
     /** MilestoneOut */
     MilestoneOut: {
@@ -587,12 +670,18 @@ export interface components {
       stage: string;
       /** Applied */
       applied: boolean;
+      /** Application Status */
+      application_status: string | null;
       /** Attempts */
       attempts: number;
       /** Passed */
       passed: boolean;
+      /** Best Score */
+      best_score: number | null;
       /** Attempts Remaining */
       attempts_remaining: number;
+      /** Retake Reason */
+      retake_reason: string | null;
       /** Can Apply */
       can_apply: boolean;
       /** Can Take Quiz */
@@ -646,6 +735,72 @@ export interface components {
       /** Session Id */
       session_id?: string | null;
     };
+    /** OptionOut */
+    OptionOut: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+    };
+    /** QuestionOut */
+    QuestionOut: {
+      /** Id */
+      id: string;
+      /** Type */
+      type: string;
+      /** Prompt */
+      prompt: string;
+      /** Code */
+      code: string;
+      /** Options */
+      options: components["schemas"]["OptionOut"][];
+    };
+    /** QuizOut */
+    QuizOut: {
+      /** Quiz Id */
+      quiz_id: string;
+      /** Topic */
+      topic: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** Time Limit Seconds */
+      time_limit_seconds: number;
+      /** Passing Score */
+      passing_score: number;
+      /** Max Attempts */
+      max_attempts: number;
+      /** Questions */
+      questions: components["schemas"]["QuestionOut"][];
+    };
+    /** AttemptSummaryOut */
+    AttemptSummaryOut: {
+      /** Id */
+      id: number;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Deadline At
+       * Format: date-time
+       */
+      deadline_at: string;
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Score */
+      score: number | null;
+      /** Correct Count */
+      correct_count: number;
+      /** Total */
+      total: number;
+      /** Passed */
+      passed: boolean;
+      /** Timed Out */
+      timed_out: boolean;
+    };
     /** AttemptOut */
     AttemptOut: {
       /** Id */
@@ -694,6 +849,108 @@ export interface components {
       /** Answers */
       answers?: components["schemas"]["AnswerIn"][];
     };
+    /** ReviewOut */
+    ReviewOut: {
+      attempt: components["schemas"]["AttemptSummaryOut"];
+      /** Final */
+      final: boolean;
+      /** Questions */
+      questions: components["schemas"]["ReviewQuestionOut"][];
+    };
+    /** ReviewQuestionOut */
+    ReviewQuestionOut: {
+      /** Id */
+      id: string;
+      /** Type */
+      type: string;
+      /** Prompt */
+      prompt: string;
+      /** Code */
+      code: string;
+      /** Options */
+      options: components["schemas"]["OptionOut"][];
+      /** Selected */
+      selected: string[];
+      /** Answered Correctly */
+      answered_correctly: boolean;
+      /** Correct Options */
+      correct_options: string[] | null;
+      /** Explanation */
+      explanation: string | null;
+    };
+    /** BankOut */
+    BankOut: {
+      /** Id */
+      id: string;
+      /** Topic */
+      topic: string;
+      /** Title */
+      title: string;
+      /** Question Count */
+      question_count: number;
+    };
+    /** MyApplicationOut */
+    MyApplicationOut: {
+      /** Challenge Id */
+      challenge_id: number;
+      /** Challenge Title */
+      challenge_title: string;
+      /** Company Name */
+      company_name: string;
+      /** Status */
+      status: string;
+      /**
+       * Applied At
+       * Format: date-time
+       */
+      applied_at: string;
+      /** Submission Status */
+      submission_status: string | null;
+    };
+    /** PortfolioCertificateOut */
+    PortfolioCertificateOut: {
+      /** Public Id */
+      public_id: string;
+      /** Challenge Title */
+      challenge_title: string;
+      /** Company Name */
+      company_name: string;
+      /** Overall Score */
+      overall_score: number;
+      /** Technologies */
+      technologies: string[];
+      /**
+       * Issued At
+       * Format: date-time
+       */
+      issued_at: string;
+    };
+    /** PortfolioOut */
+    PortfolioOut: {
+      /** Engineer Id */
+      engineer_id: number;
+      /** Name */
+      name: string;
+      /** Headline */
+      headline: string;
+      /** Specialization */
+      specialization: string;
+      /** Synthetic */
+      synthetic: boolean;
+      /** Accepted Contributions */
+      accepted_contributions: number;
+      /** Skills */
+      skills: components["schemas"]["PortfolioSkillOut"][];
+      /** Certificates */
+      certificates: components["schemas"]["PortfolioCertificateOut"][];
+    };
+    /** PortfolioSkillOut */
+    PortfolioSkillOut: {
+      /** Skill */
+      skill: string;
+      /** Level */
+      level: number;
+    };
     /** OwnChallengeOut */
     OwnChallengeOut: {
       /** Id */
@@ -709,8 +966,16 @@ export interface components {
       deadline: string;
       /** Category */
       category: string;
+      /** Field */
+      field: string;
+      /** Difficulty */
+      difficulty: string;
+      /** Technologies */
+      technologies: string[];
       /** Applicants */
       applicants: number;
+      /** Submissions */
+      submissions: number;
       /**
        * Updated At
        * Format: date-time
@@ -798,25 +1063,98 @@ export interface components {
        */
       publish?: boolean;
     };
-    /** EvidenceOut */
-    EvidenceOut: {
+    /** ActivityOut */
+    ActivityOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Text */
+      text: string;
+    };
+    /** ChallengeApplicantsOut */
+    ChallengeApplicantsOut: {
+      /** Title */
+      title: string;
+      /** Applicants */
+      applicants: number;
+    };
+    /** CompanyOverviewOut */
+    CompanyOverviewOut: {
+      /** Company Name */
+      company_name: string;
+      /** Published */
+      published: number;
+      /** Active Applications */
+      active_applications: number;
+      /** Pending Qualification */
+      pending_qualification: number;
+      /** In Review */
+      in_review: number;
+      /** Review Queue */
+      review_queue: number;
+      /** Shortlisted */
+      shortlisted: number;
+      /** Open Invitations */
+      open_invitations: number;
+      /** Funnel */
+      funnel: components["schemas"]["FunnelStepOut"][];
+      /** Per Challenge */
+      per_challenge: components["schemas"]["ChallengeApplicantsOut"][];
+      /** Activity */
+      activity: components["schemas"]["ActivityOut"][];
+    };
+    /** FunnelStepOut */
+    FunnelStepOut: {
+      /** Stage */
+      stage: string;
+      /** Value */
+      value: number;
+    };
+    /** EvaluationOut */
+    EvaluationOut: {
       /** Id */
       id: number;
-      /** Kind */
-      kind: string;
-      /** File Name */
-      file_name: string;
-      /** Mime */
-      mime: string;
-      /** Size Bytes */
-      size_bytes: number;
-      /** Sha256 */
-      sha256: string;
+      /** Reviewer Name */
+      reviewer_name: string;
+      /** Scores */
+      scores: {
+        [key: string]: number;
+      };
+      /** Percent */
+      percent: number;
+      /** Feedback */
+      feedback: string;
+      /** Decision */
+      decision: string;
+      /** Recommend Interview */
+      recommend_interview: boolean;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+    };
+    /** EvidenceCheckOut */
+    EvidenceCheckOut: {
+      /** Id */
+      id: number;
+      /** Kind */
+      kind: string;
+      /** Url */
+      url: string;
+      /** Result */
+      result: {
+        [key: string]: unknown;
+      };
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string;
     };
     /** HistoryOut */
     HistoryOut: {
@@ -866,7 +1204,7 @@ export interface components {
       /** History */
       history: components["schemas"]["HistoryOut"][];
       /** Evidence Checks */
-      evidence_checks: components["schemas"]["EvidenceOut"][];
+      evidence_checks: components["schemas"]["EvidenceCheckOut"][];
     };
     /** WorkspaceOut */
     WorkspaceOut: {
@@ -885,6 +1223,10 @@ export interface components {
       editable: boolean;
       /** Can Submit */
       can_submit: boolean;
+      /** Evaluations */
+      evaluations: components["schemas"]["EvaluationOut"][];
+      /** Certificate Id */
+      certificate_id: string | null;
     };
     /** DraftIn */
     DraftIn: {
@@ -925,30 +1267,24 @@ export interface components {
       status: string;
       /** Submitted At */
       submitted_at: string | null;
-    };
-    /** EvaluationOut */
-    EvaluationOut: {
-      /** Id */
-      id: number;
-      /** Reviewer Name */
-      reviewer_name: string;
-      /** Scores */
-      scores: {
-        [key: string]: number;
-      };
-      /** Percent */
-      percent: number;
-      /** Feedback */
-      feedback: string;
-      /** Decision */
-      decision: string;
-      /** Recommend Interview */
-      recommend_interview: boolean;
       /**
-       * Created At
+       * Updated At
        * Format: date-time
        */
-      created_at: string;
+      updated_at: string;
+      /** Has Certificate */
+      has_certificate: boolean;
+      /** Best Quiz Score */
+      best_quiz_score: number | null;
+    };
+    /** QuizScoreOut */
+    QuizScoreOut: {
+      /** Score */
+      score: number | null;
+      /** Passed */
+      passed: boolean;
+      /** Submitted At */
+      submitted_at: string | null;
     };
     /** ReviewDetailOut */
     ReviewDetailOut: {
@@ -975,11 +1311,25 @@ export interface components {
       /** Supporting Links */
       supporting_links: string[];
       /** Evidence Checks */
-      evidence_checks: components["schemas"]["EvidenceOut"][];
+      evidence_checks: components["schemas"]["EvidenceCheckOut"][];
       /** Evaluations */
       evaluations: components["schemas"]["EvaluationOut"][];
       /** Rubric Keys */
       rubric_keys: string[];
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Milestones */
+      milestones: components["schemas"]["MilestoneStateOut"][];
+      /** History */
+      history: components["schemas"]["HistoryOut"][];
+      /** Quiz Attempts */
+      quiz_attempts: components["schemas"]["QuizScoreOut"][];
+      /** Certificate Id */
+      certificate_id: string | null;
+      /** Certificate Issued At */
+      certificate_issued_at: string | null;
+      /** Can Issue Certificate */
+      can_issue_certificate: boolean;
     };
     /** EvaluationIn */
     EvaluationIn: {
@@ -1040,6 +1390,10 @@ export interface components {
       verification_code: string | null;
       /** Verification Path */
       verification_path: string | null;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Synthetic */
+      synthetic: boolean;
     };
     /** VerifyOut */
     VerifyOut: {
@@ -1061,6 +1415,12 @@ export interface components {
       overall_score?: number | null;
       /** Issued At */
       issued_at?: string | null;
+      /** Summary */
+      summary?: string | null;
+      /** Technologies */
+      technologies?: string[] | null;
+      /** Synthetic */
+      synthetic?: boolean | null;
     };
     /** EntryOut */
     EntryOut: {
@@ -1076,6 +1436,12 @@ export interface components {
       company_name: string;
       /** Challenge Id */
       challenge_id: number | null;
+      /** Challenge Title */
+      challenge_title: string | null;
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Recommended */
+      recommended: boolean;
       /** Stage */
       stage: string;
       /** Notes */
@@ -1123,6 +1489,46 @@ export interface components {
        */
       stage?: string;
     };
+    /** RecruitingCompanyOut */
+    RecruitingCompanyOut: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
+    };
+    /** TalentOut */
+    TalentOut: {
+      /** Engineer Id */
+      engineer_id: number;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Accepted */
+      accepted: number;
+      /** Certificate Companies */
+      certificate_companies: string[];
+    };
+    /** ContributionOut */
+    ContributionOut: {
+      /** Challenge Title */
+      challenge_title: string;
+      /** Company Name */
+      company_name: string;
+      /** Percent */
+      percent: number | null;
+      /** Feedback */
+      feedback: string | null;
+      /** Recommend Interview */
+      recommend_interview: boolean;
+      /** Pr Url */
+      pr_url: string;
+      /** Certificate Id */
+      certificate_id: string | null;
+      /**
+       * Accepted At
+       * Format: date-time
+       */
+      accepted_at: string;
+    };
     /** EntryDetailOut */
     EntryDetailOut: {
       /** Id */
@@ -1137,6 +1543,12 @@ export interface components {
       company_name: string;
       /** Challenge Id */
       challenge_id: number | null;
+      /** Challenge Title */
+      challenge_title: string | null;
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Recommended */
+      recommended: boolean;
       /** Stage */
       stage: string;
       /** Notes */
@@ -1154,6 +1566,17 @@ export interface components {
       history: {
           [key: string]: unknown;
         }[];
+      /** Contributions */
+      contributions: components["schemas"]["ContributionOut"][];
+      /** Passed Quizzes */
+      passed_quizzes: components["schemas"]["PassedQuizOut"][];
+    };
+    /** PassedQuizOut */
+    PassedQuizOut: {
+      /** Challenge Title */
+      challenge_title: string;
+      /** Score */
+      score: number | null;
     };
     /** StageIn */
     StageIn: {
@@ -1202,10 +1625,48 @@ export interface components {
        */
       note?: string;
     };
+    /** MyEntryOut */
+    MyEntryOut: {
+      /** Id */
+      id: number;
+      /** Engineer Id */
+      engineer_id: number;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Company Id */
+      company_id: number;
+      /** Company Name */
+      company_name: string;
+      /** Challenge Id */
+      challenge_id: number | null;
+      /** Challenge Title */
+      challenge_title: string | null;
+      /** Engineer Headline */
+      engineer_headline: string;
+      /** Recommended */
+      recommended: boolean;
+      /** Stage */
+      stage: string;
+      /** Notes */
+      notes: string;
+      /** Invitations */
+      invitations: components["schemas"]["InvitationOut"][];
+      /** Offers */
+      offers: number;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** History */
+      history: {
+          [key: string]: unknown;
+        }[];
+    };
     /** MyRecruitmentOut */
     MyRecruitmentOut: {
       /** Entries */
-      entries: components["schemas"]["EntryOut"][];
+      entries: components["schemas"]["MyEntryOut"][];
     };
     /** RespondIn */
     RespondIn: {
@@ -1345,6 +1806,40 @@ export interface components {
       data: {
         [key: string]: unknown;
       };
+    };
+    /** AiDataOut */
+    AiDataOut: {
+      funnel: components["schemas"]["FunnelOut"];
+      /** Counts */
+      counts: {
+        [key: string]: number;
+      };
+      /** Gate B */
+      gate_b: {
+        [key: string]: components["schemas"]["GateItemOut"];
+      };
+      /** Synthetic Excluded */
+      synthetic_excluded: boolean;
+    };
+    /** FunnelOut */
+    FunnelOut: {
+      /** Shown */
+      shown: number;
+      /** Applied */
+      applied: number;
+      /** Passed */
+      passed: number;
+      /** Accepted */
+      accepted: number;
+    };
+    /** GateItemOut */
+    GateItemOut: {
+      /** Current */
+      current: number;
+      /** Target */
+      target: number;
+      /** Met */
+      met: boolean;
     };
     /** ReportOut */
     ReportOut: {
@@ -1616,6 +2111,36 @@ export interface components {
       status: string;
       /** Verified At */
       verified_at: string | null;
+      /** Industry */
+      industry: string;
+      /** Size Label */
+      size_label: string;
+      /** Description */
+      description: string;
+      /** Founded Year */
+      founded_year: number | null;
+    };
+    /** EvidenceOut */
+    EvidenceOut: {
+      /** Id */
+      id: number;
+      /** Kind */
+      kind: string;
+      /** File Name */
+      file_name: string;
+      /** Mime */
+      mime: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Sha256 */
+      sha256: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Request Id */
+      request_id: number | null;
     };
     /** RequestOut */
     RequestOut: {
@@ -1662,6 +2187,26 @@ export interface components {
       /** Representative Role */
       representative_role: string;
     };
+    /** AboutIn */
+    AboutIn: {
+      /**
+       * Industry
+       * @default
+       */
+      industry?: string;
+      /**
+       * Size Label
+       * @default
+       */
+      size_label?: string;
+      /**
+       * Description
+       * @default
+       */
+      description?: string;
+      /** Founded Year */
+      founded_year?: number | null;
+    };
     /** SubmitOut */
     SubmitOut: {
       /** Request Id */
@@ -1694,6 +2239,31 @@ export interface components {
     LinkOut: {
       /** Url */
       url: string;
+    };
+    /** CompanyPublicOut */
+    CompanyPublicOut: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
+      /** Verified */
+      verified: boolean;
+      /** Synthetic */
+      synthetic: boolean;
+      /** Website */
+      website: string;
+      /** Location */
+      location: string;
+      /** Industry */
+      industry: string;
+      /** Size Label */
+      size_label: string;
+      /** Description */
+      description: string;
+      /** Founded Year */
+      founded_year: number | null;
+      /** Challenges */
+      challenges: components["schemas"]["ChallengeCardOut"][];
     };
     /** AdminQueueItem */
     AdminQueueItem: {
@@ -1817,12 +2387,30 @@ export interface operations {
       };
     };
   };
-  /** End the session */
-  accounts_api_logout_view: {
+  /** Seeded demo accounts (DEMO_LOGIN only) */
+  accounts_api_demo_accounts: {
     responses: {
       /** @description OK */
       200: {
-        content: never;
+        content: {
+          "application/json": components["schemas"]["DemoAccountOut"][];
+        };
+      };
+    };
+  };
+  /** Sign in as a seeded demo account (DEMO_LOGIN only) */
+  accounts_api_demo_login: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DemoLoginIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["UserEnvelope"];
+        };
       };
     };
   };
@@ -1834,6 +2422,31 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["UserEnvelope"];
         };
+      };
+    };
+  };
+  /** Update your display name */
+  accounts_api_update_me: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AccountIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["UserEnvelope"];
+        };
+      };
+    };
+  };
+  /** End the session */
+  accounts_api_logout_view: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: never;
       };
     };
   };
@@ -1966,7 +2579,25 @@ export interface operations {
     responses: {
       /** @description OK */
       200: {
-        content: never;
+        content: {
+          "application/json": components["schemas"]["QuizOut"];
+        };
+      };
+    };
+  };
+  /** The current engineer's attempts, oldest first */
+  quizzes_api_my_attempts: {
+    parameters: {
+      path: {
+        challenge_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AttemptSummaryOut"][];
+        };
       };
     };
   };
@@ -2003,6 +2634,67 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["ResultOut"];
+        };
+      };
+    };
+  };
+  /**
+   * Own answers; correct options once the quiz is final
+   * @description Correct options and explanations are shown only when the engineer passed or has no attempts left, so a retake
+   * cannot reuse them.
+   */
+  quizzes_api_review: {
+    parameters: {
+      path: {
+        attempt_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
+        };
+      };
+    };
+  };
+  /** Qualification quiz banks a challenge can use */
+  quizzes_api_list_banks: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BankOut"][];
+        };
+      };
+    };
+  };
+  /** Your applications, newest first */
+  accounts_portfolio_api_my_applications: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MyApplicationOut"][];
+        };
+      };
+    };
+  };
+  /**
+   * Verified work of an engineer
+   * @description Only verified facts: accepted contributions, issued certificates and quiz-measured skill levels.
+   */
+  accounts_portfolio_api_portfolio: {
+    parameters: {
+      path: {
+        engineer_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PortfolioOut"];
         };
       };
     };
@@ -2099,6 +2791,17 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["ChallengeDetailOut"];
+        };
+      };
+    };
+  };
+  /** Company dashboard figures */
+  challenges_company_api_overview: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompanyOverviewOut"];
         };
       };
     };
@@ -2347,6 +3050,28 @@ export interface operations {
       };
     };
   };
+  /** Companies you recruit for */
+  recruitment_api_recruiting_companies: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["RecruitingCompanyOut"][];
+        };
+      };
+    };
+  };
+  /** Engineers with accepted work who are not in your pipeline */
+  recruitment_api_talent: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TalentOut"][];
+        };
+      };
+    };
+  };
   /** Candidate detail and history */
   recruitment_api_entry_detail: {
     parameters: {
@@ -2571,7 +3296,9 @@ export interface operations {
     responses: {
       /** @description OK */
       200: {
-        content: never;
+        content: {
+          "application/json": components["schemas"]["AiDataOut"];
+        };
       };
     };
   };
@@ -2749,6 +3476,22 @@ export interface operations {
       };
     };
   };
+  /** Public description of the company (editable at any status) */
+  companies_api_update_about: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AboutIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompanyOut"];
+        };
+      };
+    };
+  };
   /** Upload one verification document */
   companies_api_upload_evidence: {
     requestBody: {
@@ -2853,6 +3596,22 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["LinkOut"];
+        };
+      };
+    };
+  };
+  /** Public company profile with open challenges */
+  challenges_api_company_profile: {
+    parameters: {
+      path: {
+        company_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompanyPublicOut"];
         };
       };
     };

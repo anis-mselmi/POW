@@ -13,6 +13,7 @@ from .models import Company, CompanyMembership, VerificationEvidence
 from .permissions import owned_company
 from .schemas import (
     EVIDENCE_KINDS,
+    AboutIn,
     CheckOut,
     CompanyIn,
     CompanyOut,
@@ -71,6 +72,18 @@ def upsert_profile(request: HttpRequest, payload: CompanyIn) -> CompanyOut:
             representative_role=payload.representative_role,
         ),
     )
+    return CompanyOut.from_company(company)
+
+
+@router.put("/about", response=CompanyOut, summary="Public description of the company (editable at any status)")
+def update_about(request: HttpRequest, payload: AboutIn) -> CompanyOut:
+    user = require_roles(request, [Role.COMPANY])
+    company = owned_company(user)
+    if company is None:
+        raise bad_request("Save company details first", "company_required")
+    for name, value in payload.model_dump().items():
+        setattr(company, name, value.strip() if isinstance(value, str) else value)
+    company.save(update_fields=[*payload.model_dump().keys(), "updated_at"])
     return CompanyOut.from_company(company)
 
 

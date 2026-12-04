@@ -88,6 +88,6 @@ django_settings_module = "pow.settings.dev"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "pow.settings.dev"
 python_files = ["test_*.py"]
-testpaths = ["tests", "accounts", "companies", "moderation", "core", "challenges", "quizzes", "events", "submissions", "certificates", "notifications", "recruitment", "ai"]
+testpaths = ["tests", "accounts", "companies", "moderation", "core", "challenges", "quizzes", "events", "submissions", "certificates", "notifications", "recruitment", "ai", "synthetic"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["ignore:No directory at:UserWarning"]

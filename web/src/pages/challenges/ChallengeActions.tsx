@@ -1,23 +1,20 @@
 import { Link } from 'react-router-dom'
-import { Award, Bookmark, BookmarkCheck, Building2, FileQuestion, Lock, Pencil, RotateCcw, Share2, SquareTerminal } from 'lucide-react'
+import { Bookmark, BookmarkCheck, FileQuestion, Lock, Pencil, RotateCcw, Share2, SquareTerminal } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Challenge, User } from '@/types'
-import { useAppStore } from '@/store/app-store'
-import { useChallengeState } from '@/hooks/use-session'
-import { quizById } from '@/data/quizzes'
+import { useSavedIds, useToggleSaved, type ChallengeDetailOut } from '@/api/challenges'
+import type { ApiUser } from '@/api/session'
+import type { ApplicationStatus } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ApplicationBadge, SubmissionBadge } from '@/components/shared/Pill'
+import { ApplicationBadge } from '@/components/shared/Pill'
 import { ReportDialog } from '@/components/shared/ReportDialog'
 import { ApplyDialog } from './ApplyDialog'
 
-export function ChallengeActions({ challenge, user }: { challenge: Challenge; user: User }) {
-  const savedList = useAppStore((s) => s.saved[user.id])
-  const toggleSaved = useAppStore((s) => s.toggleSaved)
-  const certificate = useAppStore((s) => s.certificates.find((c) => c.challengeId === challenge.id && c.engineerId === user.engineerId))
-  const state = useChallengeState(challenge, user.engineerId)
-  const quiz = quizById(challenge.quizId)
-  const saved = (savedList ?? []).includes(challenge.id)
+export function ChallengeActions({ challenge, user }: { challenge: ChallengeDetailOut; user: ApiUser }) {
+  const savedIds = useSavedIds(true)
+  const toggleSaved = useToggleSaved()
+  const saved = (savedIds.data ?? []).includes(challenge.id)
+  const state = challenge.my_state
 
   const share = async () => {
     const url = `${window.location.origin}/challenges/${challenge.id}`
@@ -29,29 +26,14 @@ export function ChallengeActions({ challenge, user }: { challenge: Challenge; us
     }
   }
 
-  const secondary = (
-    <div className="grid grid-cols-3 gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => toast(toggleSaved(challenge.id) ? 'Challenge saved' : 'Removed from saved')}
-        aria-pressed={saved}
-      >
-        {saved ? <BookmarkCheck className="text-primary" /> : <Bookmark />} {saved ? 'Saved' : 'Save'}
-      </Button>
-      <Button variant="outline" size="sm" onClick={share}>
-        <Share2 /> Share
-      </Button>
-      <Button asChild variant="outline" size="sm">
-        <Link to={`/companies/${challenge.companyId}`}>
-          <Building2 /> Company
-        </Link>
-      </Button>
-    </div>
-  )
+  const onSave = () =>
+    toggleSaved.mutate(
+      { id: challenge.id, saved: !saved },
+      { onSuccess: () => toast(saved ? 'Removed from saved' : 'Challenge saved'), onError: (e) => toast.error(e.message) },
+    )
 
-  let primary: React.ReactNode = null
-  if (user.role === 'company' && user.companyId === challenge.companyId) {
+  let primary: React.ReactNode
+  if (challenge.can_edit) {
     primary = (
       <Button asChild className="w-full" size="lg">
         <Link to={`/company/challenges/${challenge.id}/edit`}>
@@ -59,12 +41,12 @@ export function ChallengeActions({ challenge, user }: { challenge: Challenge; us
         </Link>
       </Button>
     )
-  } else if (user.role !== 'engineer') {
+  } else if (!state) {
     primary = <p className="text-sm text-muted-foreground">Switch to an engineer account to apply, take the quiz and submit a solution.</p>
-  } else if (state) {
+  } else {
     switch (state.stage) {
       case 'not-applied':
-        primary = state.isOpen ? <ApplyDialog challenge={challenge} /> : <p className="text-sm text-muted-foreground">Applications are closed.</p>
+        primary = state.can_apply ? <ApplyDialog challenge={challenge} /> : <p className="text-sm text-muted-foreground">Applications are closed.</p>
         break
       case 'applied':
         primary = (
@@ -80,7 +62,7 @@ export function ChallengeActions({ challenge, user }: { challenge: Challenge; us
           <div className="space-y-2">
             <Button asChild className="w-full" size="lg">
               <Link to={`/quiz/${challenge.id}`}>
-                <RotateCcw /> Retake quiz ({state.retake.remaining} left)
+                <RotateCcw /> Retake quiz ({state.attempts_remaining} left)
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm" className="w-full">
@@ -92,47 +74,45 @@ export function ChallengeActions({ challenge, user }: { challenge: Challenge; us
       case 'locked-out':
         primary = (
           <div className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-            <Lock className="mt-0.5 size-4 shrink-0" /> {state.retake.reason}
+            <Lock className="mt-0.5 size-4 shrink-0" /> {state.retake_reason ?? 'No quiz attempts left.'}
           </div>
         )
         break
       default:
         primary = (
-          <div className="space-y-2">
-            <Button asChild className="w-full" size="lg">
-              <Link to={`/workspace/${challenge.id}`}>
-                <SquareTerminal /> Open challenge workspace
-              </Link>
-            </Button>
-            {certificate && (
-              <Button asChild variant="outline" className="w-full">
-                <Link to={`/certificates/${certificate.id}`}>
-                  <Award /> View certificate
-                </Link>
-              </Button>
-            )}
-          </div>
+          <Button asChild className="w-full" size="lg">
+            <Link to={`/workspace/${challenge.id}`}>
+              <SquareTerminal /> Open challenge workspace
+            </Link>
+          </Button>
         )
     }
   }
 
   return (
     <Card className="gap-4 p-5">
-      {state && user.role === 'engineer' && (state.application || state.submission) && (
+      {state?.application_status && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">Your status</span>
-          {state.submission && state.passed ? <SubmissionBadge status={state.submission.status} /> : state.application && <ApplicationBadge status={state.application.status} />}
+          <ApplicationBadge status={state.application_status as ApplicationStatus} />
         </div>
       )}
       {primary}
-      {state && state.bestAttempt && (
+      {state && state.best_score !== null && (
         <p className="text-xs text-muted-foreground">
-          Best quiz score: <span className="font-medium text-foreground">{state.bestAttempt.score}%</span> · {state.attempts.length}/{quiz?.maxAttempts} attempts used
+          Best quiz score: <span className="font-medium text-foreground">{state.best_score}%</span> · {state.attempts}/{challenge.quiz.max_attempts} attempts used
         </p>
       )}
-      {secondary}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" size="sm" onClick={onSave} aria-pressed={saved} disabled={!user}>
+          {saved ? <BookmarkCheck className="text-primary" /> : <Bookmark />} {saved ? 'Saved' : 'Save'}
+        </Button>
+        <Button variant="outline" size="sm" onClick={share}>
+          <Share2 /> Share
+        </Button>
+      </div>
       <div className="flex justify-end">
-        <ReportDialog type="challenge" targetId={challenge.id} targetLabel={challenge.title} />
+        <ReportDialog type="challenge" targetLabel={challenge.title} apiTarget={{ targetType: 'challenge', targetId: String(challenge.id) }} />
       </div>
     </Card>
   )

@@ -1,7 +1,6 @@
 import {
   Award,
   BadgeCheck,
-  KeyRound,
   Bell,
   Briefcase,
   ClipboardCheck,
@@ -18,7 +17,8 @@ import {
   UserSquare2,
   type LucideIcon,
 } from 'lucide-react'
-import type { Role, User } from '@/types'
+import type { Role } from '@/types'
+import type { SessionUser } from '@/hooks/use-session'
 
 export interface NavItem {
   to: string
@@ -27,10 +27,9 @@ export interface NavItem {
   end?: boolean
 }
 
-export function navFor(user: User): { section: string; items: NavItem[] }[] {
+export function navFor(user: SessionUser): { section: string; items: NavItem[] }[] {
   const common: NavItem[] = [
     { to: '/notifications', label: 'Notifications', icon: Bell },
-    { to: '/account', label: 'Live account', icon: KeyRound },
     { to: '/settings', label: 'Settings', icon: Settings },
   ]
   const byRole: Record<Role, { section: string; items: NavItem[] }[]> = {
@@ -48,7 +47,7 @@ export function navFor(user: User): { section: string; items: NavItem[] }[] {
         section: 'Profile',
         items: [
           { to: '/engineer/profile', label: 'Edit profile', icon: UserCircle2 },
-          { to: `/portfolio/${user.engineerId}`, label: 'Public portfolio', icon: UserSquare2 },
+          { to: `/portfolio/${user.id}`, label: 'Portfolio', icon: UserSquare2 },
           { to: '/integrations', label: 'Integrations', icon: Link2 },
         ],
       },

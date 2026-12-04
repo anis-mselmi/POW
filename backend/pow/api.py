@@ -3,6 +3,8 @@ from ninja import NinjaAPI
 from ninja.errors import ValidationError
 
 from accounts.api import router as auth_router
+from accounts.portfolio_api import applications_router as my_applications_router
+from accounts.portfolio_api import portfolio_router
 from accounts.profile_api import router as engineer_router
 from ai.api import candidates_router, draft_router, info_router, matches_router, skills_router
 from certificates.api import (
@@ -13,7 +15,9 @@ from certificates.api import (
 from certificates.api import (
     reviewer_router as certificate_reviewer_router,
 )
+from challenges.api import companies_router as public_companies_router
 from challenges.api import router as challenges_router
+from challenges.company_api import overview_router as company_overview_router
 from challenges.company_api import router as company_challenges_router
 from companies.admin_api import router as admin_router
 from companies.api import download_router
@@ -24,6 +28,7 @@ from moderation.api import admin_router as moderation_admin_router
 from moderation.api import router as moderation_router
 from notifications.api import router as notifications_router
 from quizzes.api import attempts_router as quiz_attempts_router
+from quizzes.api import banks_router as quiz_banks_router
 from quizzes.api import router as quiz_router
 from recruitment.api import engineer_router as recruitment_engineer_router
 from recruitment.api import invitation_router
@@ -63,7 +68,11 @@ api.add_router("/engineer", engineer_router)
 api.add_router("/challenges", challenges_router)
 api.add_router("/challenges", quiz_router)
 api.add_router("/quiz-attempts", quiz_attempts_router)
+api.add_router("/quizzes", quiz_banks_router)
+api.add_router("/me", my_applications_router)
+api.add_router("/engineers", portfolio_router)
 api.add_router("/company/challenges", company_challenges_router)
+api.add_router("/company", company_overview_router)
 api.add_router("/challenges", workspace_router)
 api.add_router("/reviewer", submissions_reviewer_router)
 api.add_router("/reviewer", certificate_reviewer_router)
@@ -82,5 +91,6 @@ api.add_router("/ai", info_router)
 api.add_router("/fraud", moderation_router)
 api.add_router("/admin", moderation_admin_router)
 api.add_router("/company", company_router)
+api.add_router("/companies", public_companies_router)
 api.add_router("/evidence", download_router)
 api.add_router("/admin", admin_router)

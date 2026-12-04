@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { useAppStore } from '@/store/app-store'
+import { useUiStore } from '@/store/ui-store'
 
 const query = '(prefers-color-scheme: dark)'
 
@@ -12,7 +12,7 @@ function subscribe(cb: () => void) {
 const getSystemDark = () => window.matchMedia?.(query).matches ?? false
 
 export function useResolvedTheme(): 'light' | 'dark' {
-  const theme = useAppStore((s) => s.theme)
+  const theme = useUiStore((s) => s.theme)
   const systemDark = useSyncExternalStore(subscribe, getSystemDark, () => false)
   return theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
 }

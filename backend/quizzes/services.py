@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from celery import current_app
 from django.db import transaction
 from django.utils import timezone
 from pow_ml.events import EventType
@@ -12,6 +11,7 @@ from accounts.roles import Role, has_role
 from challenges.models import Application, Challenge
 from challenges.services import engineer_state, is_open
 from core.errors import bad_request, conflict, forbidden
+from core.tasks import enqueue
 from events.services import log_event
 from notifications.services import notify
 from recruitment.services import upsert_from_challenge
@@ -43,6 +43,7 @@ def quiz_payload(challenge: Challenge) -> dict[str, Any]:
         "quiz_id": bank.pk,
         "topic": bank.topic,
         "title": bank.title,
+        "description": bank.description,
         "time_limit_seconds": bank.time_limit_seconds,
         "passing_score": bank.passing_score,
         "max_attempts": bank.max_attempts,
@@ -165,7 +166,7 @@ def submit_attempt(
 
 
 def _after_result(engineer: User, attempt: QuizAttempt, passed: bool, score: int) -> None:
-    transaction.on_commit(lambda: current_app.send_task("ai.tasks.refresh_skill_levels", args=[engineer.pk]))
+    enqueue("ai.tasks.refresh_skill_levels", [engineer.pk])
     challenge = attempt.challenge
     if passed:
         notify(

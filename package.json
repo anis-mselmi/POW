@@ -15,7 +15,6 @@
     "test": "npm run test -w @pow/web && vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run test:e2e -w @pow/web",
-    "test:e2e:live": "npm run test:e2e:live -w @pow/web",
     "dev:server": "tsx watch --env-file-if-exists=server/.env server/src/index.ts",
     "start:server": "tsx --env-file-if-exists=server/.env server/src/index.ts",
     "dev:all": "concurrently -k -n web,api -c blue,green \"npm:dev\" \"npm:dev:server\""

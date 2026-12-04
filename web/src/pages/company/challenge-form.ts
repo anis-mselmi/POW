@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import type { Challenge, ChallengeCategory, Difficulty, EngineeringField } from '@/types'
-import type { ChallengeInput } from '@/store/app-store'
+import type { ChallengeCategory, Difficulty, EngineeringField } from '@/types'
 import { isFigmaUrl, isRepoUrl } from '@/lib/validation'
+import type { ChallengeDetailOut } from '@/api/challenges'
+import type { ChallengeCheckIn, ChallengeIn } from '@/api/company'
 
 export const FIELDS: EngineeringField[] = ['Backend', 'Frontend', 'Full-stack', 'Data & ML', 'DevOps & Cloud', 'Product Design', 'QA & Testing', 'Mobile']
 export const CATEGORIES: ChallengeCategory[] = ['hiring', 'paid', 'open-source']
@@ -43,58 +44,6 @@ export const challengeSchema = z
 export type ChallengeFormValues = z.infer<typeof challengeSchema>
 
 const split = (v: string, sep = '\n') => v.split(sep).map((s) => s.trim()).filter(Boolean)
-
-export function toChallengeInput(v: ChallengeFormValues): ChallengeInput {
-  return {
-    title: v.title.trim(),
-    summary: v.summary.trim(),
-    description: v.description.trim(),
-    field: v.field,
-    category: v.category,
-    difficulty: v.difficulty,
-    technologies: split(v.technologies, ','),
-    estimatedHours: v.estimatedHours,
-    maxEffortHours: v.maxEffortHours,
-    compensation: { type: v.compensationType, amount: v.compensationType === 'unpaid' ? 0 : v.compensationAmount, currency: v.currency },
-    deadline: new Date(`${v.deadline}T23:59:00`).toISOString(),
-    quizId: v.quizId,
-    requirements: split(v.requirements),
-    evaluationCriteria: split(v.evaluationCriteria),
-    submissionInstructions: split(v.submissionInstructions),
-    milestones: split(v.milestones),
-    referenceRepo: v.referenceRepo || undefined,
-    referenceFigma: v.referenceFigma || undefined,
-    vacancyId: v.vacancyId && v.vacancyId !== 'none' ? v.vacancyId : undefined,
-    recruitmentOpportunity: v.recruitmentOpportunity,
-  }
-}
-
-export function fromChallenge(c: Challenge): ChallengeFormValues {
-  return {
-    title: c.title,
-    summary: c.summary,
-    description: c.description,
-    field: c.field,
-    category: c.category,
-    difficulty: c.difficulty,
-    technologies: c.technologies.join(', '),
-    estimatedHours: c.estimatedHours,
-    maxEffortHours: c.maxEffortHours,
-    compensationType: c.compensation.type,
-    compensationAmount: c.compensation.amount,
-    currency: c.compensation.currency,
-    deadline: c.deadline.slice(0, 10),
-    quizId: c.quizId,
-    requirements: c.requirements.join('\n'),
-    evaluationCriteria: c.evaluationCriteria.join('\n'),
-    submissionInstructions: c.submissionInstructions.join('\n'),
-    milestones: c.milestones.join('\n'),
-    referenceRepo: c.referenceRepo ?? '',
-    referenceFigma: c.referenceFigma ?? '',
-    vacancyId: c.vacancyId ?? 'none',
-    recruitmentOpportunity: c.recruitmentOpportunity,
-  }
-}
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 
@@ -146,5 +95,73 @@ export function sampleChallenge(vacancyId?: string): ChallengeFormValues {
     referenceRepo: 'https://github.com/pow-demo/novagrid-alerts-panel',
     vacancyId: vacancyId ?? 'none',
     recruitmentOpportunity: true,
+  }
+}
+
+export function toApiChallenge(v: ChallengeFormValues, publish: boolean): ChallengeIn {
+  return {
+    title: v.title.trim(),
+    summary: v.summary.trim(),
+    description: v.description.trim(),
+    field: v.field,
+    category: v.category,
+    difficulty: v.difficulty,
+    technologies: split(v.technologies, ','),
+    estimated_hours: v.estimatedHours,
+    max_effort_hours: v.maxEffortHours,
+    compensation_type: v.compensationType,
+    compensation_amount: v.compensationType === 'unpaid' ? 0 : v.compensationAmount,
+    compensation_currency: v.currency,
+    deadline: new Date(`${v.deadline}T23:59:00`).toISOString(),
+    quiz_id: v.quizId,
+    requirements: split(v.requirements),
+    evaluation_criteria: split(v.evaluationCriteria),
+    submission_instructions: split(v.submissionInstructions),
+    milestones: split(v.milestones),
+    reference_repo: v.referenceRepo.trim(),
+    reference_figma: v.referenceFigma.trim(),
+    recruitment_opportunity: v.recruitmentOpportunity,
+    publish,
+  }
+}
+
+export function fromApiChallenge(c: ChallengeDetailOut): ChallengeFormValues {
+  return {
+    ...EMPTY_CHALLENGE,
+    title: c.title,
+    summary: c.summary,
+    description: c.description,
+    field: c.field as EngineeringField,
+    category: c.category as ChallengeCategory,
+    difficulty: c.difficulty as Difficulty,
+    technologies: c.technologies.join(', '),
+    estimatedHours: c.estimated_hours,
+    maxEffortHours: c.max_effort_hours,
+    compensationType: c.compensation.type as ChallengeFormValues['compensationType'],
+    compensationAmount: Number(c.compensation.amount),
+    currency: c.compensation.currency as ChallengeFormValues['currency'],
+    deadline: c.deadline.slice(0, 10),
+    quizId: c.quiz.quiz_id,
+    requirements: c.requirements.join('\n'),
+    evaluationCriteria: c.evaluation_criteria.join('\n'),
+    submissionInstructions: c.submission_instructions.join('\n'),
+    milestones: c.milestones.map((m) => m.title).join('\n'),
+    referenceRepo: c.reference_repo,
+    referenceFigma: c.reference_figma,
+    recruitmentOpportunity: c.recruitment_opportunity,
+  }
+}
+
+export function toCheckInput(v: ChallengeFormValues, id?: number): ChallengeCheckIn {
+  return {
+    id: id ?? null,
+    title: v.title ?? '',
+    summary: v.summary ?? '',
+    description: v.description ?? '',
+    category: v.category,
+    compensation_type: v.compensationType,
+    compensation_amount: Number.isFinite(v.compensationAmount) ? v.compensationAmount : 0,
+    max_effort_hours: Number.isFinite(v.maxEffortHours) ? Math.max(0, v.maxEffortHours) : 0,
+    estimated_hours: Number.isFinite(v.estimatedHours) ? Math.max(0, v.estimatedHours) : 0,
   }
 }

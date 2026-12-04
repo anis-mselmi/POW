@@ -3,7 +3,9 @@ from ninja import Query, Router
 
 from accounts.models import User
 from accounts.permissions import current_user
+from companies.models import Company
 from core.errors import bad_request, not_found
+from quizzes.models import QuizAttempt
 
 from . import services
 from .models import Application, Challenge, SavedChallenge
@@ -15,6 +17,7 @@ from .schemas import (
     ChallengeCardOut,
     ChallengeDetailOut,
     ChallengeListQuery,
+    CompanyPublicOut,
     CompanyRef,
     CompensationOut,
     MilestoneOut,
@@ -38,7 +41,12 @@ def card(challenge: Challenge) -> ChallengeCardOut:
         id=challenge.pk,
         title=challenge.title,
         summary=challenge.summary,
-        company=CompanyRef(id=challenge.company_id, name=challenge.company.legal_name),
+        company=CompanyRef(
+            id=challenge.company_id,
+            name=challenge.company.legal_name,
+            verified=challenge.company.status == Company.Status.VERIFIED,
+            synthetic=challenge.company.owner.is_synthetic,
+        ),
         field=challenge.field,
         category=challenge.category,
         difficulty=challenge.difficulty,
@@ -64,12 +72,21 @@ def _applicants(challenge: Challenge) -> int:
 
 def _my_state(challenge: Challenge, user: User) -> MyStateOut:
     state = services.engineer_state(challenge, user)
+    best = (
+        QuizAttempt.objects.filter(challenge=challenge, engineer=user, submitted_at__isnull=False)
+        .order_by("-score")
+        .values_list("score", flat=True)
+        .first()
+    )
     return MyStateOut(
         stage=state.stage,
         applied=state.application is not None,
+        application_status=state.application.status if state.application else None,
         attempts=state.attempts,
         passed=state.passed,
+        best_score=best,
         attempts_remaining=state.retake.remaining,
+        retake_reason=state.retake.reason,
         can_apply=state.can_apply,
         can_take_quiz=state.can_take_quiz,
         can_enter_workspace=state.can_enter_workspace,
@@ -99,6 +116,7 @@ def detail(challenge: Challenge, user: User) -> ChallengeDetailOut:
             question_count=bank.questions.count(),
         ),
         my_state=_my_state(challenge, user) if is_engineer else None,
+        can_edit=services.can_manage(user, challenge),
     )
 
 
@@ -136,7 +154,7 @@ def saved_ids(request: HttpRequest) -> SavedIdsOut:
 @router.get("/{challenge_id}", response=ChallengeDetailOut, summary="Challenge details for the current user")
 def get_challenge(request: HttpRequest, challenge_id: int) -> ChallengeDetailOut:
     user = current_user(request)
-    challenge = Challenge.objects.select_related("company", "quiz").filter(pk=challenge_id).first()
+    challenge = Challenge.objects.select_related("company__owner", "quiz").filter(pk=challenge_id).first()
     if challenge is None or not services.viewable_by(user, challenge):
         raise not_found("Challenge not found")
     if challenge.status == Challenge.Status.PUBLISHED and user.groups.filter(name="engineer").exists():
@@ -164,3 +182,28 @@ def apply(request: HttpRequest, challenge_id: int, payload: ApplyIn) -> ApplyOut
         user, challenge, payload.motivation.strip(), session_id=payload.session_id
     )
     return ApplyOut(challenge_id=challenge.pk, status=application.status)
+
+
+companies_router = Router(tags=["companies"])
+
+
+@companies_router.get("/{company_id}", response=CompanyPublicOut, summary="Public company profile with open challenges")
+def company_profile(request: HttpRequest, company_id: int) -> CompanyPublicOut:
+    current_user(request)
+    company = Company.objects.select_related("owner").filter(pk=company_id).first()
+    if company is None:
+        raise not_found("Company not found")
+    open_challenges = services.published_queryset().filter(company=company).order_by("deadline")
+    return CompanyPublicOut(
+        id=company.pk,
+        name=company.legal_name,
+        verified=company.status == Company.Status.VERIFIED,
+        synthetic=company.owner.is_synthetic,
+        website=company.website,
+        location=company.address,
+        industry=company.industry,
+        size_label=company.size_label,
+        description=company.description,
+        founded_year=company.founded_year,
+        challenges=[card(c) for c in open_challenges],
+    )

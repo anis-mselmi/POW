@@ -1,11 +1,8 @@
+import { api, unwrap } from '@/api/client'
 import { useState, type ReactNode } from 'react'
 import { Flag } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ReportType } from '@/types'
-import { useAppStore } from '@/store/app-store'
-import { isLive } from '@/services/api'
-import { useLiveSession } from '@/services/live-session'
-import { fraudApi } from '@/services/admin'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -26,32 +23,33 @@ const TITLES: Record<ReportType, string> = {
   'company-verification': 'Request verification',
 }
 
-export function ReportDialog({ type, targetId, targetLabel, trigger }: { type: ReportType; targetId: string; targetLabel: string; trigger?: ReactNode }) {
-  const createReport = useAppStore((s) => s.createReport)
+/** A report on a server record: filed with the API's moderation queue for human review. */
+export interface ApiReportTarget {
+  targetType: 'user' | 'company' | 'challenge' | 'submission'
+  targetId: string
+}
+
+export function ReportDialog({ type, targetLabel, trigger, apiTarget }: { type: ReportType; targetLabel: string; trigger?: ReactNode; apiTarget: ApiReportTarget }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState(REASONS[type][0])
   const [details, setDetails] = useState('')
   const [error, setError] = useState<string>()
 
   const submit = () => {
-    const res = createReport({ type, targetId, targetLabel, reason, details })
-    if (!res.ok) {
-      setError(res.error)
+    if (details.trim().length < 10) {
+      setError('Describe the problem in at least 10 characters.')
       return
     }
-    const liveUser = useLiveSession.getState().user
-    const targetType = type === 'challenge' ? 'challenge' : type === 'dispute' ? 'submission' : type === 'user' ? 'user' : null
-    if (isLive && liveUser && targetType) {
-      fraudApi
-        .report({ targetType, targetId, reason, details: details.trim() })
-        .then(() => toast.success('Report filed', { description: 'Sent to the live moderation queue for human review.' }))
-        .catch((e: Error) => toast.error(`Saved locally, but the live report failed: ${e.message}`))
-    } else {
-      toast.success('Report saved', { description: isLive ? 'Saved to the demo queue. Sign in to a live account to file it with real moderators.' : 'Saved to the demo moderation queue.' })
-    }
-    setOpen(false)
-    setDetails('')
-    setError(undefined)
+    void api
+      .POST('/api/fraud/reports', { body: { target_type: apiTarget.targetType, target_id: apiTarget.targetId, reason, details: details.trim() } })
+      .then(unwrap)
+      .then(() => {
+        toast.success('Report filed', { description: 'Sent to the moderation queue for human review.' })
+        setOpen(false)
+        setDetails('')
+        setError(undefined)
+      })
+      .catch((e: Error) => setError(e.message))
   }
 
   return (
