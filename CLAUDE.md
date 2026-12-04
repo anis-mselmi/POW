@@ -1,7 +1,11 @@
 # pow — Claude Code instructions
-- Your repo (read + write): ~/code/pow on branch v2. Sibling ~/code/pow-ml is READ ONLY (another session works there).
-- Coordinate only through: pow/STATUS.md, pow/docs/CONTRACT_REQUESTS.md, pow-ml/CHANGELOG.md, pow-ml/STATUS.md.
-- Every phase: start by reading ../pow-ml/CHANGELOG.md, ../pow-ml/README.md, ../pow-ml/STATUS.md; end with backend + frontend tests, type checks, lint, update STATUS.md, commit, push to origin v2. Never push to main.
-- AI only through pow_ml.interface.PredictorProtocol from backend/ai/services.py. Missing contract feature → docs/CONTRACT_REQUESTS.md, never a workaround.
-- No external AI APIs. The AI suggests, a human decides.
+- One session works on both repos: ~/code/pow (this app, branch `main`) and ~/code/pow-ml (POW's AI, branch `main`). Both are read + write.
+- `main` is v2. v1 is archived (tag `v1-final`, branch `v1-archive`) and not maintained. Push to `main` after each step; use a short-lived branch + PR only for risky multi-commit work.
+- Contract: `pow_ml/schemas.py`, `interface.py`, `events.py` change only in pow-ml, released as a tag with CHANGELOG "Contract changes" + migration notes. Then bump the app pin deliberately (CI `ref:` + `backend/uv.lock --locked`). Never edit pow-ml from inside the app, never pin a moving branch.
+- AI only through `pow_ml.interface.PredictorProtocol` from `backend/ai/services.py`. Features are computed only in `pow_ml/features/`.
+- No external AI APIs. The AI suggests, a human decides; every score labelled AI or Rules; no demographic features. On AI failure fall back to rules with a logged reason.
+- Synthetic data is flagged everywhere and never published as real. Model gates are in docs/V2_BRIEF.md and pow-ml/STATUS.md.
+- Every step ends with: tests, type checks, lint in the touched repo(s); update STATUS.md (and pow-ml CHANGELOG.md for releases); commit; push; check CI in GitHub Actions.
+- Python 3.12, typed, ruff + strict mypy, no inline comments, short docstrings. TypeScript strict, ESLint clean.
+- Machine: keep caches and outputs on D:; never print, commit or log secrets (`backend/.env`, `pow-ml/.env`).
 - The full brief is in docs/V2_BRIEF.md.
