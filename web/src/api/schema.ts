@@ -940,25 +940,47 @@ export interface components {
        */
       publish?: boolean;
     };
-    /** EvidenceOut */
-    EvidenceOut: {
+    /** EvaluationOut */
+    EvaluationOut: {
       /** Id */
       id: number;
-      /** Kind */
-      kind: string;
-      /** File Name */
-      file_name: string;
-      /** Mime */
-      mime: string;
-      /** Size Bytes */
-      size_bytes: number;
-      /** Sha256 */
-      sha256: string;
+      /** Reviewer Name */
+      reviewer_name: string;
+      /** Scores */
+      scores: {
+        [key: string]: number;
+      };
+      /** Percent */
+      percent: number;
+      /** Feedback */
+      feedback: string;
+      /** Decision */
+      decision: string;
+      /** Recommend Interview */
+      recommend_interview: boolean;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+    };
+    /** EvidenceCheckOut */
+    EvidenceCheckOut: {
+      /** Id */
+      id: number;
+      /** Kind */
+      kind: string;
+      /** Url */
+      url: string;
+      /** Result */
+      result: {
+        [key: string]: unknown;
+      };
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string;
     };
     /** HistoryOut */
     HistoryOut: {
@@ -1008,7 +1030,7 @@ export interface components {
       /** History */
       history: components["schemas"]["HistoryOut"][];
       /** Evidence Checks */
-      evidence_checks: components["schemas"]["EvidenceOut"][];
+      evidence_checks: components["schemas"]["EvidenceCheckOut"][];
     };
     /** WorkspaceOut */
     WorkspaceOut: {
@@ -1027,6 +1049,10 @@ export interface components {
       editable: boolean;
       /** Can Submit */
       can_submit: boolean;
+      /** Evaluations */
+      evaluations: components["schemas"]["EvaluationOut"][];
+      /** Certificate Id */
+      certificate_id: string | null;
     };
     /** DraftIn */
     DraftIn: {
@@ -1068,30 +1094,6 @@ export interface components {
       /** Submitted At */
       submitted_at: string | null;
     };
-    /** EvaluationOut */
-    EvaluationOut: {
-      /** Id */
-      id: number;
-      /** Reviewer Name */
-      reviewer_name: string;
-      /** Scores */
-      scores: {
-        [key: string]: number;
-      };
-      /** Percent */
-      percent: number;
-      /** Feedback */
-      feedback: string;
-      /** Decision */
-      decision: string;
-      /** Recommend Interview */
-      recommend_interview: boolean;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-    };
     /** ReviewDetailOut */
     ReviewDetailOut: {
       /** Id */
@@ -1117,7 +1119,7 @@ export interface components {
       /** Supporting Links */
       supporting_links: string[];
       /** Evidence Checks */
-      evidence_checks: components["schemas"]["EvidenceOut"][];
+      evidence_checks: components["schemas"]["EvidenceCheckOut"][];
       /** Evaluations */
       evaluations: components["schemas"]["EvaluationOut"][];
       /** Rubric Keys */
@@ -1758,6 +1760,26 @@ export interface components {
       status: string;
       /** Verified At */
       verified_at: string | null;
+    };
+    /** EvidenceOut */
+    EvidenceOut: {
+      /** Id */
+      id: number;
+      /** Kind */
+      kind: string;
+      /** File Name */
+      file_name: string;
+      /** Mime */
+      mime: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Sha256 */
+      sha256: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** RequestOut */
     RequestOut: {

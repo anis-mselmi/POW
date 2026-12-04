@@ -316,3 +316,15 @@ def test_changing_a_stored_field_breaks_the_signature(banks: None) -> None:
     other = UserFactory(email="someone-else@example.com")
     Certificate.objects.filter(pk=certificate.pk).update(engineer=other)
     assert Client().get(f"/api/verify/{issued['public_id']}", {"code": code}).json()["valid"] is False
+
+
+def test_engineer_workspace_shows_feedback_then_the_certificate(banks: None) -> None:
+    submission, reviewer = accepted_submission()
+    engineer_client = as_user(submission.engineer)
+    url = f"/api/challenges/{submission.challenge_id}/workspace"
+    before = engineer_client.get(url).json()
+    assert [e["decision"] for e in before["evaluations"]] == ["accepted"]
+    assert before["evaluations"][0]["reviewer_name"] == reviewer.name
+    assert before["certificate_id"] is None
+    public_id = as_user(reviewer).post(f"/api/reviewer/submissions/{submission.pk}/certificate").json()["public_id"]
+    assert engineer_client.get(url).json()["certificate_id"] == public_id

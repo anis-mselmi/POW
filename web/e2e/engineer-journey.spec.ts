@@ -22,7 +22,7 @@ async function answerAll(page: Page, questions: FixtureQuestion[], correct: bool
   await page.getByRole('button', { name: /Submit answers/ }).click()
 }
 
-test('engineer finds a match, applies, fails then passes the quiz on the server clock', async ({ page }) => {
+test('engineer finds a match, applies, passes the quiz on the server clock and submits a solution', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('button', { name: /Yasmine Ben Ali/ }).click()
   await expect(page).toHaveURL(/\/engineer$/)
@@ -54,5 +54,23 @@ test('engineer finds a match, applies, fails then passes the quiz on the server 
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Qualification passed' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Enter challenge workspace/ })).toBeVisible()
+  await page.getByRole('link', { name: /Enter challenge workspace/ }).click()
+
+  await expect(page.getByText('0% complete')).toBeVisible()
+  await page.getByRole('button', { name: 'Reproduce the baseline with the k6 script' }).click()
+  await expect(page.getByText('20% complete')).toBeVisible()
+  await page.getByRole('link', { name: /Submit solution/ }).click()
+  await page.getByLabel(/GitHub pull request URL/).fill('not-a-url')
+  await page.getByLabel('Technical explanation').fill('Removed N+1 queries with a fetch join, added a composite index and cached hot readings in Redis.')
+  await page.getByRole('button', { name: /Submit for review/ }).click()
+  await expect(page.getByText(/Enter a GitHub pull request URL/)).toBeVisible()
+  await page.getByLabel(/GitHub pull request URL/).fill('https://github.com/pow-demo/novagrid-readings-api/pull/3')
+  await page.getByRole('button', { name: /Submit for review/ }).click()
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+
+  await expect(page.getByText('Submitted', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/Submission locked while under review/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('20% complete')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Status timeline' })).toBeVisible()
 })

@@ -8,6 +8,7 @@ from pydantic import Field
 from accounts.models import User
 from accounts.permissions import current_user, require_roles
 from accounts.roles import Role
+from certificates.models import Certificate
 from challenges.models import Challenge, Milestone
 from companies.models import CompanyMembership
 from core.errors import not_found
@@ -38,7 +39,7 @@ class DraftIn(Schema):
         )
 
 
-class EvidenceOut(Schema):
+class EvidenceCheckOut(Schema):
     id: int
     kind: str
     url: str
@@ -64,7 +65,7 @@ class SubmissionOut(Schema):
     milestones_done: list[int]
     submitted_at: datetime | None
     history: list[HistoryOut]
-    evidence_checks: list[EvidenceOut]
+    evidence_checks: list[EvidenceCheckOut]
 
 
 class MilestoneStateOut(Schema):
@@ -72,17 +73,6 @@ class MilestoneStateOut(Schema):
     position: int
     title: str
     done: bool
-
-
-class WorkspaceOut(Schema):
-    challenge_id: int
-    title: str
-    milestones: list[MilestoneStateOut]
-    reference_repo: str
-    reference_figma: str
-    submission: SubmissionOut | None
-    editable: bool
-    can_submit: bool
 
 
 class ScoresIn(Schema):
@@ -112,6 +102,19 @@ class EvaluationOut(Schema):
     created_at: datetime
 
 
+class WorkspaceOut(Schema):
+    challenge_id: int
+    title: str
+    milestones: list[MilestoneStateOut]
+    reference_repo: str
+    reference_figma: str
+    submission: SubmissionOut | None
+    editable: bool
+    can_submit: bool
+    evaluations: list[EvaluationOut]
+    certificate_id: str | None
+
+
 class ReviewQueueItem(Schema):
     id: int
     challenge_id: int
@@ -133,13 +136,15 @@ class ReviewDetailOut(Schema):
     figma_url: str
     explanation: str
     supporting_links: list[str]
-    evidence_checks: list[EvidenceOut]
+    evidence_checks: list[EvidenceCheckOut]
     evaluations: list[EvaluationOut]
     rubric_keys: list[str]
 
 
-def _evidence_out(check: EvidenceCheck) -> EvidenceOut:
-    return EvidenceOut(id=check.pk, kind=check.kind, url=check.url, result=check.result, checked_at=check.checked_at)
+def _evidence_out(check: EvidenceCheck) -> EvidenceCheckOut:
+    return EvidenceCheckOut(
+        id=check.pk, kind=check.kind, url=check.url, result=check.result, checked_at=check.checked_at
+    )
 
 
 def _history_out(submission: Submission) -> list[HistoryOut]:
@@ -181,7 +186,22 @@ def _workspace(challenge: Challenge, user: User) -> WorkspaceOut:
         submission=_submission_out(submission) if submission else None,
         editable=editable,
         can_submit=can_submit,
+        evaluations=[_evaluation_out(e) for e in _engineer_evaluations(submission)],
+        certificate_id=_certificate_id(submission),
     )
+
+
+def _engineer_evaluations(submission: Submission | None) -> list[Evaluation]:
+    """The reviews of the engineer's own submission, newest first. Feedback is part of the product, not hidden."""
+    if submission is None:
+        return []
+    return list(Evaluation.objects.filter(submission=submission).select_related("reviewer").order_by("-created_at"))
+
+
+def _certificate_id(submission: Submission | None) -> str | None:
+    if submission is None:
+        return None
+    return Certificate.objects.filter(submission=submission).values_list("public_id", flat=True).first()
 
 
 def _challenge_for(challenge_id: int) -> Challenge:
