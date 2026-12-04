@@ -784,6 +784,65 @@
         ]
       }
     },
+    "/api/me/applications": {
+      "get": {
+        "operationId": "accounts_portfolio_api_my_applications",
+        "summary": "Your applications, newest first",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyApplicationOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "engineer"
+        ]
+      }
+    },
+    "/api/engineers/{engineer_id}/portfolio": {
+      "get": {
+        "operationId": "accounts_portfolio_api_portfolio",
+        "summary": "Verified work of an engineer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "engineer_id",
+            "schema": {
+              "title": "Engineer Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Only verified facts: accepted contributions, issued certificates and quiz-measured skill levels.",
+        "tags": [
+          "engineer"
+        ]
+      }
+    },
     "/api/company/challenges": {
       "get": {
         "operationId": "challenges_company_api_list_own",
@@ -4149,6 +4208,166 @@
           "question_count"
         ],
         "title": "BankOut",
+        "type": "object"
+      },
+      "MyApplicationOut": {
+        "properties": {
+          "challenge_id": {
+            "title": "Challenge Id",
+            "type": "integer"
+          },
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "submission_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Status"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "challenge_title",
+          "company_name",
+          "status",
+          "applied_at",
+          "submission_status"
+        ],
+        "title": "MyApplicationOut",
+        "type": "object"
+      },
+      "PortfolioCertificateOut": {
+        "properties": {
+          "public_id": {
+            "title": "Public Id",
+            "type": "string"
+          },
+          "challenge_title": {
+            "title": "Challenge Title",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "overall_score": {
+            "title": "Overall Score",
+            "type": "integer"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "public_id",
+          "challenge_title",
+          "company_name",
+          "overall_score",
+          "technologies",
+          "issued_at"
+        ],
+        "title": "PortfolioCertificateOut",
+        "type": "object"
+      },
+      "PortfolioOut": {
+        "properties": {
+          "engineer_id": {
+            "title": "Engineer Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "specialization": {
+            "title": "Specialization",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "accepted_contributions": {
+            "title": "Accepted Contributions",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioSkillOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioCertificateOut"
+            },
+            "title": "Certificates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engineer_id",
+          "name",
+          "headline",
+          "specialization",
+          "synthetic",
+          "accepted_contributions",
+          "skills",
+          "certificates"
+        ],
+        "title": "PortfolioOut",
+        "type": "object"
+      },
+      "PortfolioSkillOut": {
+        "properties": {
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "number"
+          }
+        },
+        "required": [
+          "skill",
+          "level"
+        ],
+        "title": "PortfolioSkillOut",
         "type": "object"
       },
       "OwnChallengeOut": {

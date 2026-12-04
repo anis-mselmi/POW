@@ -95,6 +95,17 @@ export interface paths {
     /** Qualification quiz banks a challenge can use */
     get: operations["quizzes_api_list_banks"];
   };
+  "/api/me/applications": {
+    /** Your applications, newest first */
+    get: operations["accounts_portfolio_api_my_applications"];
+  };
+  "/api/engineers/{engineer_id}/portfolio": {
+    /**
+     * Verified work of an engineer
+     * @description Only verified facts: accepted contributions, issued certificates and quiz-measured skill levels.
+     */
+    get: operations["accounts_portfolio_api_portfolio"];
+  };
   "/api/company/challenges": {
     /** All challenges of the owning company */
     get: operations["challenges_company_api_list_own"];
@@ -877,6 +888,68 @@ export interface components {
       title: string;
       /** Question Count */
       question_count: number;
+    };
+    /** MyApplicationOut */
+    MyApplicationOut: {
+      /** Challenge Id */
+      challenge_id: number;
+      /** Challenge Title */
+      challenge_title: string;
+      /** Company Name */
+      company_name: string;
+      /** Status */
+      status: string;
+      /**
+       * Applied At
+       * Format: date-time
+       */
+      applied_at: string;
+      /** Submission Status */
+      submission_status: string | null;
+    };
+    /** PortfolioCertificateOut */
+    PortfolioCertificateOut: {
+      /** Public Id */
+      public_id: string;
+      /** Challenge Title */
+      challenge_title: string;
+      /** Company Name */
+      company_name: string;
+      /** Overall Score */
+      overall_score: number;
+      /** Technologies */
+      technologies: string[];
+      /**
+       * Issued At
+       * Format: date-time
+       */
+      issued_at: string;
+    };
+    /** PortfolioOut */
+    PortfolioOut: {
+      /** Engineer Id */
+      engineer_id: number;
+      /** Name */
+      name: string;
+      /** Headline */
+      headline: string;
+      /** Specialization */
+      specialization: string;
+      /** Synthetic */
+      synthetic: boolean;
+      /** Accepted Contributions */
+      accepted_contributions: number;
+      /** Skills */
+      skills: components["schemas"]["PortfolioSkillOut"][];
+      /** Certificates */
+      certificates: components["schemas"]["PortfolioCertificateOut"][];
+    };
+    /** PortfolioSkillOut */
+    PortfolioSkillOut: {
+      /** Skill */
+      skill: string;
+      /** Level */
+      level: number;
     };
     /** OwnChallengeOut */
     OwnChallengeOut: {
@@ -2592,6 +2665,36 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["BankOut"][];
+        };
+      };
+    };
+  };
+  /** Your applications, newest first */
+  accounts_portfolio_api_my_applications: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MyApplicationOut"][];
+        };
+      };
+    };
+  };
+  /**
+   * Verified work of an engineer
+   * @description Only verified facts: accepted contributions, issued certificates and quiz-measured skill levels.
+   */
+  accounts_portfolio_api_portfolio: {
+    parameters: {
+      path: {
+        engineer_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PortfolioOut"];
         };
       };
     };

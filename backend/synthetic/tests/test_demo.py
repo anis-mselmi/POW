@@ -183,3 +183,15 @@ def test_signed_in_user_can_rename_their_account(demo: None) -> None:
         Client().put("/api/auth/me", data=json.dumps({"name": "X Y"}), content_type="application/json").status_code
         == 401
     )
+
+
+def test_my_applications_and_portfolio(demo: None) -> None:
+    yasmine = _demo_client("yasmine@demo.pow.example")
+    apps = yasmine.get("/api/me/applications").json()
+    a11y = next(a for a in apps if a["challenge_title"].startswith("Accessibility audit"))
+    assert a11y["status"] == "completed" and a11y["submission_status"] == "accepted"
+    engineer_id = User.objects.get(email="yasmine@demo.pow.example").pk
+    portfolio = _demo_client("leila@novagrid.example").get(f"/api/engineers/{engineer_id}/portfolio").json()
+    assert [c["public_id"] for c in portfolio["certificates"]] == ["POW-2026-0412"]
+    assert portfolio["accepted_contributions"] == 1 and portfolio["synthetic"] is True
+    assert Client().get(f"/api/engineers/{engineer_id}/portfolio").status_code == 401

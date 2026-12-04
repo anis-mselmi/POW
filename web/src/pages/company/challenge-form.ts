@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import type { Challenge, ChallengeCategory, Difficulty, EngineeringField } from '@/types'
-import type { ChallengeInput } from '@/store/app-store'
+import type { ChallengeCategory, Difficulty, EngineeringField } from '@/types'
 import { isFigmaUrl, isRepoUrl } from '@/lib/validation'
 import type { ChallengeDetailOut } from '@/api/challenges'
 import type { ChallengeCheckIn, ChallengeIn } from '@/api/company'
@@ -45,58 +44,6 @@ export const challengeSchema = z
 export type ChallengeFormValues = z.infer<typeof challengeSchema>
 
 const split = (v: string, sep = '\n') => v.split(sep).map((s) => s.trim()).filter(Boolean)
-
-export function toChallengeInput(v: ChallengeFormValues): ChallengeInput {
-  return {
-    title: v.title.trim(),
-    summary: v.summary.trim(),
-    description: v.description.trim(),
-    field: v.field,
-    category: v.category,
-    difficulty: v.difficulty,
-    technologies: split(v.technologies, ','),
-    estimatedHours: v.estimatedHours,
-    maxEffortHours: v.maxEffortHours,
-    compensation: { type: v.compensationType, amount: v.compensationType === 'unpaid' ? 0 : v.compensationAmount, currency: v.currency },
-    deadline: new Date(`${v.deadline}T23:59:00`).toISOString(),
-    quizId: v.quizId,
-    requirements: split(v.requirements),
-    evaluationCriteria: split(v.evaluationCriteria),
-    submissionInstructions: split(v.submissionInstructions),
-    milestones: split(v.milestones),
-    referenceRepo: v.referenceRepo || undefined,
-    referenceFigma: v.referenceFigma || undefined,
-    vacancyId: v.vacancyId && v.vacancyId !== 'none' ? v.vacancyId : undefined,
-    recruitmentOpportunity: v.recruitmentOpportunity,
-  }
-}
-
-export function fromChallenge(c: Challenge): ChallengeFormValues {
-  return {
-    title: c.title,
-    summary: c.summary,
-    description: c.description,
-    field: c.field,
-    category: c.category,
-    difficulty: c.difficulty,
-    technologies: c.technologies.join(', '),
-    estimatedHours: c.estimatedHours,
-    maxEffortHours: c.maxEffortHours,
-    compensationType: c.compensation.type,
-    compensationAmount: c.compensation.amount,
-    currency: c.compensation.currency,
-    deadline: c.deadline.slice(0, 10),
-    quizId: c.quizId,
-    requirements: c.requirements.join('\n'),
-    evaluationCriteria: c.evaluationCriteria.join('\n'),
-    submissionInstructions: c.submissionInstructions.join('\n'),
-    milestones: c.milestones.join('\n'),
-    referenceRepo: c.referenceRepo ?? '',
-    referenceFigma: c.referenceFigma ?? '',
-    vacancyId: c.vacancyId ?? 'none',
-    recruitmentOpportunity: c.recruitmentOpportunity,
-  }
-}
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 

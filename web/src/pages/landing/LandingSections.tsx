@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { useApplicantCount } from '@/hooks/use-session'
+import { SAMPLE_CARDS, SAMPLE_CERTIFICATE } from './sample'
 import { RECRUITMENT_STAGES } from '@/lib/workflow'
 import { STAGE_LABEL } from '@/lib/format'
 import { Button } from '@/components/ui/button'
@@ -136,21 +135,17 @@ export function Audiences() {
 }
 
 export function MarketplacePreview() {
-  const challenges = useAppStore((s) => s.challenges)
-  const companies = useAppStore((s) => s.companies)
-  const count = useApplicantCount()
-  const preview = challenges.filter((c) => c.status === 'published').slice(0, 6)
   return (
-    <Section id="marketplace" n="04" eyebrow="Marketplace" title="Real problems, from real teams." intro="The companies and projects below are fictional demo data — clearly labelled as such." tinted>
+    <Section id="marketplace" n="04" eyebrow="Marketplace" title="Real problems, from real teams." intro="The companies and projects below are fictional examples." tinted>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {preview.map((c, i) => (
-          <ChallengeCard key={c.id} challenge={c} company={companies.find((x) => x.id === c.companyId)} applicants={count(c)} index={i} />
+        {SAMPLE_CARDS.map((c, i) => (
+          <ChallengeCard key={c.challenge.id} challenge={c.challenge} company={c.company} applicants={c.applicants} index={i} href="/challenges" />
         ))}
       </div>
       <div className="mt-10">
         <Button asChild size="lg" className="h-12 rounded-[3px] bg-foreground px-6 text-background hover:bg-foreground/85">
           <Link to="/challenges">
-            Browse all {challenges.filter((c) => c.status === 'published').length} challenges <ArrowRight />
+            Browse all challenges <ArrowRight />
           </Link>
         </Button>
       </div>
@@ -213,29 +208,11 @@ export function IntegrationsConcept() {
 }
 
 export function CertificatesAndRecruitment() {
-  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'POW-2026-0398'))
-  const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))
-  const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
+  const cert = SAMPLE_CERTIFICATE
   return (
     <Section n="07" eyebrow="Recognition" title="Accepted work that opens doors." intro="Certificates are issued only after a contribution is accepted and a reviewer from the issuing company approves it. Nobody is ever marked hired automatically.">
       <div className="grid items-start gap-12 lg:grid-cols-[1.3fr_1fr]">
-        {cert && (
-          <CertificateDocument
-            certificate={{
-              publicId: cert.id,
-              engineerName: engineer?.fullName ?? '',
-              companyName: company?.name ?? '',
-              challengeTitle: cert.challengeTitle,
-              summary: cert.summary,
-              technologies: cert.technologies,
-              reviewerName: cert.reviewerName,
-              overallScore: cert.overallScore,
-              issuedAt: cert.issuedAt,
-              verifyUrl: `${window.location.origin}/verify/${cert.id}`,
-              synthetic: true,
-            }}
-          />
-        )}
+        <CertificateDocument certificate={{ ...cert, verifyUrl: `${window.location.origin}/verify/${cert.publicId}`, synthetic: true }} />
         <div>
           <div className="eyebrow text-foreground">Recruitment stages</div>
           <ol className="mt-4 border-t border-foreground/80">
@@ -254,12 +231,12 @@ export function CertificatesAndRecruitment() {
 }
 
 const FAQ = [
-  ['Is POW a real platform?', 'It is a hackathon prototype with two explicit modes. Demo mode runs entirely in your browser with fictional data. Live mode adds a real backend: authenticated accounts, Gemini-powered matching, OAuth integrations, company verification and moderation records.'],
+  ['Is POW a real platform?', 'POW runs on its own backend: real accounts, company verification by administrators, server-timed quizzes, company reviews and signed certificates. It is in an early pilot.'],
   ['Are challenges unpaid work?', 'Every challenge shows compensation and a maximum effort. Only open-source challenges may be unpaid, and unpaid challenges above 8 hours are flagged for moderators.'],
-  ['Is the matching real AI?', 'In live mode, yes: profiles and challenges are embedded with Google’s gemini-embedding-001 and compared semantically, combined with explicit eligibility and difficulty rules. If the AI provider is unavailable, a rule-based fallback is used and labelled as such. Demo mode always uses the rule-based algorithm.'],
-  ['Does a merged pull request prove I wrote it?', 'No. In live mode we check that the PR was opened by your OAuth-connected GitHub account and record merge and review status — but company review remains mandatory.'],
-  ['Can a certificate be verified independently?', 'Not yet. The verification page reads POW’s own records. A production version would need signed credentials and a trusted issuer registry.'],
-  ['Does passing a quiz mean I am hired?', 'No. Quizzes only unlock a challenge workspace. Hiring decisions are always made by a recruiter.'],
+  ['Is the matching real AI?', 'Matching uses POW’s own models, never an external AI service. Until a model has proven itself on real pilot data, a transparent rule-based ranking is used, and every score is labelled AI or Rules with its reasons and missing skills.'],
+  ['Does a merged pull request prove I wrote it?', 'Not on its own. POW checks that public links are reachable and records the result; authorship stays marked as unverified until account connections exist, and company review is always required.'],
+  ['Can a certificate be verified independently?', 'Yes, against POW’s server: each certificate link carries a code signed by POW, and anyone can check it on the verification page. A forged or edited code fails.'],
+  ['Does passing a quiz mean I am hired?', 'No. Quizzes only unlock a challenge workspace. Hiring decisions are always made by a recruiter, and a hire needs a recorded offer.'],
 ]
 
 export function FaqSection() {

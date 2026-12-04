@@ -1,22 +1,10 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { api, unwrap } from './client'
 import type { components } from './schema'
-import { useAppStore } from '@/store/app-store'
 
 export type ApiUser = components['schemas']['UserOut']
 
 export const meKey = ['auth', 'me'] as const
-
-/** Points the legacy store at the store user with the same email, so pages not yet on the API follow the session. */
-export function syncStoreUser(user: ApiUser | null): void {
-  const state = useAppStore.getState()
-  if (!user) {
-    if (state.currentUserId) state.logout()
-    return
-  }
-  const match = state.users.find((u) => u.email.toLowerCase() === user.email.toLowerCase())
-  if (match && match.id !== state.currentUserId) state.login(match.id)
-}
 
 async function fetchMe(): Promise<ApiUser | null> {
   return unwrap(await api.GET('/api/auth/me')).user ?? null
@@ -26,10 +14,14 @@ export function useMe() {
   return useQuery({ queryKey: meKey, queryFn: fetchMe, staleTime: 60_000 })
 }
 
+/** Everything except the session itself is refetched for the new identity; mounted views keep their observers. */
+function resetUserData(client: QueryClient): Promise<void> {
+  return client.resetQueries({ predicate: (q) => q.queryKey[0] !== meKey[0] })
+}
+
 async function afterSignIn(client: QueryClient, user: ApiUser): Promise<ApiUser> {
-  client.clear()
   client.setQueryData(meKey, user)
-  syncStoreUser(user)
+  void resetUserData(client)
   return user
 }
 
@@ -45,7 +37,6 @@ export async function passwordSignIn(client: QueryClient, email: string, passwor
 
 export async function signOut(client: QueryClient): Promise<void> {
   await api.POST('/api/auth/logout')
-  client.clear()
   client.setQueryData(meKey, null)
-  syncStoreUser(null)
+  void resetUserData(client)
 }

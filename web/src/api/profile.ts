@@ -24,3 +24,15 @@ export function useSaveEngineerProfile() {
 export function useMySkills() {
   return useQuery({ queryKey: ['my-skills'], queryFn: async () => unwrap(await api.GET('/api/me/skills')) })
 }
+
+export function useMyApplications() {
+  return useQuery({ queryKey: ['my-applications'], queryFn: async () => unwrap(await api.GET('/api/me/applications')) })
+}
+
+export function usePortfolio(engineerId: number) {
+  return useQuery({
+    queryKey: ['portfolio', engineerId],
+    enabled: Number.isInteger(engineerId) && engineerId > 0,
+    queryFn: async () => unwrap(await api.GET('/api/engineers/{engineer_id}/portfolio', { params: { path: { engineer_id: engineerId } } })),
+  })
+}

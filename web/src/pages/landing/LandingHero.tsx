@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { formatDate, rubricAverage } from '@/lib/format'
+import { SAMPLE_CERTIFICATE } from './sample'
+import { formatDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 
 const LEDGER: [string, string][] = [
@@ -22,11 +22,7 @@ function ReceiptLine({ label, value, mark, delay }: { label: string; value: stri
 }
 
 function EvidenceReceipt() {
-  const cert = useAppStore((s) => s.certificates.find((c) => c.id === 'POW-2026-0398'))
-  const evaluation = useAppStore((s) => s.evaluations.find((e) => e.submissionId === cert?.submissionId))
-  const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
-  const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))
-  if (!cert) return null
+  const cert = SAMPLE_CERTIFICATE
   const perforation = 'radial-gradient(circle at 8px 0, transparent 6px, #000 6.5px) top / 16px 51% repeat-x, radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) bottom / 16px 51% repeat-x'
   return (
     <div className="relative mx-auto w-full max-w-[380px] rotate-[1.5deg] transition-transform duration-500 hover:rotate-0">
@@ -40,14 +36,14 @@ function EvidenceReceipt() {
         </div>
         <div className="mt-3 font-[family-name:var(--font-display)] text-[22px] font-bold leading-tight tracking-tight">{cert.challengeTitle}</div>
         <div className="text-[#66645d]">
-          {engineer?.fullName} → {company?.name}
+          {cert.engineerName} → {cert.companyName}
         </div>
         <div className="my-4 border-t border-dashed border-[#17181b]/30" />
         <ReceiptLine label="Qualification quiz" value="100 / 100" delay={200} />
         <ReceiptLine label="Pull request #7" value="merged" delay={320} />
         <ReceiptLine label="p95 latency" value="1.8 s → 210 ms" delay={440} />
-        <ReceiptLine label="Reviewer score" value={`${evaluation ? rubricAverage(evaluation.scores) : cert.overallScore} / 100`} delay={560} />
-        <ReceiptLine label="Certificate" value={cert.id} mark delay={680} />
+        <ReceiptLine label="Reviewer score" value={`${cert.overallScore} / 100`} delay={560} />
+        <ReceiptLine label="Certificate" value={cert.publicId} mark delay={680} />
         <ReceiptLine label="Interview" value="accepted" delay={800} />
         <div className="my-4 border-t border-dashed border-[#17181b]/30" />
         <div className="flex items-end justify-between gap-4">
@@ -57,7 +53,7 @@ function EvidenceReceipt() {
             Issued {formatDate(cert.issuedAt)}
           </div>
           <div className="flex h-9 items-end gap-[2px]" aria-hidden>
-            {cert.id
+            {cert.publicId
               .replace(/\D/g, '')
               .split('')
               .concat('3', '9', '1', '7', '2')
@@ -68,10 +64,10 @@ function EvidenceReceipt() {
         </div>
       </div>
       <Link
-        to={`/verify/${cert.id}`}
+        to={`/verify/${cert.publicId}`}
         className="absolute -bottom-4 -left-4 rotate-[-4deg] bg-foreground px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-background transition-transform hover:rotate-0"
       >
-        verify → /{cert.id}
+        verify → /{cert.publicId}
       </Link>
     </div>
   )

@@ -6,7 +6,6 @@ const WEB_PORT = 5199
 /** E2E against the real API: Django on a dedicated database, reseeded with seed_demo on every run, behind the Vite proxy. */
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: /live-.*.spec.ts/,
   timeout: 120_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
@@ -36,7 +35,7 @@ export default defineConfig({
       command: `npm run dev -- --port ${WEB_PORT} --strictPort`,
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
-      env: { VITE_APP_MODE: 'demo', API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` },
+      env: { API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` },
       timeout: 120_000,
     },
   ],

@@ -5,9 +5,6 @@ import { AppShell } from '@/components/layout/AppShell'
 import { BareLayout, PublicLayout } from '@/components/layout/PublicLayout'
 import { RequireAuth, RequireRole } from '@/components/layout/Guards'
 import { useApplyTheme } from '@/hooks/use-theme'
-import { useEffect } from 'react'
-import { useLiveSession } from '@/services/live-session'
-import { syncStoreUser, useMe } from '@/api/session'
 import type { Role } from '@/types'
 
 const LandingPage = lazy(() => import('@/pages/landing/LandingPage'))
@@ -40,7 +37,6 @@ const NotificationsPage = lazy(() => import('@/pages/account/NotificationsPage')
 const SettingsPage = lazy(() => import('@/pages/account/SettingsPage'))
 const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
-const LiveAccountPage = lazy(() => import('@/pages/account/LiveAccountPage'))
 const CompanyVerificationPage = lazy(() => import('@/pages/company/CompanyVerificationPage'))
 
 function PageFallback() {
@@ -53,14 +49,6 @@ function PageFallback() {
 
 function Root() {
   useApplyTheme()
-  const init = useLiveSession((s) => s.init)
-  useEffect(() => {
-    void init()
-  }, [init])
-  const me = useMe()
-  useEffect(() => {
-    if (me.isSuccess) syncStoreUser(me.data)
-  }, [me.isSuccess, me.data])
   return (
     <>
       <ScrollRestoration />
@@ -116,7 +104,6 @@ const routes = [
           { path: '/admin', element: role(['admin'], <AdminDashboard />) },
           { path: '/notifications', element: auth(<NotificationsPage />) },
           { path: '/settings', element: auth(<SettingsPage />) },
-          { path: '/account', element: auth(<LiveAccountPage />) },
           { path: '/company/verification', element: role(['company'], <CompanyVerificationPage />) },
         ],
       },

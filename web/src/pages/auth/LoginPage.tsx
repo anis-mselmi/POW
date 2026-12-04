@@ -5,19 +5,17 @@ import { z } from 'zod'
 import { ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAppStore } from '@/store/app-store'
 import { passwordSignIn } from '@/api/session'
-import { useSwitchUser } from '@/hooks/use-switch-user'
-import { featuredDemoUserIds } from '@/data/people'
+import { primaryRole, useSwitchUser } from '@/hooks/use-switch-user'
+import { featured, useDemoAccounts, type DemoAccount } from '@/api/demo'
 import { ROLE_HOME, ROLE_LABEL } from '@/lib/format'
-import type { Role, User } from '@/types'
+import type { Role } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { UserAvatar } from '@/components/shared/Avatars'
-import { PrototypeNotice } from '@/components/shared/Blocks'
 import { AuthFrame } from './AuthFrame'
 
 const schema = z.object({
@@ -27,7 +25,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 
 export default function LoginPage() {
-  const users = useAppStore((s) => s.users)
+  const demo = useDemoAccounts()
   const switchUser = useSwitchUser()
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -35,7 +33,7 @@ export default function LoginPage() {
   const next = params.get('next')
   const { register, handleSubmit, setError, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } })
 
-  const go = (u: User) => void switchUser(u, { to: next && next.startsWith('/') ? next : ROLE_HOME[u.role] })
+  const go = (u: DemoAccount) => void switchUser(u, { to: next && next.startsWith('/') ? next : ROLE_HOME[primaryRole(u.roles)] })
 
   const onSubmit = async (v: Values) => {
     try {
@@ -48,7 +46,7 @@ export default function LoginPage() {
     }
   }
 
-  const featured = featuredDemoUserIds.map((id) => users.find((u) => u.id === id)).filter((u): u is User => !!u)
+  const quick = featured(demo.data ?? [])
 
   return (
     <AuthFrame title="Sign in" subtitle="Sign in with your account, or pick a demo account below (dev only).">
@@ -68,25 +66,28 @@ export default function LoginPage() {
             Sign in <ArrowRight />
           </Button>
         </form>
+        {quick.length > 0 && (
+        <>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <Separator className="flex-1" /> Quick demo accounts <Separator className="flex-1" />
+          <Separator className="flex-1" /> Quick demo accounts (development) <Separator className="flex-1" />
         </div>
         <div className="grid gap-2">
-          {featured.map((u) => (
-            <button key={u.id} onClick={() => go(u)} className="flex items-center gap-3 rounded-lg border p-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent">
-              <UserAvatar name={u.name} color={u.avatarColor} size="sm" />
+          {quick.map((u) => (
+            <button key={u.email} onClick={() => go(u)} className="flex items-center gap-3 rounded-lg border p-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent">
+              <UserAvatar name={u.name} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{u.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">{u.email}</span>
               </span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{ROLE_LABEL[u.role]}</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{ROLE_LABEL[primaryRole(u.roles)]}</span>
             </button>
           ))}
         </div>
-        <PrototypeNotice>Simulated authentication. Passwords are not checked or stored. Do not enter real credentials.</PrototypeNotice>
+        </>
+        )}
       </Card>
       <p className="mt-4 text-center text-sm text-muted-foreground">
-        New here? <Link to="/register" className="font-medium text-primary hover:underline">Create a demo account</Link> · <Link to="/select-role" className="font-medium text-primary hover:underline">All demo accounts</Link>
+        New here? <Link to="/register" className="font-medium text-primary hover:underline">Create an account</Link>
       </p>
     </AuthFrame>
   )

@@ -2,7 +2,6 @@ import { AlertTriangle, ExternalLink } from 'lucide-react'
 import type { EvidenceCheck, FigmaEvidenceResult, PrEvidenceResult } from '@/types'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { isLive } from '@/services/api'
 
 type Tone = 'good' | 'warn' | 'bad' | 'neutral'
 const TONE: Record<Tone, string> = { good: 'bg-teal text-teal-foreground', warn: 'bg-warning text-white', bad: 'bg-destructive text-white', neutral: 'border border-foreground/30 text-foreground' }
@@ -83,7 +82,7 @@ export function EvidencePanel({ checks }: { checks?: EvidenceCheck[] }) {
   if (!checks || checks.length === 0) {
     return (
       <p className="border-l-[3px] border-foreground/20 pl-3 text-sm text-muted-foreground">
-        {isLive ? 'No server-side evidence check recorded for this submission (submitted without a live session, or before checks existed).' : 'Demo mode: evidence links are not checked against GitHub or Figma.'}
+        No server-side evidence check recorded for this submission (submitted without a live session, or before checks existed).
       </p>
     )
   }

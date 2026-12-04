@@ -41,9 +41,10 @@ interface Props {
   saved?: boolean
   onToggleSave?: () => void
   index?: number
+  href?: string
 }
 
-export function ChallengeCard({ challenge, company, applicants, match, saved, onToggleSave, index = 0 }: Props) {
+export function ChallengeCard({ challenge, company, applicants, match, saved, onToggleSave, index = 0, href }: Props) {
   const days = daysUntil(challenge.deadline)
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: Math.min(index, 8) * 0.03 }}>
@@ -55,7 +56,7 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
               <span className="truncate">{company?.name}</span>
               {company && <CompanyBadge company={company} />}
             </div>
-            <Link to={`/challenges/${challenge.id}`} className="mt-0.5 block font-[family-name:var(--font-display)] text-[17px] font-bold leading-snug tracking-tight after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+            <Link to={href ?? `/challenges/${challenge.id}`} className="mt-0.5 block font-[family-name:var(--font-display)] text-[17px] font-bold leading-snug tracking-tight after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
               {challenge.title}
             </Link>
           </div>

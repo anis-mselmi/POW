@@ -163,3 +163,8 @@ export function useCachedMatch(challengeId: number): ApiMatch | undefined {
   const result = useQuery({ queryKey: ['matches'], enabled: false, queryFn: fetchMatches }).data
   return result?.status === 'ok' ? result.items.find((m) => m.challenge_id === challengeId) : undefined
 }
+
+/** The whole matches list fetched in this visit, or undefined. Never fetches. */
+export function useCachedMatches(): MatchesResult | undefined {
+  return useQuery({ queryKey: ['matches'], enabled: false, queryFn: fetchMatches }).data
+}

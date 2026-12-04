@@ -1,6 +1,4 @@
 import { api as client, unwrap } from '@/api/client'
-import { api } from './api'
-import type { EvidenceCheck } from '@/types'
 
 export type CompanyStatus = 'UNVERIFIED' | 'PENDING_REVIEW' | 'VERIFIED' | 'REJECTED' | 'MORE_INFORMATION_REQUIRED'
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'not-performed'
@@ -90,13 +88,6 @@ export const companyVerificationApi = {
     const out = unwrap(await client.POST('/api/company/verification/submit'))
     return { requestId: String(out.request_id), checks: out.checks as VerificationCheck[] }
   },
-}
-
-export const evidenceApi = {
-  githubPr: (input: { url: string; expectedRepoUrl?: string; challengeRef?: string; submissionRef?: string }) =>
-    api<Extract<EvidenceCheck, { kind: 'github-pr' }>['result']>('/api/verification/github-pr', { body: input }),
-  figmaFile: (input: { url: string; challengeRef?: string; submissionRef?: string }) =>
-    api<Extract<EvidenceCheck, { kind: 'figma-file' }>['result']>('/api/verification/figma-file', { body: input }),
 }
 
 export const STATUS_COPY: Record<CompanyStatus, { label: string; description: string }> = {

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Award, Bell, Briefcase, CalendarDays, CheckCheck, FileQuestion, Info, MessageSquareText, Send, Shield, ThumbsUp, Unlock, Upload, type LucideIcon } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
-import { useMyNotifications } from '@/hooks/use-session'
+import { useMarkRead, useNotifications } from '@/api/notifications'
 import { formatDateTime, timeAgo } from '@/lib/format'
 import type { NotificationKind } from '@/types'
 import { cn } from '@/lib/utils'
@@ -26,9 +25,10 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
 }
 
 export default function NotificationsPage() {
-  const notifications = useMyNotifications()
-  const markRead = useAppStore((s) => s.markNotificationRead)
-  const markAll = useAppStore((s) => s.markAllNotificationsRead)
+  const notifications = useNotifications()
+  const mark = useMarkRead()
+  const markRead = (id: number) => mark.mutate({ ids: [id] })
+  const markAll = () => mark.mutate({ all: true })
   const navigate = useNavigate()
   const [tab, setTab] = useState<'all' | 'unread'>('all')
   const unread = notifications.filter((n) => !n.read)
@@ -48,7 +48,7 @@ export default function NotificationsPage() {
         </TabsList>
       </Tabs>
       {shown.length === 0 ? (
-        <EmptyState icon={Bell} title={tab === 'unread' ? 'No unread notifications' : 'No notifications yet'} description="Actions across demo roles will show up here." />
+        <EmptyState icon={Bell} title={tab === 'unread' ? 'No unread notifications' : 'No notifications yet'} description="Updates about your applications, reviews and recruitment show up here." />
       ) : (
         <Card className="gap-0 divide-y p-0">
           {shown.map((n) => {

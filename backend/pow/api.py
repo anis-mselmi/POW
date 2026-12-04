@@ -3,6 +3,8 @@ from ninja import NinjaAPI
 from ninja.errors import ValidationError
 
 from accounts.api import router as auth_router
+from accounts.portfolio_api import applications_router as my_applications_router
+from accounts.portfolio_api import portfolio_router
 from accounts.profile_api import router as engineer_router
 from ai.api import candidates_router, draft_router, info_router, matches_router, skills_router
 from certificates.api import (
@@ -67,6 +69,8 @@ api.add_router("/challenges", challenges_router)
 api.add_router("/challenges", quiz_router)
 api.add_router("/quiz-attempts", quiz_attempts_router)
 api.add_router("/quizzes", quiz_banks_router)
+api.add_router("/me", my_applications_router)
+api.add_router("/engineers", portfolio_router)
 api.add_router("/company/challenges", company_challenges_router)
 api.add_router("/company", company_overview_router)
 api.add_router("/challenges", workspace_router)

@@ -1,7 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useAppStore } from '@/store/app-store'
 import { renderRoute } from '@/test/render'
 import { mockApi } from '@/test/api'
 import { RequireRole } from '@/components/layout/Guards'
@@ -9,25 +8,23 @@ import ChallengeFormPage from './company/ChallengeFormPage'
 import LoginPage from './auth/LoginPage'
 import VerifyPage from './certificates/VerifyPage'
 
-const s = () => useAppStore.getState()
-
-beforeEach(() => {
-  s().resetDemo()
-  s().logout()
-})
-
 describe('Role guards', () => {
   it('blocks the wrong role and offers a one-click switch', async () => {
-    s().login('u-eng-yasmine')
+    const rafael = { id: 7, email: 'rafael@novagrid.example', name: 'Rafael Costa', roles: ['reviewer'] }
+    let current: unknown = { id: 1, email: 'yasmine@demo.pow.example', name: 'Yasmine Ben Ali', roles: ['engineer'] }
     const api = mockApi({
-      'POST /api/auth/demo-login': { body: { user: { id: 7, email: 'rafael@novagrid.example', name: 'Rafael Costa', roles: ['reviewer'] } } },
+      'GET /api/auth/me': () => ({ body: { user: current } }),
+      'GET /api/auth/demo-accounts': { body: [{ email: rafael.email, name: rafael.name, roles: rafael.roles }] },
+      'POST /api/auth/demo-login': () => {
+        current = rafael
+        return { body: { user: rafael } }
+      },
     })
     const user = userEvent.setup()
     renderRoute(<RequireRole roles={['reviewer']}><h1>Reviewer area</h1></RequireRole>)
-    expect(screen.getByText(/This view is for Company Reviewer accounts/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Continue as Rafael Costa/ }))
+    expect(await screen.findByText(/This view is for Company Reviewer accounts/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /Continue as Rafael Costa/ }))
     expect(await screen.findByRole('heading', { name: 'Reviewer area' })).toBeInTheDocument()
-    expect(s().currentUserId).toBe('u-reviewer-rafael')
     expect(api.calls.map((c) => new URL(c.url).pathname)).toContain('/api/auth/demo-login')
   })
 })

@@ -9,7 +9,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
-      '@shared': path.resolve(import.meta.dirname, '../shared'),
     },
   },
   server: {
@@ -24,7 +23,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
-    env: { VITE_APP_MODE: 'demo' },
     // Server tests boot an in-memory PostgreSQL (WASM) per test; allow for slow, loaded machines.
     testTimeout: 30_000,
   },
