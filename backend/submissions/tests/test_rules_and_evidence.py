@@ -237,3 +237,51 @@ def test_statuses_match_the_model_choices() -> None:
         "rejected",
     }
     assert evidence.REQUEST_TIMEOUT_SECONDS == 10.0
+
+
+def _pr_routes(author_id: int, commit_authors: list[int]) -> dict[str, Response]:
+    pr = "https://api.github.com/repos/acme/grid/pulls/12"
+    return {
+        pr: Response(
+            status=200,
+            headers={},
+            data={
+                "state": "open",
+                "merged": False,
+                "user": {"login": "someone", "id": author_id},
+                "base": {"repo": {"full_name": "acme/grid", "private": True}},
+            },
+        ),
+        f"{pr}/reviews?per_page=100": Response(status=200, headers={}, data=[]),
+        f"{pr}/commits?per_page=100": Response(
+            status=200, headers={}, data=[{"author": {"id": a}} for a in commit_authors]
+        ),
+    }
+
+
+@pytest.mark.parametrize(
+    ("author_id", "expected"),
+    [(4242, "opened-by-connected-account"), (77, "author-mismatch")],
+)
+def test_connected_account_decides_authorship_by_id_and_uses_its_token(author_id: int, expected: str) -> None:
+    seen: list[Any] = []
+    routes = _pr_routes(author_id, [4242, 4242, 77])
+
+    def fetch(url: str, headers: Any) -> Response:
+        seen.append(headers)
+        return routes.get(url, Response(status=404, headers={}, data=None))
+
+    connected = evidence.ConnectedGitHub(provider_user_id="4242", login="nadia", token="user-token")
+    result = check_github_pr(
+        "https://github.com/acme/grid/pull/12",
+        fetch,
+        token="server-token",
+        expected_repo=None,
+        now=NOW,
+        connected=connected,
+    )
+    assert result["authorship"] == expected
+    assert result["tokenUsed"] == "your-github-oauth-token"
+    assert result["connectedAccount"] == {"login": "nadia"}
+    assert result["commits"] == {"total": 3, "byConnectedAccount": 2}
+    assert all(h["Authorization"] == "Bearer user-token" for h in seen)

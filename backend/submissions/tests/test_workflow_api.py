@@ -1,3 +1,4 @@
+import base64
 import json
 from collections.abc import Iterator
 from typing import Any
@@ -10,6 +11,9 @@ from pow_ml.events import EventType
 
 from challenges.models import Application, Milestone
 from events.models import Event
+from integrations.models import ConnectedAccount
+from integrations.providers import TokenSet
+from integrations.services import store_tokens
 from moderation.models import FraudFlag
 from submissions.evidence import Response
 from submissions.models import EvidenceCheck, Submission
@@ -190,3 +194,33 @@ def test_submission_status_is_draft_before_submit(banks: None) -> None:
     user = qualified_engineer(challenge)
     as_user(user).put(f"/api/challenges/{challenge.pk}/submission", data=body(), content_type="application/json")
     assert Submission.objects.get(challenge=challenge, engineer=user).status == Submission.Status.DRAFT
+
+
+def test_pr_opened_by_someone_else_than_the_connected_account_is_flagged(
+    banks: None, settings: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings.TOKEN_ENCRYPTION_KEYS = ["k1:" + base64.b64encode(b"K" * 32).decode()]
+    challenge = ChallengeFactory()
+    user = qualified_engineer(challenge)
+    account = ConnectedAccount.objects.create(user=user, provider="github", provider_user_id="4242", username="nadia")
+    store_tokens(account, TokenSet(access_token="user-token"))
+    pr_url = json.loads(body())["pr_url"]
+    owner, repo, _, number = pr_url.removeprefix("https://github.com/").split("/")
+    api = f"https://api.github.com/repos/{owner}/{repo}/pulls/{number}"
+    pr = {"user": {"login": "other", "id": 77}, "base": {"repo": {"full_name": f"{owner}/{repo}", "private": False}}}
+    routes = {api: Response(200, {}, pr), f"{api}/reviews?per_page=100": Response(200, {}, [])}
+
+    def fetch(url: str, headers: Any) -> Response:
+        assert headers["Authorization"] == "Bearer user-token"
+        return routes.get(url, Response(status=404, headers={}, data=None))
+
+    monkeypatch.setattr("submissions.evidence.default_fetch", fetch)
+    response = as_user(user).post(
+        f"/api/challenges/{challenge.pk}/submission/submit", data=body(), content_type="application/json"
+    )
+    assert response.status_code == 200
+    check = EvidenceCheck.objects.get(kind="github-pr")
+    assert check.result["authorship"] == "author-mismatch"
+    assert check.result["tokenUsed"] == "your-github-oauth-token"
+    flag = FraudFlag.objects.get(rule="pr-author-mismatch")
+    assert flag.subject_user == user and "@other" in flag.reason

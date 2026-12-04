@@ -50,6 +50,15 @@ class Response:
 JsonFetch = Callable[[str, Mapping[str, str]], Response]
 
 
+@dataclass(frozen=True)
+class ConnectedGitHub:
+    """The submitter's connected GitHub account: its numeric id, login and a usable OAuth token."""
+
+    provider_user_id: str
+    login: str
+    token: str
+
+
 def default_fetch(url: str, headers: Mapping[str, str]) -> Response:
     try:
         response = httpx.get(url, headers=dict(headers), timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=False)
@@ -111,7 +120,9 @@ def check_github_pr(
     token: str | None,
     expected_repo: str | None,
     now: datetime,
+    connected: ConnectedGitHub | None = None,
 ) -> dict[str, Any]:
+    """PR metadata and authorship. With a connected account its token is used and the PR author is compared by id."""
     parsed = parse_pr_url(url)
     if parsed is None:
         raise ApiError(
@@ -120,7 +131,10 @@ def check_github_pr(
     owner, repo, number = parsed
     full_name = f"{owner}/{repo}".lower()
     expected = repo_slug(expected_repo)
-    token_used = "server-token" if token else "unauthenticated"
+    if connected is not None:
+        token = connected.token
+    token_used = "your-github-oauth-token" if connected else ("server-token" if token else "unauthenticated")
+    connected_id = connected.provider_user_id if connected else None
     base = f"https://api.github.com/repos/{owner}/{repo}/pulls/{number}"
     headers = _github_headers(token)
     response = fetch(base, headers)
@@ -135,7 +149,7 @@ def check_github_pr(
         "repoMatchesChallenge": (full_name == expected) if expected else None,
         "statements": list(GITHUB_STATEMENTS),
         "checkedAt": now.isoformat(),
-        "connectedAccount": None,
+        "connectedAccount": {"login": connected.login} if connected else None,
         "authorship": "unverified-no-connected-account",
     }
     if not response.ok or not isinstance(response.data, dict):
@@ -164,6 +178,16 @@ def check_github_pr(
     commits = fetch(f"{base}/commits?per_page=100", headers)
     review_list = reviews.data if reviews.ok and isinstance(reviews.data, list) else None
     commit_list = commits.data if commits.ok and isinstance(commits.data, list) else None
+    author_id = str(data["user"]["id"])
+    if connected_id is None:
+        authorship = "unverified-no-connected-account"
+    else:
+        authorship = "opened-by-connected-account" if author_id == connected_id else "author-mismatch"
+    by_connected = (
+        sum(1 for c in commit_list if str((c.get("author") or {}).get("id", "")) == connected_id)
+        if commit_list is not None and connected_id
+        else None
+    )
     return {
         **base_result,
         "repository": str(data["base"]["repo"]["full_name"]),
@@ -172,7 +196,8 @@ def check_github_pr(
         "accessNote": "Private repository, readable with your authorization. Metadata is shown only to you and admins."
         if data["base"]["repo"].get("private")
         else "Public repository.",
-        "author": {"login": data["user"]["login"], "id": str(data["user"]["id"])},
+        "author": {"login": data["user"]["login"], "id": author_id},
+        "authorship": authorship,
         "state": data.get("state"),
         "merged": data.get("merged"),
         "mergedAt": data.get("merged_at"),
@@ -184,7 +209,7 @@ def check_github_pr(
             "changesRequested": sum(1 for r in review_list if r.get("state") == "CHANGES_REQUESTED"),
             "commented": sum(1 for r in review_list if r.get("state") == "COMMENTED"),
         },
-        "commits": None if commit_list is None else {"total": len(commit_list), "byConnectedAccount": None},
+        "commits": None if commit_list is None else {"total": len(commit_list), "byConnectedAccount": by_connected},
     }
 
 

@@ -25,6 +25,7 @@ from companies.api import download_router
 from companies.api import router as company_router
 from core.csrf import require_csrf
 from core.errors import ApiError, handle_api_error
+from integrations.api import router as integrations_router
 from moderation.api import admin_router as moderation_admin_router
 from moderation.api import router as moderation_router
 from notifications.api import router as notifications_router
@@ -94,4 +95,5 @@ api.add_router("/admin", moderation_admin_router)
 api.add_router("/company", company_router)
 api.add_router("/companies", public_companies_router)
 api.add_router("/evidence", download_router)
+api.add_router("/integrations", integrations_router)
 api.add_router("/admin", admin_router)

@@ -340,6 +340,26 @@ export interface paths {
     /** Stream a document via a signed link */
     get: operations["companies_api_download"];
   };
+  "/api/integrations": {
+    /** Your account connections (tokens are never returned) */
+    get: operations["integrations_api_list_integrations"];
+  };
+  "/api/integrations/{provider}/connect": {
+    /** Start connecting an account (redirects to the provider) */
+    get: operations["integrations_api_connect"];
+  };
+  "/api/integrations/{provider}/callback": {
+    /** OAuth callback (redirects back to /integrations) */
+    get: operations["integrations_api_callback"];
+  };
+  "/api/integrations/{provider}/sync": {
+    /** Refresh the connected account's public details */
+    post: operations["integrations_api_sync"];
+  };
+  "/api/integrations/{provider}/disconnect": {
+    /** Disconnect and revoke the provider authorization */
+    post: operations["integrations_api_disconnect"];
+  };
   "/api/admin/verification/queue": {
     /** Companies awaiting or with a verification decision */
     get: operations["companies_admin_api_queue"];
@@ -2265,6 +2285,55 @@ export interface components {
       /** Challenges */
       challenges: components["schemas"]["ChallengeCardOut"][];
     };
+    /** AccountOut */
+    AccountOut: {
+      /** Username */
+      username: string;
+      /** Display Name */
+      display_name: string;
+      /** Profile Url */
+      profile_url: string;
+      /** Scopes */
+      scopes: string;
+      /**
+       * Connected At
+       * Format: date-time
+       */
+      connected_at: string;
+      /** Last Synced At */
+      last_synced_at: string | null;
+      /** Metadata */
+      metadata: {
+        [key: string]: unknown;
+      };
+    };
+    /** IntegrationOut */
+    IntegrationOut: {
+      /** Provider */
+      provider: string;
+      /** Label */
+      label: string;
+      /** Configured */
+      configured: boolean;
+      /** Requested Scopes */
+      requested_scopes: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "connected" | "expired" | "revoked" | "disconnected" | "unavailable";
+      account: components["schemas"]["AccountOut"] | null;
+    };
+    /** IntegrationsOut */
+    IntegrationsOut: {
+      /** Integrations */
+      integrations: components["schemas"]["IntegrationOut"][];
+    };
+    /** OkOut */
+    OkOut: {
+      /** Ok */
+      ok: boolean;
+    };
     /** AdminQueueItem */
     AdminQueueItem: {
       /** Company Id */
@@ -3627,6 +3696,82 @@ export interface operations {
       /** @description OK */
       200: {
         content: never;
+      };
+    };
+  };
+  /** Your account connections (tokens are never returned) */
+  integrations_api_list_integrations: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IntegrationsOut"];
+        };
+      };
+    };
+  };
+  /** Start connecting an account (redirects to the provider) */
+  integrations_api_connect: {
+    parameters: {
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: never;
+      };
+    };
+  };
+  /** OAuth callback (redirects back to /integrations) */
+  integrations_api_callback: {
+    parameters: {
+      query?: {
+        code?: string;
+        state?: string;
+        error?: string;
+      };
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: never;
+      };
+    };
+  };
+  /** Refresh the connected account's public details */
+  integrations_api_sync: {
+    parameters: {
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AccountOut"];
+        };
+      };
+    };
+  };
+  /** Disconnect and revoke the provider authorization */
+  integrations_api_disconnect: {
+    parameters: {
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OkOut"];
+        };
       };
     };
   };

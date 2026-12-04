@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from django.conf import settings
 from django.db import transaction
@@ -16,6 +17,8 @@ from companies.permissions import can_review, company_staff_ids
 from core.errors import ApiError, bad_request, conflict, forbidden, not_found
 from core.tasks import enqueue
 from events.services import log_event
+from integrations.models import Provider
+from integrations.services import connected_token
 from moderation.services import raise_flag
 from notifications.services import notify
 from quizzes.models import QuizAttempt
@@ -142,11 +145,23 @@ def _checks_for(
     now: datetime,
 ) -> list[EvidenceCheck]:
     checks: list[EvidenceCheck] = []
+    github = connected_token(submission.engineer, Provider.GITHUB)
+    figma = connected_token(submission.engineer, Provider.FIGMA)
+    connected_github = (
+        evidence.ConnectedGitHub(provider_user_id=github[0].provider_user_id, login=github[0].username, token=github[1])
+        if github
+        else None
+    )
     expected = submission.challenge.reference_repo or None
     if submission.pr_url:
         try:
             result = evidence.check_github_pr(
-                submission.pr_url, fetch, token=github_token, expected_repo=expected, now=now
+                submission.pr_url,
+                fetch,
+                token=github_token,
+                expected_repo=expected,
+                now=now,
+                connected=connected_github,
             )
             kind = EvidenceCheck.Kind.GITHUB_PR
         except (FetchError, ApiError) as exc:
@@ -157,7 +172,13 @@ def _checks_for(
         )
     if submission.figma_url:
         try:
-            result = evidence.check_figma_file(submission.figma_url, fetch, token=None, viewer_id=None, now=now)
+            result = evidence.check_figma_file(
+                submission.figma_url,
+                fetch,
+                token=figma[1] if figma else None,
+                viewer_id=figma[0].provider_user_id if figma else None,
+                now=now,
+            )
             kind = EvidenceCheck.Kind.FIGMA_FILE
         except (FetchError, ApiError) as exc:
             result = {"message": _message(exc), "checkedAt": now.isoformat()}
@@ -204,6 +225,23 @@ def _flag_shared_evidence(submission: Submission, url: str) -> None:
         )
 
 
+def _flag_author_mismatch(submission: Submission, result: dict[str, Any]) -> None:
+    author = (result.get("author") or {}).get("login", "")
+    connected = (result.get("connectedAccount") or {}).get("login", "")
+    raise_flag(
+        rule="pr-author-mismatch",
+        risk="medium",
+        reason=(
+            f"Pull request was opened by @{author}, not by the submitter's connected GitHub account (@{connected}). "
+            "Could be a co-authored or team PR — needs review."
+        ),
+        subject_type="submission",
+        subject_id=submission.pk,
+        subject_user=submission.engineer,
+        evidence={"prAuthor": author, "connected": connected},
+    )
+
+
 def run_evidence_checks(
     submission: Submission,
     *,
@@ -221,6 +259,8 @@ def run_evidence_checks(
     for check in checks:
         if check.kind != EvidenceCheck.Kind.ERROR:
             _flag_shared_evidence(submission, check.url)
+        if check.kind == EvidenceCheck.Kind.GITHUB_PR and check.result.get("authorship") == "author-mismatch":
+            _flag_author_mismatch(submission, check.result)
     return checks
 
 

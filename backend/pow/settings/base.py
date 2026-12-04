@@ -21,6 +21,8 @@ env = environ.Env(
     SESSION_COOKIE_SECURE=(bool, False),
     RATE_LIMIT_ENABLED=(bool, True),
     TRUSTED_PROXY_COUNT=(int, 0),
+    TOKEN_ENCRYPTION_KEYS=(list, []),
+    APP_ORIGIN=(str, "http://localhost:5173"),
     CACHE_BACKEND=(str, "locmem"),
     CELERY_TASK_ALWAYS_EAGER=(bool, False),
     DEMO_LOGIN=(bool, False),
@@ -54,6 +56,7 @@ INSTALLED_APPS = [
     "notifications",
     "recruitment",
     "ai",
+    "integrations",
     "synthetic",
 ]
 
@@ -154,6 +157,17 @@ CACHES = {
 RATE_LIMIT_ENABLED = env("RATE_LIMIT_ENABLED")
 RATE_LIMIT_CACHE = "default"
 TRUSTED_PROXY_COUNT = env("TRUSTED_PROXY_COUNT")
+TOKEN_ENCRYPTION_KEYS = env("TOKEN_ENCRYPTION_KEYS")
+APP_ORIGIN = env("APP_ORIGIN")
+GITHUB_CLIENT_ID = env("GITHUB_CLIENT_ID", default="")
+GITHUB_CLIENT_SECRET = env("GITHUB_CLIENT_SECRET", default="")
+GITHUB_OAUTH_SCOPES = env("GITHUB_OAUTH_SCOPES", default="read:user")
+FIGMA_CLIENT_ID = env("FIGMA_CLIENT_ID", default="")
+FIGMA_CLIENT_SECRET = env("FIGMA_CLIENT_SECRET", default="")
+FIGMA_OAUTH_SCOPES = env("FIGMA_OAUTH_SCOPES", default="current_user:read file_metadata:read file_versions:read")
+LINKEDIN_CLIENT_ID = env("LINKEDIN_CLIENT_ID", default="")
+LINKEDIN_CLIENT_SECRET = env("LINKEDIN_CLIENT_SECRET", default="")
+LINKEDIN_OAUTH_SCOPES = env("LINKEDIN_OAUTH_SCOPES", default="openid profile email")
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")
