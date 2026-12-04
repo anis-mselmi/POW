@@ -2,7 +2,8 @@
 
 ## Current state
 - **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress: the foundation is done (typed API client generated from the backend schema, CSRF handling, query provider). No page has been migrated yet; the marketplace is the first one.
-- **Branch:** `v2` only. `main` holds the v0 app and the merged v2 workspace (PR #1). Nothing is merged to `main` from this work.
+- **Branch:** `main` is v2 (merged 2026-12-04, merge commit, no conflicts). v1 is archived as tag `v1-final` and branch `v1-archive`, not maintained. The `v2` branch is deleted. CI runs on `main` (green on `cd54fb6`: backend, web, e2e, no-external-AI). Vercel production (`pow-platform`) builds from `main`: READY on `cd54fb6`. Until the backend is deployed (Phase 9), production pages cannot reach the API.
+- **Sessions:** one Claude Code session now works on both repos (see `CLAUDE.md`).
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
 - **pow-ml pin:** `v0.7.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
