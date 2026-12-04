@@ -54,7 +54,7 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
 - **Requested change:** make the GitHub-derived counts optional (`int | None`), like `tests_passed` already is.
 
 ## 5. The app needs a model loader for the model backend (Phase 6)
-- **Status:** open
+- **Status:** done in pow-ml v0.6.0. The app calls `pow_ml.serve.load_all(revisions, cache_dir=MODEL_CACHE_DIR)` at startup. A loader result with no enabled component is served as the rules fallback, and each disabled reason is logged.
 - **What:** the brief's `AI_BACKEND=model` path needs `ModelPredictor` and `load_all(MODEL_REVISIONS)` (`{"embed","skill","rank","score"}`), plus a stable way to report failures. Neither exists in `pow_ml` (only `RulesPredictor`). The `serve` extra (torch, sentence-transformers, lightgbm) is also not installed in the app.
 - **Why:** the app falls back to `RulesPredictor` when loading fails. Without a loader, the model path cannot be wired even though the rules path works.
 - **Interim behaviour:** Phase 6 uses `RulesPredictor` only, with `AI_BACKEND=rules` as the default. `model` is refused with a clear startup error.

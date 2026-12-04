@@ -13,6 +13,7 @@ from django.test.utils import override_settings
 from pow_ml.events import EventType
 from pow_ml.rules import RulesPredictor
 from pow_ml.schemas import EngineerIn, MatchOut, RankResult, ScoreResult, SkillLevels
+from pow_ml.serve import load_all
 from pydantic import ValidationError
 
 from accounts.models import EngineerProfile
@@ -139,7 +140,9 @@ def test_rules_backend_never_attempts_a_model_load() -> None:
     assert rt.model_error is None
 
 
-def test_missing_model_loader_falls_back_to_rules_without_crashing(monkeypatch: pytest.MonkeyPatch, caplog: Any) -> None:
+def test_missing_model_loader_falls_back_to_rules_without_crashing(
+    monkeypatch: pytest.MonkeyPatch, caplog: Any
+) -> None:
     monkeypatch.setitem(sys.modules, "pow_ml.serve", None)
     with override_settings(AI_BACKEND="model"):
         rt = runtime.build("model", {"embed": None})
@@ -406,8 +409,6 @@ def test_rank_candidates_service_directly() -> None:
 
 
 def test_real_loader_with_no_revisions_serves_rules_and_reports_reasons(tmp_path: Any) -> None:
-    from pow_ml.serve import load_all
-
     predictor = load_all({"skill": None, "embed": None, "rank": None, "score": None}, cache_dir=tmp_path)
     info = predictor.info()
     assert info["skill_source"] == "rules"

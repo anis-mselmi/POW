@@ -4,8 +4,8 @@
 - **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress: the foundation is done (typed API client generated from the backend schema, CSRF handling, query provider). No page has been migrated yet; the marketplace is the first one.
 - **Branch:** `v2` only. `main` holds the v0 app and the merged v2 workspace (PR #1). Nothing is merged to `main` from this work.
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
-- **pow-ml pin:** `v0.5.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
-- **Contract:** requests #1–#4 are done (see `docs/CONTRACT_REQUESTS.md`). #5 (model loader) is still open: pow-ml has no `pow_ml.serving.load_all` yet, so `AI_BACKEND=model` falls back to rules with a logged reason.
+- **pow-ml pin:** `v0.6.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
+- **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
 - **Verification (backend):** 281 tests, 96.6% coverage (gate 85%), ruff, strict mypy (148 files), no pending migrations. Also run in a fresh clone with `--locked`.
 - **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
 
@@ -68,9 +68,10 @@
 - **Assumption:** the pow-ml CHANGELOG documents no skill-level mapping; the 1–5 mapping above is the app's.
 
 ## Blocked
-- pow-ml model loader (`load_all`) for `AI_BACKEND=model` (contract #5).
+- pow-dev Storage bucket (`pow-private`) and the signed-URL test: S3 keys are not in `backend/.env`.
+- pow-ml v0.7.0 (`session_id` on match impressions): not tagged yet.
 
 ## Contract requests
 - #1–#4 done, implemented against v0.5.0.
-- #5 open (model loader).
+- #5 done, implemented against v0.6.0.
 - #6 informational mappings.
