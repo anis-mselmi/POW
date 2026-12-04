@@ -4,6 +4,7 @@ from ninja.errors import ValidationError
 
 from accounts.api import router as auth_router
 from accounts.profile_api import router as engineer_router
+from ai.api import candidates_router, draft_router, info_router, matches_router, skills_router
 from certificates.api import (
     certificate_router,
     me_router,
@@ -73,6 +74,11 @@ api.add_router("/recruiter", recruitment_router)
 api.add_router("/me", recruitment_engineer_router)
 api.add_router("/invitations", invitation_router)
 api.add_router("/notifications", notifications_router)
+api.add_router("/matches", matches_router)
+api.add_router("/challenges", candidates_router)
+api.add_router("/submissions", draft_router)
+api.add_router("/me", skills_router)
+api.add_router("/ai", info_router)
 api.add_router("/fraud", moderation_router)
 api.add_router("/admin", moderation_admin_router)
 api.add_router("/company", company_router)

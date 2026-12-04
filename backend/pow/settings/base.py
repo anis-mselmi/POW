@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "certificates",
     "notifications",
     "recruitment",
+    "ai",
 ]
 
 MIDDLEWARE = [

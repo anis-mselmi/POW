@@ -242,7 +242,7 @@ def _reviewable_submission(submission_id: int, user: User) -> Submission:
     submission = Submission.objects.select_related("challenge__company", "engineer").filter(pk=submission_id).first()
     if submission is None:
         raise not_found("Submission not found")
-    services._reviewer_context(user, submission)
+    services.reviewer_context(user, submission)
     return submission
 
 

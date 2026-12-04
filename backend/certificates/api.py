@@ -8,7 +8,7 @@ from accounts.permissions import current_user, require_roles
 from accounts.roles import Role
 from core.errors import forbidden, not_found
 from submissions.models import Submission
-from submissions.services import _reviewer_context
+from submissions.services import reviewer_context
 
 from . import services
 from .models import Certificate
@@ -94,7 +94,7 @@ def approve(request: HttpRequest, submission_id: int) -> CertificateOut:
     submission = Submission.objects.select_related("challenge__company", "engineer").filter(pk=submission_id).first()
     if submission is None:
         raise not_found("Submission not found")
-    _reviewer_context(user, submission)
+    reviewer_context(user, submission)
     certificate = services.issue(user, submission)
     return _out(certificate, with_code=False)
 

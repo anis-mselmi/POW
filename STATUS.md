@@ -1,6 +1,7 @@
 # pow v2 — STATUS
 
-- **Current phase:** Phase 5 done (recruitment, notifications, reports and appeals, fraud indicators, audit). Phase 6 (AI integration) is next, blocked on pow-ml v0.4.0 for the model path.
+- **Current phase:** Phase 6 done (AI integration on the rules path; model path falls back with a logged reason). Phase 7 (frontend migration) is next.
+- **pow-ml tags checked:** v0.4.0 and v0.4.1 exist, but the contract is unchanged (see CONTRACT_REQUESTS). The CI pin stays at `v0.3.3` until the owner decides.
 - **Branch:** `v2` (pushed). PR #1 `v2 → main` was merged by the project owner, so `main` contains the v2 workspace, Phase 1 and the Phase 0 plan. From now on work stays on `v2` and nothing is merged to `main` by this session.
 - **pow-ml adopted tag: `v0.3.3`** (CI checks out this ref; `uv.lock` regenerated against it). Bump deliberately when a new tag is adopted.
 - **pow-ml:** `anis-mselmi/pow-ml` exists. Read at this phase: `CHANGELOG.md` (v0.1.0 → v0.3.0), `README.md`, `STATUS.md`, `pow_ml/{schemas,interface,events}.py`. Added to the backend as an editable path dependency (`../../pow-ml`, core extras). Contract version in use: `v0.3.0` tag (working tree reports `0.3.1`, uncommitted on their side).
@@ -13,6 +14,24 @@
   - `events`: validates every event against `pow_ml.events` before storing it. Phase 3 writes `applied`, `challenge_saved`, `challenge_viewed`, `quiz_answer` and `quiz_completed`.
   - `accounts`: `EngineerProfile` with `availability_hours_per_week` (contract request #3).
 - **CI**: pins `pow-ml` to tag `v0.3.3` and runs `uv sync --locked`. Mypy and coverage now cover the new apps.
+
+## Phase 6 — what works (264 backend tests, 96.6% coverage)
+- **One predictor surface.** Only `ai/services.py` calls `PredictorProtocol`. Views and tasks call services. Adapters (`ai/adapters.py`) build `pow_ml.schemas` objects, so pydantic rejects bad inputs before they reach a predictor.
+- **Model path and fallback.** `AI_BACKEND=model` tries `pow_ml.serving.load_all`. The pinned pow-ml has no such module, so the app logs an error, serves `RulesPredictor`, and reports `model_error` on `/api/ai/info`. Startup never fails. A loader that raises is contained the same way.
+- **Routing.** A stable SHA-256 bucket per user with `AI_MODEL_TRAFFIC_PERCENT`. Shadow runs only when a model is loaded (`ai.tasks.shadow_rank`).
+- **Skill levels** are refreshed after each quiz pass (`ai.tasks.refresh_skill_levels`, sent after commit). They are stored with their source and model version, and `/api/me/skills` labels them "measured by quiz".
+- **Draft scores.** Prescoring is recorded as skipped (contract #4), so the reviewer draft is empty. The endpoint logs `draft_score_shown` with a null draft, which the contract allows.
+- **Endpoints:** `/api/matches` (engineer; `409 availability_required` without hours), `/api/challenges/{id}/candidates` (company and recruiters only), `/api/submissions/{id}/draft` (reviewers), `/api/me/skills`, `/api/ai/info` (admin: backend, revisions, fallback rate and override rate over 30 days).
+- **Labels.** Every ranked result carries `ai_label` (`AI` or `Rules`) and the note "Relevance, not a hiring prediction."
+- **Demographic guard.** Adapter output is tested to contain no demographic keys, and `assert_no_demographics` refuses any such key.
+
+## Phase 6 — decisions, gaps and assumptions
+- **Assumption to confirm: skill levels.** The predictor returns 0–1 levels. The contract's skill level is 1–5, so I map `1 + 4 × level` (rounded, clamped) and send quiz-measured skills as `evidence: verified`. The pow-ml CHANGELOG documents no such mapping.
+- **Assumption to confirm: difficulty.** Challenge and preferred difficulty map beginner..expert to 1..4, as documented in the pow-ml CHANGELOG. The per-question difficulty is the seed placeholder from Phase 3.
+- **Blocked events:** `match_impression` needs a feature snapshot (contract #1); `evaluation_submitted` needs the app's rubric (contract #2). Neither is logged. Impressions are the main training signal for ranking, so this is the most important gap.
+- **Self-declared skills** are not modelled yet, so `self_declared` is always empty.
+- **Rate limits** on AI endpoints: Phase 8.
+- **Shadow and retraining** need the model path, which needs pow-ml v0.4.x or later with a loader.
 
 ## Phase 5 — what works (212 backend tests, 89.6% coverage)
 - **Recruitment** (`recruitment/`): pipeline entries per company and engineer (one each), with a history of every stage change. Stage rules are ported from the legacy store: no move to the same stage, hired only after an offer, offer only after interview, nothing moves out of hired. Recruiters and owners only; reviewers are refused. Talent-pool add (qualified or shortlisted). Invitations: future dates only, one pending per candidate, a qualified candidate is shortlisted first, no invitations for hired or rejected candidates. The engineer accepts (stage becomes interview) or declines (a note is kept). An `Offer` record is required before `hired`. This is a deliberate addition: the store had no offer record.

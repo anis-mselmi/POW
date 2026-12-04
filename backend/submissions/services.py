@@ -2,6 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
+from celery import current_app
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -254,10 +255,11 @@ def submit(
         Application.objects.filter(challenge=challenge, engineer=user).update(status=Application.Status.SUBMITTED)
     run_evidence_checks(submission, fetch=fetch)
     _notify_submitted(user, submission)
+    transaction.on_commit(lambda: current_app.send_task("ai.tasks.prescore_submission", args=[submission.pk]))
     return submission
 
 
-def _reviewer_context(user: User, submission: Submission) -> Company:
+def reviewer_context(user: User, submission: Submission) -> Company:
     company = submission.challenge.company
     if not has_role(user, Role.REVIEWER):
         raise forbidden("Switch to a company reviewer account to review submissions.", "not_reviewer")
@@ -267,7 +269,7 @@ def _reviewer_context(user: User, submission: Submission) -> Company:
 
 
 def start_review(user: User, submission: Submission) -> Submission:
-    _reviewer_context(user, submission)
+    reviewer_context(user, submission)
     if not can_transition(submission.status, Status.UNDER_REVIEW, "reviewer"):
         raise conflict("Only newly submitted solutions can be moved to review.", "invalid_transition")
     with transaction.atomic():
@@ -304,7 +306,7 @@ DECISION_APPLICATION = {
 
 
 def evaluate(user: User, submission: Submission, data: EvaluationInput) -> Evaluation:
-    _reviewer_context(user, submission)
+    reviewer_context(user, submission)
     if submission.status == Status.SUBMITTED:
         start_review(user, submission)
         submission.refresh_from_db()

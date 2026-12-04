@@ -13,7 +13,7 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
 ---
 
 ## 1. Impressions need a feature snapshot the rules predictor does not return
-- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: add `features` to `MatchOut`)
+- **Status:** accepted — NOT in pow-ml v0.4.0 or v0.4.1 (checked 2026-12-04: the contract files are unchanged; v0.4.x adds the pow-embed model only). Still waiting. (owner decision: add `features` to `MatchOut`)
 - **What:** `MatchOut` has no feature values, but `MatchImpressionPayload.feature_snapshot: dict[str, float]` is required. Expose the per-challenge feature vector the predictor used (e.g. on `MatchOut.features: dict[str, float] | None`), or the event schema should make `feature_snapshot` optional when the model does not produce one.
 - **Why:** every `match_impression` is training data. Logging `{}` for each impression would silently weaken the training set, so the app will not fake it.
 - **Example payload:**
@@ -23,7 +23,7 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
   ```
 
 ## 2. Rubric criteria and scale differ from the app's rubric (business rule)
-- **Status:** accepted — waiting for pow-ml v0.4.0. Owner decision: the contract adopts the app's criteria (`problem_solving` replaces `architecture`).
+- **Status:** accepted — NOT in pow-ml v0.4.0 or v0.4.1 (checked 2026-12-04: the contract files are unchanged; v0.4.x adds the pow-embed model only). Still waiting.. Owner decision: the contract adopts the app's criteria (`problem_solving` replaces `architecture`).
 - **Scale correction (found in Phase 4):** the earlier note said the app scores 0–100. The app's reviewer UI scores each criterion in whole steps from 1 to 5, and the overall percent is the mean divided by 5. The app stores that scale. The contract's 0–10 floats must change to match. **Owner to confirm the scale before v0.4.0.**
 - **What:** the app's rubric (`src/types/index.ts`, `RubricKey`) is `correctness, codeQuality, problemSolving, testing, documentation, communication`, scored 0–100. `RubricScores` is `correctness, code_quality, testing, documentation, architecture, communication`, scored 0–10. The app has `problemSolving`; the contract has `architecture` and no `problem_solving`.
 - **Why:** the rubric is a rule the product must keep (reviewer grading and certificate averages). `draft` and `final` in `evaluation_submitted` must use the same six criteria the reviewer sees. Either the contract adds `problem_solving` (and `architecture` becomes optional or is dropped), or the product changes its rubric. That is a product decision, so the app will not rename criteria on its own.
@@ -34,7 +34,7 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
   ```
 
 ## 3. Engineer availability is hours per week; the app stores a category
-- **Status:** accepted — waiting for pow-ml v0.4.0. Implemented in the app: `EngineerProfile.availability_hours_per_week` (0–168, nullable) next to the kept `availability` category; `GET/PUT /api/engineer/profile`.
+- **Status:** accepted — NOT in pow-ml v0.4.0 or v0.4.1 (checked 2026-12-04: the contract files are unchanged; v0.4.x adds the pow-embed model only). Still waiting.. Implemented in the app: `EngineerProfile.availability_hours_per_week` (0–168, nullable) next to the kept `availability` category; `GET/PUT /api/engineer/profile`.
 - **What:** `EngineerIn.availability_hours_per_week: int` (0–168). The app's `Availability` is `open-to-work | freelance | internship | not-available`, with no hours.
 - **Why:** the app has no weekly-hours field. Inventing hours from the category would be a workaround that changes the match score.
 - **Example payload:**
@@ -44,7 +44,7 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
 - **Options:** (a) the app adds `availability_hours` to profiles (preferred, and the user can enter it); or (b) the contract accepts an availability category. The app will ask the user before choosing.
 
 ## 4. Submission evidence fields are required but not always available
-- **Status:** accepted — waiting for pow-ml v0.4.0 (owner decision: make the GitHub-derived counts optional)
+- **Status:** accepted — NOT in pow-ml v0.4.0 or v0.4.1 (checked 2026-12-04: the contract files are unchanged; v0.4.x adds the pow-embed model only). Still waiting. (owner decision: make the GitHub-derived counts optional)
 - **What:** `SubmissionEvidence` requires `lines_added, lines_removed, files_changed, test_files_changed, commits, review_rounds, has_figma` as ints/bools. The app only has a PR or repository URL, a Figma URL, and text. Some fields come only from the GitHub API with the engineer's OAuth, and not for Figma-only or repo-only submissions.
 - **Why:** `score` must run before a reviewer opens a submission, and it cannot run without these values. Zero-filling them would produce misleading drafts.
 - **Example payload:**

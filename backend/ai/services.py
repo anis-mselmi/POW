@@ -1,0 +1,209 @@
+"""The only module that calls PredictorProtocol. Views, tasks and other apps call these services.
+
+AI suggests, a human decides: every output carries its source (model or rules) and nothing here writes a decision.
+"""
+
+from dataclasses import dataclass, field
+from datetime import timedelta
+from typing import Any
+
+from celery import current_app
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from pow_ml.events import EventType
+from pow_ml.interface import PredictorProtocol
+from pow_ml.schemas import ChallengeIn, EngineerIn, MatchOut, RankResult
+
+from accounts.models import User
+from challenges.models import Application, Challenge
+from core.errors import conflict
+from events.services import log_event
+from submissions.models import Evaluation, Submission
+
+from . import adapters, runtime
+from .models import PredictionRun, SkillLevel
+from .routing import routes_to_model
+
+REPORT_WINDOW_DAYS = 30
+SHADOW_TASK = "ai.tasks.shadow_rank"
+RELEVANCE_NOTE = "Relevance, not a hiring prediction."
+
+
+@dataclass(frozen=True)
+class Serving:
+    predictor: PredictorProtocol
+    source: str
+    model_version: str
+    fallback: bool
+
+
+@dataclass(frozen=True)
+class Ranked:
+    items: list[MatchOut]
+    source: str
+    model_version: str
+    fallback: bool
+    excluded: list[str] = field(default_factory=list)
+
+
+def serving_for(user_id: int) -> Serving:
+    rt = runtime.current()
+    if rt.model is not None and routes_to_model(user_id, settings.AI_MODEL_TRAFFIC_PERCENT):
+        version = rt.model.info().get("model_version", "model")
+        return Serving(predictor=rt.model, source="model", model_version=version, fallback=False)
+    rules_version = rt.rules.info()["model_version"]
+    fallback = rt.backend == "model" and rt.model is None
+    return Serving(predictor=rt.rules, source="rules", model_version=rules_version, fallback=fallback)
+
+
+def _record(
+    kind: str, serving: Serving, *, status: str = PredictionRun.Status.OK, entity_id: object = "", note: str = ""
+) -> PredictionRun:
+    return PredictionRun.objects.create(
+        kind=kind,
+        source=serving.source,
+        model_version=serving.model_version,
+        served_by_fallback=serving.fallback,
+        status=status,
+        entity_id=str(entity_id or ""),
+        note=note[:300],
+    )
+
+
+def _open_challenges() -> list[Challenge]:
+    return list(
+        Challenge.objects.filter(status=Challenge.Status.PUBLISHED)
+        .select_related("company")
+        .order_by("-created_at")[:200]
+    )
+
+
+def rank_for_engineer(user: User) -> Ranked:
+    try:
+        engineer: EngineerIn = adapters.engineer_to_ai(user)
+    except adapters.AvailabilityMissing as exc:
+        raise conflict(str(exc), "availability_required") from exc
+    challenges = _open_challenges()
+    inputs: list[ChallengeIn] = [adapters.challenge_to_ai(c) for c in challenges]
+    serving = serving_for(user.pk)
+    result: RankResult = serving.predictor.rank(engineer, inputs)
+    _record("rank", serving, entity_id=user.pk)
+    _maybe_shadow(user.pk, serving, [c.pk for c in challenges])
+    return Ranked(
+        items=list(result.items), source=result.source, model_version=result.model_version, fallback=serving.fallback
+    )
+
+
+def _maybe_shadow(user_id: int, serving: Serving, challenge_ids: list[int]) -> None:
+    rt = runtime.current()
+    if not settings.AI_SHADOW or rt.model is None or serving.source != "rules":
+        return
+    transaction.on_commit(lambda: current_app.send_task(SHADOW_TASK, args=[user_id, challenge_ids]))
+
+
+def rank_candidates(recruiter: User, challenge: Challenge) -> Ranked:
+    applicants = [a.engineer for a in Application.objects.filter(challenge=challenge).select_related("engineer")]
+    engineers: list[EngineerIn] = []
+    excluded: list[str] = []
+    for person in applicants:
+        try:
+            engineers.append(adapters.engineer_to_ai(person))
+        except adapters.AvailabilityMissing:
+            excluded.append(str(person.pk))
+    serving = serving_for(recruiter.pk)
+    result = serving.predictor.rank_candidates(adapters.challenge_to_ai(challenge), engineers)
+    _record("rank_candidates", serving, entity_id=challenge.pk)
+    return Ranked(
+        items=list(result.items),
+        source=result.source,
+        model_version=result.model_version,
+        fallback=serving.fallback,
+        excluded=excluded,
+    )
+
+
+def refresh_skill_levels(user: User) -> list[SkillLevel]:
+    answers = adapters.quiz_answers_to_ai(user)
+    serving = serving_for(user.pk)
+    if not answers:
+        _record(
+            "skill_levels", serving, status=PredictionRun.Status.SKIPPED, entity_id=user.pk, note="No quiz answers yet."
+        )
+        return []
+    result = serving.predictor.skill_levels(str(user.pk), answers)
+    rows: list[SkillLevel] = []
+    with transaction.atomic():
+        spelling = {a.skill.lower(): a.skill for a in answers}
+        for skill, level in result.levels.items():
+            row, _ = SkillLevel.objects.update_or_create(
+                user=user,
+                skill=spelling.get(skill.lower(), skill),
+                defaults={"level": float(level), "source": result.source, "model_version": result.model_version},
+            )
+            rows.append(row)
+        _record("skill_levels", serving, entity_id=user.pk)
+    return rows
+
+
+def prescore_submission(submission: Submission) -> PredictionRun:
+    """Draft rubric scores need the submission evidence counts. pow-ml's pinned contract does not accept
+    them as optional yet (CONTRACT_REQUESTS #4), so no draft is produced and the run is recorded as skipped."""
+    serving = serving_for(submission.engineer_id)
+    return _record(
+        "score",
+        serving,
+        status=PredictionRun.Status.SKIPPED,
+        entity_id=submission.pk,
+        note="Evidence counts are required by the pinned contract (CONTRACT_REQUESTS #4).",
+    )
+
+
+def draft_for_reviewer(reviewer: User, submission: Submission) -> dict[str, Any]:
+    serving = serving_for(submission.engineer_id)
+    draft = None
+    confidence = None
+    source = serving.source
+    log_event(
+        EventType.DRAFT_SCORE_SHOWN,
+        actor_id=str(reviewer.pk),
+        entity_id=str(submission.pk),
+        payload={"submission_id": str(submission.pk), "draft": draft, "confidence": confidence, "source": source},
+        model_version=serving.model_version,
+    )
+    return {
+        "draft": draft,
+        "confidence": confidence,
+        "source": source,
+        "model_version": serving.model_version,
+        "reason": "No draft score is available from the pinned predictor.",
+    }
+
+
+def info() -> dict[str, Any]:
+    rt = runtime.current()
+    since = timezone.now() - timedelta(days=REPORT_WINDOW_DAYS)
+    runs = PredictionRun.objects.filter(created_at__gte=since)
+    total = runs.count()
+    fallback = runs.filter(served_by_fallback=True).count()
+    evaluations = Evaluation.objects.filter(created_at__gte=since, draft__isnull=False)
+    total_drafts = evaluations.count()
+    overridden = evaluations.filter(overridden=True).count()
+    return {
+        "backend": rt.backend,
+        "predictor": rt.rules.info() if rt.model is None else rt.model.info(),
+        "rules": rt.rules.info(),
+        "model_available": rt.model is not None,
+        "model_error": rt.model_error,
+        "revisions": rt.revisions,
+        "traffic_percent": settings.AI_MODEL_TRAFFIC_PERCENT,
+        "shadow": settings.AI_SHADOW,
+        "window_days": REPORT_WINDOW_DAYS,
+        "runs": total,
+        "fallback_rate": None if total == 0 else round(fallback / total, 4),
+        "override_rate": None if total_drafts == 0 else round(overridden / total_drafts, 4),
+    }
+
+
+def skill_levels_for(user: User) -> list[SkillLevel]:
+    return list(SkillLevel.objects.filter(user=user))

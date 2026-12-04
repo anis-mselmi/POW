@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+from celery import current_app
 from django.db import transaction
 from django.utils import timezone
 from pow_ml.events import EventType
@@ -164,6 +165,7 @@ def submit_attempt(
 
 
 def _after_result(engineer: User, attempt: QuizAttempt, passed: bool, score: int) -> None:
+    transaction.on_commit(lambda: current_app.send_task("ai.tasks.refresh_skill_levels", args=[engineer.pk]))
     challenge = attempt.challenge
     if passed:
         notify(
