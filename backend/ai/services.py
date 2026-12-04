@@ -3,6 +3,7 @@
 AI suggests, a human decides: every output carries its source (model or rules) and nothing here writes a decision.
 """
 
+import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -80,7 +81,7 @@ def _open_challenges() -> list[Challenge]:
     )
 
 
-def _log_impressions(user: User, result: RankResult, challenges: dict[str, Challenge]) -> int:
+def _log_impressions(user: User, result: RankResult, challenges: dict[str, Challenge], session_id: str) -> int:
     """One match_impression per shown item that carries a feature vector. Items without features are skipped,
     never logged with an invented snapshot. Written in one bulk insert."""
     rows: list[Event] = []
@@ -99,6 +100,8 @@ def _log_impressions(user: User, result: RankResult, challenges: dict[str, Chall
                     "source": result.source,
                     "model_version": result.model_version,
                     "feature_snapshot": item.features,
+                    "session_id": session_id,
+                    "surface": "engineer_matches",
                 },
                 model_version=result.model_version,
                 is_synthetic=user.is_synthetic,
@@ -120,7 +123,7 @@ def rank_for_engineer(user: User) -> Ranked:
     by_key = {str(c.pk): c for c in challenges}
     with transaction.atomic():
         _record("rank", serving, entity_id=user.pk)
-        _log_impressions(user, result, by_key)
+        _log_impressions(user, result, by_key, session_id=str(uuid.uuid4()))
     _maybe_shadow(user.pk, serving, [c.pk for c in challenges])
     return Ranked(
         items=list(result.items), source=result.source, model_version=result.model_version, fallback=serving.fallback

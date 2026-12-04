@@ -5,6 +5,7 @@ Events are validated against pow_ml.events (build_event) and stored with bulk_cr
 """
 
 import random
+import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -436,6 +437,7 @@ def _impressions(
         except adapters.AvailabilityMissing:
             continue
         ranked = predictor.rank(engineer_in, inputs)
+        session_id = str(uuid.UUID(int=rng.getrandbits(128), version=4))
         for position, item in enumerate(ranked.items[:IMPRESSIONS_PER_ENGINEER]):
             challenge = by_key[item.id]
             if item.features is None:
@@ -451,6 +453,8 @@ def _impressions(
                         "source": ranked.source,
                         "model_version": ranked.model_version,
                         "feature_snapshot": item.features,
+                        "session_id": session_id,
+                        "surface": "engineer_matches",
                     },
                     model_version=ranked.model_version,
                     created_at=g.sample_timestamp(rng, start, plan.months),

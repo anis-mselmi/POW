@@ -1,4 +1,5 @@
 import json
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -107,6 +108,8 @@ def test_funnel_counts_real_outcomes_only() -> None:
             "source": "rules",
             "model_version": "rules-1",
             "feature_snapshot": {"skill_coverage": 0.5},
+            "session_id": str(uuid.uuid4()),
+            "surface": "engineer_matches",
         },
     )
     log_event(
@@ -119,6 +122,8 @@ def test_funnel_counts_real_outcomes_only() -> None:
             "source": "rules",
             "model_version": "rules-1",
             "feature_snapshot": {"skill_coverage": 0.5},
+            "session_id": str(uuid.uuid4()),
+            "surface": "engineer_matches",
         },
     )
     Application.objects.create(challenge=real_challenge, engineer=real)

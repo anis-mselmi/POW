@@ -31,7 +31,7 @@ def build_event(
         created_at=created_at or timezone.now(),
         payload=payload,
     )
-    validated = validate_payload(envelope)
+    validated = validate_payload(envelope, write=True)
     synthetic = is_synthetic if is_synthetic is not None else _actor_is_synthetic(actor_id)
     return Event(
         id=uuid.UUID(envelope.id),

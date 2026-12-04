@@ -105,6 +105,9 @@ def test_ranking_logs_one_impression_per_shown_challenge_with_its_feature_vector
     assert set(snapshot) == {"skill_coverage", "difficulty_fit", "interest_fit", "availability_fit"}
     assert all(0.0 <= v <= 1.0 for v in snapshot.values())
     assert impressions[0].payload["source"] == "rules"
+    sessions = {e.payload["session_id"] for e in impressions}
+    assert len(sessions) == 1
+    assert all(e.payload["surface"] == "engineer_matches" for e in impressions)
 
 
 def test_items_without_features_are_not_logged_with_an_invented_snapshot() -> None:
