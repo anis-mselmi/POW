@@ -4,7 +4,7 @@
 - **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress: the foundation is done (typed API client generated from the backend schema, CSRF handling, query provider). No page has been migrated yet; the marketplace is the first one.
 - **Branch:** `v2` only. `main` holds the v0 app and the merged v2 workspace (PR #1). Nothing is merged to `main` from this work.
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
-- **pow-ml pin:** `v0.6.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
+- **pow-ml pin:** `v0.7.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
 - **Verification (backend):** 281 tests, 96.6% coverage (gate 85%), ruff, strict mypy (148 files), no pending migrations. Also run in a fresh clone with `--locked`.
 - **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
@@ -35,7 +35,8 @@
 - **Done:** RLS enabled on all 42 public tables, no policies. The anon key (legacy and publishable) gets `[]` from every populated table, so RLS hides the data.
 - **Done:** role `pow_ml_reader` (LOGIN, no superuser or create rights). It has USAGE on `public` and SELECT on the six tables it needs, plus one select policy per table. INSERT, UPDATE and DELETE are denied.
 - **Done:** `seed_quizzes` (9 banks, 54 questions) and `seed_synthetic` (defaults, `--seed 0`, all rows `is_synthetic=true`, about 71 minutes). Row counts match the local clean run: 2,450 users, 2,000 engineer profiles, 150 companies, 600 challenges, 13,779 applications, 60,000 quiz answers, 10,000 quiz attempts, 186,974 events, 1,264 submissions, 300 certificates, 267 pipeline entries, 100 hires.
-- **Size:** 112.4 MB, under the 350 MB stop line and the 500 MB free-tier limit.
+- **Reseeded with session ids (pow-ml v0.7.0):** the synthetic data was purged and regenerated. All 100,000 impressions carry a `session_id` (2,000 distinct, one per engineer list) and `surface=engineer_matches`. Counts moved slightly (events 186,851, applications 13,811) because the session draws shift the seeded generator.
+- **Size:** 156.5 MB, under the 350 MB stop line and the 500 MB free-tier limit.
 - **Real-outcome counters** on `pow-dev`: 0 shown, 0 applied, 0 passed, 0 accepted, 0 ranking outcomes, 0 quiz answers, 0 graded submissions. Real users and real events: 0.
 - **Not done:**
   - `seed_demo` does not exist yet. It is part of Phase 7 (port `src/data/seed.ts`).
@@ -69,7 +70,6 @@
 
 ## Blocked
 - pow-dev Storage bucket (`pow-private`) and the signed-URL test: S3 keys are not in `backend/.env`.
-- pow-ml v0.7.0 (`session_id` on match impressions): not tagged yet.
 
 ## Contract requests
 - #1–#4 done, implemented against v0.5.0.
