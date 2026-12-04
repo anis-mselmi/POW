@@ -18,7 +18,8 @@ from pow_ml.schemas import ChallengeIn, EngineerIn, MatchOut, RankResult
 from accounts.models import User
 from challenges.models import Application, Challenge
 from core.errors import conflict
-from events.services import log_event
+from events.models import Event
+from events.services import build_event, log_event
 from submissions.models import Evaluation, Submission
 from submissions.rules import CONTRACT_DECISION, to_contract_scores
 
@@ -81,27 +82,30 @@ def _open_challenges() -> list[Challenge]:
 
 def _log_impressions(user: User, result: RankResult, challenges: dict[str, Challenge]) -> int:
     """One match_impression per shown item that carries a feature vector. Items without features are skipped,
-    never logged with an invented snapshot."""
-    logged = 0
+    never logged with an invented snapshot. Written in one bulk insert."""
+    rows: list[Event] = []
     for position, item in enumerate(result.items):
         challenge = challenges.get(item.id)
         if challenge is None or item.features is None:
             continue
-        log_event(
-            EventType.MATCH_IMPRESSION,
-            actor_id=str(user.pk),
-            entity_id=str(challenge.pk),
-            payload={
-                "position": position,
-                "score": item.score,
-                "source": result.source,
-                "model_version": result.model_version,
-                "feature_snapshot": item.features,
-            },
-            model_version=result.model_version,
+        rows.append(
+            build_event(
+                EventType.MATCH_IMPRESSION,
+                actor_id=str(user.pk),
+                entity_id=str(challenge.pk),
+                payload={
+                    "position": position,
+                    "score": item.score,
+                    "source": result.source,
+                    "model_version": result.model_version,
+                    "feature_snapshot": item.features,
+                },
+                model_version=result.model_version,
+                is_synthetic=user.is_synthetic,
+            )
         )
-        logged += 1
-    return logged
+    Event.objects.bulk_create(rows)
+    return len(rows)
 
 
 def rank_for_engineer(user: User) -> Ranked:

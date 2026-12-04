@@ -6,7 +6,34 @@
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
 - **pow-ml pin:** `v0.5.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#4 are done (see `docs/CONTRACT_REQUESTS.md`). #5 (model loader) is still open: pow-ml has no `pow_ml.serving.load_all` yet, so `AI_BACKEND=model` falls back to rules with a logged reason.
-- **Verification (backend):** 274 tests, 96.6% coverage on the domain apps (gate 85%), ruff, strict mypy (130 files), no pending migrations. Also run in a fresh clone with `--locked`.
+- **Verification (backend):** 281 tests, 96.6% coverage (gate 85%), ruff, strict mypy (148 files), no pending migrations. Also run in a fresh clone with `--locked`.
+- **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
+
+## Synthetic dataset (dev and demo only)
+- **What:** `manage.py seed_synthetic` (defaults: 2000 engineers, 150 companies, 600 challenges, 6 months, `--seed 0`) generates pilot-like data through the real services, quiz grading, certificate codes, rules predictor and `build_event` validation. Hidden skills, preferences and reviewer bias sit in `synthetic.HiddenProfile`, which the app never reads. Every user and event is `is_synthetic=true`. The whole run is one transaction.
+- **Purge:** `manage.py purge_synthetic --confirm` removes synthetic users, companies, challenges and their rows (dependency order). It takes about 6 s at full scale.
+- **Export:** `export_events` excludes synthetic rows unless `--include-synthetic`.
+- **Determinism:** two runs with the same seed produce identical reports (tested at small scale in `synthetic/tests`).
+- **Counts (full default run, local Postgres 16):** 2450 users, 2000 engineer profiles, 150 companies, 600 challenges, 13,779 applications, 60,000 quiz answers, 10,000 quiz attempts, 100,000 match impressions, 1,264 submissions with evidence checks and evaluations, 300 certificates, 267 pipeline entries, 100 hires. 186,974 events.
+- **Size:** 168.7 MB on local Postgres (free-tier limit 500 MB, stop line 350 MB). The Supabase estimate is taken from this measurement, not run there.
+- **Deviations from the requested targets:**
+  - Submissions 1,264, not 2,000. The skill prior puts most engineers below the 70% quiz pass mark, so fewer reach a submission. Raising it changes the modelling assumption, so it is left as an owner decision.
+  - Pipeline entries 267, not 600, for the same reason.
+  - Quiz attempts 10,000 (5 per engineer), not 4,000. With 54 questions, about six answers per attempt, so 60,000 answers needs this many attempts.
+  - Applications 13,779, above the 8,000 target, because engineers apply to matched challenges.
+- **Real-outcome counters:** `/api/ai/data` shows 0 shown, 0 applied, 0 passed, 0 accepted, 0 ranking outcomes, 0 quiz answers and 0 graded submissions from real users. Synthetic rows are excluded.
+- **Not done:** the request to publish or present this database as real. Synthetic outcomes must not be used as real Gate B evidence or published as real. This is raised with the owner.
+
+## Measurements (local, Django test client, Windows, not production)
+- Marketplace list, 356 published challenges: p95 139 ms, median 96 ms (n=200). Before the fix: p95 about 2.9 s, with 359 queries per request. Now 3 queries. Fix: one annotated applicant count (`sorted_queryset`), and `card()` uses it.
+- `/api/matches`, 356 published challenges (the rank step caps at 200): p95 180 ms, median 115 ms (n=60). Before the fix: 414 queries. Now 15. Fix: impressions are built with `build_event` and written in one `bulk_create`, not one `log_event` per item.
+- `export_events` with synthetic included, 197,774 rows: about 8 s end to end.
+- Note: the catalogue holds 356 published challenges, not 600. Generated challenges with past deadlines are archived.
+
+## Supabase (`pow-dev`)
+- **Blocked** on the owner: DB password set in the dashboard, the session pooler URL written to `backend/.env`, and the Storage S3 keys. Nothing has been migrated or seeded there.
+- Not yet done: migrations against Supabase, RLS on public tables, private bucket `pow-private` with a signed-URL test, `pow_ml_reader` role, and `seed_synthetic` on Supabase.
+- Free tier pauses after about a week idle.
 
 ## Phase summary
 - **Phases 0–1:** audit and plan (`docs/V2_PLAN.md`), monorepo (`web/` workspace), Django skeleton, docker-compose, CI.

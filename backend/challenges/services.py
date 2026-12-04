@@ -126,13 +126,15 @@ def apply_filters(queryset: QuerySet[Challenge], filters: ChallengeFilters, user
 
 
 def sorted_queryset(queryset: QuerySet[Challenge], sort: str) -> QuerySet[Challenge]:
+    """Sorts and annotates applicant_count in one query, so cards never count applications row by row."""
+    annotated = queryset.annotate(applicant_count=Count("applications", distinct=True))
     if sort == "deadline":
-        return queryset.order_by("deadline", "id")
+        return annotated.order_by("deadline", "id")
     if sort == "compensation":
-        return queryset.order_by("-compensation_amount", "id")
+        return annotated.order_by("-compensation_amount", "id")
     if sort == "applicants":
-        return queryset.annotate(applicant_count=Count("applications")).order_by("-applicant_count", "id")
-    return queryset.order_by("-created_at", "id")
+        return annotated.order_by("-applicant_count", "id")
+    return annotated.order_by("-created_at", "id")
 
 
 def can_manage(user: User, challenge: Challenge) -> bool:

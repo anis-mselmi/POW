@@ -53,8 +53,13 @@ def card(challenge: Challenge) -> ChallengeCardOut:
         deadline=challenge.deadline,
         recruitment_opportunity=challenge.recruitment_opportunity,
         status=challenge.status,
-        applicants=challenge.applications.count(),
+        applicants=_applicants(challenge),
     )
+
+
+def _applicants(challenge: Challenge) -> int:
+    annotated = getattr(challenge, "applicant_count", None)
+    return annotated if annotated is not None else challenge.applications.count()
 
 
 def _my_state(challenge: Challenge, user: User) -> MyStateOut:

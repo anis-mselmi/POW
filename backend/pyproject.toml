@@ -49,10 +49,12 @@ select = ["E", "F", "W", "I", "UP", "B", "DJ", "S", "PL", "RUF"]
 ignore = ["PLR0913", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S105", "S106", "PLR2004", "E501"]
+"**/tests/**" = ["S105", "S106", "PLR2004", "E501", "S311"]
 "**/models.py" = ["RUF012"]
 "**/admin.py" = ["RUF012"]
 "pow/settings/*.py" = ["F403", "F405"]
+"synthetic/*.py" = ["PLR0917", "PLR2004", "PLC0415", "E501", "S311"]
+"synthetic/management/commands/*.py" = ["PLR0917"]
 
 [tool.mypy]
 python_version = "3.12"
