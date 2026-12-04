@@ -1,0 +1,151 @@
+import json
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from django.core.management import call_command
+from django.test import Client
+from django.utils import timezone
+
+from accounts.roles import Role, grant
+from challenges.models import Challenge, Milestone
+from quizzes.models import QuizBank
+from tests.factories import ChallengeFactory, CompanyFactory, UserFactory, engineer
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def banks() -> None:
+    call_command("seed_quizzes")
+
+
+def as_user(user: Any) -> Client:
+    client = Client()
+    client.force_login(user)
+    return client
+
+
+def body(**overrides: object) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "title": "Grid alerts service",
+        "summary": "Build an alerting service for grid telemetry.",
+        "description": "Scoped challenge with a clear brief and evaluation.",
+        "field": "Backend",
+        "category": "paid",
+        "difficulty": "intermediate",
+        "technologies": ["Python", "PostgreSQL"],
+        "estimated_hours": 20,
+        "max_effort_hours": 24,
+        "compensation_type": "paid",
+        "compensation_amount": "500.00",
+        "compensation_currency": "EUR",
+        "deadline": (timezone.now() + timedelta(days=30)).isoformat(),
+        "quiz_id": "quiz-java",
+        "requirements": ["Python 3.12"],
+        "evaluation_criteria": ["Correctness"],
+        "submission_instructions": ["Open a PR"],
+        "milestones": ["Ingest", "Alert"],
+        "reference_repo": "",
+        "reference_figma": "",
+        "recruitment_opportunity": False,
+        "publish": False,
+    }
+    base.update(overrides)
+    return base
+
+
+def post(client: Client, path: str, payload: dict[str, Any], method: str = "post") -> Any:
+    send = client.post if method == "post" else client.put
+    return send(path, data=json.dumps(payload), content_type="application/json")
+
+
+def test_engineers_cannot_manage_challenges(banks: None) -> None:
+    response = post(as_user(engineer()), "/api/company/challenges", body())
+    assert response.status_code == 403
+
+
+def test_company_without_profile_is_asked_to_save_it(banks: None) -> None:
+    user = UserFactory()
+    grant(user, Role.COMPANY)
+    response = post(as_user(user), "/api/company/challenges", body())
+    assert response.status_code == 400
+    assert response.json()["error"] == "company_required"
+
+
+def test_create_as_draft_keeps_milestone_order(banks: None) -> None:
+    company = CompanyFactory()
+    response = post(as_user(company.owner), "/api/company/challenges", body())
+    assert response.status_code == 200
+    created = response.json()
+    assert created["status"] == "draft"
+    assert [m["title"] for m in created["milestones"]] == ["Ingest", "Alert"]
+    assert Milestone.objects.filter(challenge_id=created["id"]).count() == 2
+
+
+def test_create_with_publish_flag_publishes(banks: None) -> None:
+    company = CompanyFactory()
+    response = post(as_user(company.owner), "/api/company/challenges", body(publish=True))
+    assert response.json()["status"] == "published"
+
+
+def test_naive_deadline_is_rejected(banks: None) -> None:
+    company = CompanyFactory()
+    response = post(as_user(company.owner), "/api/company/challenges", body(deadline="2031-01-01T10:00:00"))
+    assert response.status_code == 400
+    assert "timezone" in response.json()["message"]
+
+
+def test_unknown_quiz_is_rejected(banks: None) -> None:
+    company = CompanyFactory()
+    response = post(as_user(company.owner), "/api/company/challenges", body(quiz_id="quiz-cobol"))
+    assert response.status_code == 400
+    assert response.json()["message"] == "Select a qualification quiz."
+
+
+def test_owner_cannot_edit_another_companys_challenge(banks: None) -> None:
+    mine = CompanyFactory()
+    theirs = ChallengeFactory()
+    response = post(as_user(mine.owner), f"/api/company/challenges/{theirs.pk}", body(), method="put")
+    assert response.status_code == 404
+
+
+def test_edit_keeps_published_status_when_not_publishing(banks: None) -> None:
+    challenge = ChallengeFactory(title="Old title")
+    response = post(
+        as_user(challenge.company.owner),
+        f"/api/company/challenges/{challenge.pk}",
+        body(title="New title"),
+        method="put",
+    )
+    assert response.status_code == 200
+    challenge.refresh_from_db()
+    assert challenge.title == "New title"
+    assert challenge.status == Challenge.Status.PUBLISHED
+
+
+def test_archive_then_restore_returns_to_draft(banks: None) -> None:
+    challenge = ChallengeFactory()
+    client = as_user(challenge.company.owner)
+    assert client.post(f"/api/company/challenges/{challenge.pk}/archive").json()["status"] == "archived"
+    assert client.post(f"/api/company/challenges/{challenge.pk}/restore").json()["status"] == "draft"
+
+
+def test_publish_moves_draft_to_marketplace(banks: None) -> None:
+    challenge = ChallengeFactory(status=Challenge.Status.DRAFT)
+    client = as_user(challenge.company.owner)
+    client.post(f"/api/company/challenges/{challenge.pk}/publish")
+    challenge.refresh_from_db()
+    assert challenge.status == Challenge.Status.PUBLISHED
+
+
+def test_owner_lists_own_challenges_including_drafts(banks: None) -> None:
+    owner_company = CompanyFactory()
+    ChallengeFactory(company=owner_company, status=Challenge.Status.DRAFT, title="Mine draft")
+    ChallengeFactory(title="Someone else's")
+    titles = [c["title"] for c in as_user(owner_company.owner).get("/api/company/challenges").json()]
+    assert titles == ["Mine draft"]
+
+
+def test_quiz_bank_exists_for_default_quiz(banks: None) -> None:
+    assert QuizBank.objects.filter(pk="quiz-java").exists()

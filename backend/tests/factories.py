@@ -1,9 +1,15 @@
+from datetime import timedelta
+from decimal import Decimal
+
 import factory
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import Role, grant
+from challenges.models import Challenge
 from companies.checks import normalize_name
 from companies.models import Company
+from quizzes.models import QuizBank
 
 
 class UserFactory(factory.django.DjangoModelFactory):
@@ -45,3 +51,37 @@ class CompanyFactory(factory.django.DjangoModelFactory):
     def grant_company_role(obj: Company, create: bool, extracted: object, **kwargs: object) -> None:
         if create:
             grant(obj.owner, Role.COMPANY)
+
+
+class ChallengeFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Challenge
+        skip_postgeneration_save = True
+
+    company = factory.SubFactory(CompanyFactory)
+    created_by = factory.SelfAttribute("company.owner")
+    title = factory.Sequence(lambda n: f"Grid alerts service {n}")
+    summary = "Build an alerting service for grid telemetry."
+    description = "Detailed description of the scoped challenge for tests."
+    field = "Backend"
+    category = "paid"
+    difficulty = "intermediate"
+    technologies = factory.LazyFunction(lambda: ["Python", "PostgreSQL"])
+    estimated_hours = 20
+    max_effort_hours = 24
+    compensation_type = "paid"
+    compensation_amount = Decimal("500")
+    compensation_currency = "EUR"
+    deadline = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
+    quiz = factory.LazyFunction(lambda: QuizBank.objects.get(pk="quiz-java"))
+    requirements = factory.LazyFunction(list)
+    evaluation_criteria = factory.LazyFunction(list)
+    submission_instructions = factory.LazyFunction(list)
+    status = Challenge.Status.PUBLISHED
+    recruitment_opportunity = False
+
+
+def engineer(**kwargs: object) -> User:
+    user = UserFactory(**kwargs)
+    grant(user, Role.ENGINEER)
+    return user

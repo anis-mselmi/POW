@@ -1,0 +1,1591 @@
+[
+  {
+    "id": "quiz-java",
+    "topic": "Java",
+    "title": "Java qualification",
+    "description": "Core Java language semantics, collections and concurrency basics.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-java-q1",
+        "type": "single",
+        "prompt": "Which collection guarantees insertion order and rejects duplicates?",
+        "options": [
+          {
+            "id": "a",
+            "text": "HashSet"
+          },
+          {
+            "id": "b",
+            "text": "TreeSet"
+          },
+          {
+            "id": "c",
+            "text": "LinkedHashSet"
+          },
+          {
+            "id": "d",
+            "text": "ArrayList"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "LinkedHashSet keeps a linked list of entries in insertion order while enforcing set semantics."
+      },
+      {
+        "id": "quiz-java-q2",
+        "type": "code",
+        "prompt": "What does this code print?",
+        "code": "String a = \"grid\";\nString b = new String(\"grid\");\nSystem.out.println((a == b) + \" \" + a.equals(b));",
+        "options": [
+          {
+            "id": "a",
+            "text": "true true"
+          },
+          {
+            "id": "b",
+            "text": "false true"
+          },
+          {
+            "id": "c",
+            "text": "true false"
+          },
+          {
+            "id": "d",
+            "text": "false false"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "`==` compares references; `new String` creates a distinct object. `equals` compares content."
+      },
+      {
+        "id": "quiz-java-q3",
+        "type": "multiple",
+        "prompt": "Which statements about `record` classes (Java 16+) are true? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "Fields are implicitly final"
+          },
+          {
+            "id": "b",
+            "text": "They can extend another class"
+          },
+          {
+            "id": "c",
+            "text": "equals/hashCode are generated"
+          },
+          {
+            "id": "d",
+            "text": "They can implement interfaces"
+          }
+        ],
+        "correct": [
+          "a",
+          "c",
+          "d"
+        ],
+        "explanation": "Records are final, implicitly extend java.lang.Record (so cannot extend another class), and generate accessors, equals, hashCode and toString."
+      },
+      {
+        "id": "quiz-java-q4",
+        "type": "single",
+        "prompt": "Which is the safest way to share a counter across threads?",
+        "options": [
+          {
+            "id": "a",
+            "text": "int with volatile"
+          },
+          {
+            "id": "b",
+            "text": "AtomicInteger"
+          },
+          {
+            "id": "c",
+            "text": "Integer field"
+          },
+          {
+            "id": "d",
+            "text": "static int"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "AtomicInteger offers lock-free atomic increments; volatile alone does not make ++ atomic."
+      },
+      {
+        "id": "quiz-java-q5",
+        "type": "code",
+        "prompt": "What is the result of running this stream?",
+        "code": "List.of(1, 2, 3, 4).stream()\n    .filter(n -> n % 2 == 0)\n    .map(n -> n * n)\n    .toList();",
+        "options": [
+          {
+            "id": "a",
+            "text": "[2, 4]"
+          },
+          {
+            "id": "b",
+            "text": "[1, 2, 3, 4]"
+          },
+          {
+            "id": "c",
+            "text": "[4, 16]"
+          },
+          {
+            "id": "d",
+            "text": "[1, 9]"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "filter keeps even numbers (2, 4), then map squares them."
+      },
+      {
+        "id": "quiz-java-q6",
+        "type": "single",
+        "prompt": "What happens when a checked exception is not caught or declared?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Runtime crash only"
+          },
+          {
+            "id": "b",
+            "text": "Compilation error"
+          },
+          {
+            "id": "c",
+            "text": "It is silently ignored"
+          },
+          {
+            "id": "d",
+            "text": "It becomes unchecked"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Checked exceptions must be caught or declared in the method signature, otherwise the compiler rejects the code."
+      }
+    ]
+  },
+  {
+    "id": "quiz-spring",
+    "topic": "Spring Boot",
+    "title": "Spring Boot qualification",
+    "description": "Dependency injection, persistence and REST fundamentals in Spring Boot.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-spring-q1",
+        "type": "single",
+        "prompt": "Which annotation combines @Controller and @ResponseBody?",
+        "options": [
+          {
+            "id": "a",
+            "text": "@Service"
+          },
+          {
+            "id": "b",
+            "text": "@RestController"
+          },
+          {
+            "id": "c",
+            "text": "@Component"
+          },
+          {
+            "id": "d",
+            "text": "@RequestMapping"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "@RestController is a stereotype that applies @ResponseBody to every handler method."
+      },
+      {
+        "id": "quiz-spring-q2",
+        "type": "code",
+        "prompt": "Loading 100 orders then calling getItems() on each produces 101 queries. What is the issue?",
+        "code": "List<Order> orders = orderRepository.findAll();\nfor (Order o : orders) {\n  total += o.getItems().size();\n}",
+        "options": [
+          {
+            "id": "a",
+            "text": "Missing @Transactional"
+          },
+          {
+            "id": "b",
+            "text": "N+1 query problem"
+          },
+          {
+            "id": "c",
+            "text": "Cache stampede"
+          },
+          {
+            "id": "d",
+            "text": "Connection pool exhaustion"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Lazy collections fetched in a loop cause one query for the list plus one per entity — the N+1 problem. Use a fetch join or entity graph."
+      },
+      {
+        "id": "quiz-spring-q3",
+        "type": "multiple",
+        "prompt": "Which approaches can fix an N+1 query in Spring Data JPA? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "JOIN FETCH in a @Query"
+          },
+          {
+            "id": "b",
+            "text": "@EntityGraph on the repository method"
+          },
+          {
+            "id": "c",
+            "text": "Switching the collection to FetchType.EAGER everywhere"
+          },
+          {
+            "id": "d",
+            "text": "Batch fetching (hibernate.default_batch_fetch_size)"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "d"
+        ],
+        "explanation": "Fetch joins, entity graphs and batch fetching target the problem; global EAGER loading usually creates new performance issues."
+      },
+      {
+        "id": "quiz-spring-q4",
+        "type": "single",
+        "prompt": "What is the recommended form of dependency injection?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Field injection with @Autowired"
+          },
+          {
+            "id": "b",
+            "text": "Constructor injection"
+          },
+          {
+            "id": "c",
+            "text": "Setter injection"
+          },
+          {
+            "id": "d",
+            "text": "Static factory lookup"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Constructor injection makes dependencies explicit, supports immutability and simplifies testing."
+      },
+      {
+        "id": "quiz-spring-q5",
+        "type": "single",
+        "prompt": "Which annotation enables Spring’s caching abstraction on a method result?",
+        "options": [
+          {
+            "id": "a",
+            "text": "@Cacheable"
+          },
+          {
+            "id": "b",
+            "text": "@Cached"
+          },
+          {
+            "id": "c",
+            "text": "@EnableCaching"
+          },
+          {
+            "id": "d",
+            "text": "@Memoize"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "@Cacheable caches method results; @EnableCaching activates the infrastructure on a configuration class."
+      },
+      {
+        "id": "quiz-spring-q6",
+        "type": "code",
+        "prompt": "What HTTP status does this endpoint return when the item is missing?",
+        "code": "@GetMapping(\"/{id}\")\nResponseEntity<Item> get(@PathVariable Long id) {\n  return repo.findById(id)\n    .map(ResponseEntity::ok)\n    .orElse(ResponseEntity.notFound().build());\n}",
+        "options": [
+          {
+            "id": "a",
+            "text": "200"
+          },
+          {
+            "id": "b",
+            "text": "204"
+          },
+          {
+            "id": "c",
+            "text": "404"
+          },
+          {
+            "id": "d",
+            "text": "500"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "ResponseEntity.notFound().build() produces a 404 with an empty body."
+      }
+    ]
+  },
+  {
+    "id": "quiz-python",
+    "topic": "Python",
+    "title": "Python qualification",
+    "description": "Idiomatic Python, data structures and common pitfalls.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-python-q1",
+        "type": "code",
+        "prompt": "What does this print?",
+        "code": "def add(x, items=[]):\n    items.append(x)\n    return items\n\nprint(add(1), add(2))",
+        "options": [
+          {
+            "id": "a",
+            "text": "[1] [2]"
+          },
+          {
+            "id": "b",
+            "text": "[1] [1, 2]"
+          },
+          {
+            "id": "c",
+            "text": "[1, 2] [1, 2]"
+          },
+          {
+            "id": "d",
+            "text": "Error"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Default arguments are evaluated once; the same list is reused between calls."
+      },
+      {
+        "id": "quiz-python-q2",
+        "type": "single",
+        "prompt": "Which structure gives O(1) average membership tests?",
+        "options": [
+          {
+            "id": "a",
+            "text": "list"
+          },
+          {
+            "id": "b",
+            "text": "tuple"
+          },
+          {
+            "id": "c",
+            "text": "set"
+          },
+          {
+            "id": "d",
+            "text": "str"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "Sets are hash-based, giving average constant-time membership."
+      },
+      {
+        "id": "quiz-python-q3",
+        "type": "multiple",
+        "prompt": "Which are immutable built-in types? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "tuple"
+          },
+          {
+            "id": "b",
+            "text": "list"
+          },
+          {
+            "id": "c",
+            "text": "frozenset"
+          },
+          {
+            "id": "d",
+            "text": "str"
+          }
+        ],
+        "correct": [
+          "a",
+          "c",
+          "d"
+        ],
+        "explanation": "tuple, frozenset and str are immutable; list is mutable."
+      },
+      {
+        "id": "quiz-python-q4",
+        "type": "code",
+        "prompt": "What is the value of `result`?",
+        "code": "result = {n: n * n for n in range(1, 4)}",
+        "options": [
+          {
+            "id": "a",
+            "text": "{1: 1, 2: 4, 3: 9}"
+          },
+          {
+            "id": "b",
+            "text": "[1, 4, 9]"
+          },
+          {
+            "id": "c",
+            "text": "{1, 4, 9}"
+          },
+          {
+            "id": "d",
+            "text": "(1, 4, 9)"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "A dict comprehension maps each n to n squared."
+      },
+      {
+        "id": "quiz-python-q5",
+        "type": "single",
+        "prompt": "What does `@dataclass(frozen=True)` provide?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Thread safety"
+          },
+          {
+            "id": "b",
+            "text": "Immutable instances with generated __hash__"
+          },
+          {
+            "id": "c",
+            "text": "Faster attribute access"
+          },
+          {
+            "id": "d",
+            "text": "Automatic JSON serialisation"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "frozen=True prevents attribute assignment and makes instances hashable by default."
+      },
+      {
+        "id": "quiz-python-q6",
+        "type": "single",
+        "prompt": "Which statement best describes a generator?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Returns all values at once"
+          },
+          {
+            "id": "b",
+            "text": "Lazily yields values on demand"
+          },
+          {
+            "id": "c",
+            "text": "Runs code in parallel"
+          },
+          {
+            "id": "d",
+            "text": "Caches function results"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Generators produce values lazily with `yield`, keeping memory usage low."
+      }
+    ]
+  },
+  {
+    "id": "quiz-react",
+    "topic": "React",
+    "title": "React qualification",
+    "description": "Rendering model, hooks and component patterns in modern React.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-react-q1",
+        "type": "single",
+        "prompt": "When does a `useEffect` with an empty dependency array run?",
+        "options": [
+          {
+            "id": "a",
+            "text": "On every render"
+          },
+          {
+            "id": "b",
+            "text": "After the first commit (mount)"
+          },
+          {
+            "id": "c",
+            "text": "Before the first render"
+          },
+          {
+            "id": "d",
+            "text": "Never"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "An empty dependency array runs the effect once after mount (twice in StrictMode development to surface bugs)."
+      },
+      {
+        "id": "quiz-react-q2",
+        "type": "code",
+        "prompt": "Clicking the button once increments `count` by how much?",
+        "code": "const [count, setCount] = useState(0)\nconst onClick = () => {\n  setCount(count + 1)\n  setCount(count + 1)\n  setCount(count + 1)\n}",
+        "options": [
+          {
+            "id": "a",
+            "text": "1"
+          },
+          {
+            "id": "b",
+            "text": "2"
+          },
+          {
+            "id": "c",
+            "text": "3"
+          },
+          {
+            "id": "d",
+            "text": "0"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "Each setCount(count + 1) reads the same stale `count`. Use the updater form setCount(c => c + 1) to increment three times."
+      },
+      {
+        "id": "quiz-react-q3",
+        "type": "multiple",
+        "prompt": "Which are valid reasons to use `useMemo`? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "Skip an expensive recalculation"
+          },
+          {
+            "id": "b",
+            "text": "Keep a stable object reference passed to a memoised child"
+          },
+          {
+            "id": "c",
+            "text": "Fetch data on mount"
+          },
+          {
+            "id": "d",
+            "text": "Replace all state management"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "useMemo caches computed values; it is not a data-fetching or state-management tool."
+      },
+      {
+        "id": "quiz-react-q4",
+        "type": "single",
+        "prompt": "Why should list items have stable `key` props?",
+        "options": [
+          {
+            "id": "a",
+            "text": "To style them"
+          },
+          {
+            "id": "b",
+            "text": "So React can match items between renders"
+          },
+          {
+            "id": "c",
+            "text": "To improve SEO"
+          },
+          {
+            "id": "d",
+            "text": "Keys are optional"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Keys let React’s reconciliation preserve state and DOM nodes for the right items."
+      },
+      {
+        "id": "quiz-react-q5",
+        "type": "code",
+        "prompt": "What renders for a logged-out user before the redirect runs?",
+        "code": "function Private() {\n  const user = useUser()\n  const navigate = useNavigate()\n  useEffect(() => { if (!user) navigate(\"/login\") }, [user])\n  return <Dashboard />\n}",
+        "options": [
+          {
+            "id": "a",
+            "text": "Nothing"
+          },
+          {
+            "id": "b",
+            "text": "The private dashboard briefly"
+          },
+          {
+            "id": "c",
+            "text": "A 404 page"
+          },
+          {
+            "id": "d",
+            "text": "An error"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "The redirect happens in an effect, after the first paint, so protected content flashes. Guard before rendering instead."
+      },
+      {
+        "id": "quiz-react-q6",
+        "type": "single",
+        "prompt": "Which hook reads a value from the nearest Provider?",
+        "options": [
+          {
+            "id": "a",
+            "text": "useRef"
+          },
+          {
+            "id": "b",
+            "text": "useContext"
+          },
+          {
+            "id": "c",
+            "text": "useReducer"
+          },
+          {
+            "id": "d",
+            "text": "useId"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "useContext returns the value from the closest matching Context provider."
+      }
+    ]
+  },
+  {
+    "id": "quiz-typescript",
+    "topic": "TypeScript",
+    "title": "TypeScript qualification",
+    "description": "Type system fundamentals, narrowing and utility types.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-typescript-q1",
+        "type": "single",
+        "prompt": "What type is `x` after `const x = [\"a\", 1] as const`?",
+        "options": [
+          {
+            "id": "a",
+            "text": "(string | number)[]"
+          },
+          {
+            "id": "b",
+            "text": "readonly [\"a\", 1]"
+          },
+          {
+            "id": "c",
+            "text": "[string, number]"
+          },
+          {
+            "id": "d",
+            "text": "any[]"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "`as const` produces a readonly tuple of literal types."
+      },
+      {
+        "id": "quiz-typescript-q2",
+        "type": "code",
+        "prompt": "Inside the `if` block, what is the type of `value`?",
+        "code": "function f(value: string | number) {\n  if (typeof value === \"string\") {\n    // here\n  }\n}",
+        "options": [
+          {
+            "id": "a",
+            "text": "string | number"
+          },
+          {
+            "id": "b",
+            "text": "string"
+          },
+          {
+            "id": "c",
+            "text": "number"
+          },
+          {
+            "id": "d",
+            "text": "never"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "`typeof value === \"string\"` narrows the union to string."
+      },
+      {
+        "id": "quiz-typescript-q3",
+        "type": "multiple",
+        "prompt": "Which utility types exist in the standard library? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "Partial<T>"
+          },
+          {
+            "id": "b",
+            "text": "Pick<T, K>"
+          },
+          {
+            "id": "c",
+            "text": "Nullable<T>"
+          },
+          {
+            "id": "d",
+            "text": "Record<K, V>"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "d"
+        ],
+        "explanation": "Partial, Pick and Record are built-in; Nullable is not."
+      },
+      {
+        "id": "quiz-typescript-q4",
+        "type": "single",
+        "prompt": "What is the main difference between `unknown` and `any`?",
+        "options": [
+          {
+            "id": "a",
+            "text": "None"
+          },
+          {
+            "id": "b",
+            "text": "`unknown` must be narrowed before use"
+          },
+          {
+            "id": "c",
+            "text": "`any` is stricter"
+          },
+          {
+            "id": "d",
+            "text": "`unknown` only holds objects"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Values of type unknown must be narrowed before you can operate on them, unlike any."
+      },
+      {
+        "id": "quiz-typescript-q5",
+        "type": "code",
+        "prompt": "What is the type of `R`?",
+        "code": "type User = { id: number; name: string }\ntype R = keyof User",
+        "options": [
+          {
+            "id": "a",
+            "text": "string"
+          },
+          {
+            "id": "b",
+            "text": "number"
+          },
+          {
+            "id": "c",
+            "text": "\"id\" | \"name\""
+          },
+          {
+            "id": "d",
+            "text": "never"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "`keyof` produces a union of property-name literal types."
+      },
+      {
+        "id": "quiz-typescript-q6",
+        "type": "single",
+        "prompt": "Discriminated unions rely on…",
+        "options": [
+          {
+            "id": "a",
+            "text": "A shared literal property"
+          },
+          {
+            "id": "b",
+            "text": "Class inheritance"
+          },
+          {
+            "id": "c",
+            "text": "Index signatures"
+          },
+          {
+            "id": "d",
+            "text": "Generics only"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "A common literal field (e.g. `kind`) lets TypeScript narrow each member in a switch."
+      }
+    ]
+  },
+  {
+    "id": "quiz-sql",
+    "topic": "SQL",
+    "title": "SQL qualification",
+    "description": "Querying, joins, indexing and query plans in relational databases.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-sql-q1",
+        "type": "single",
+        "prompt": "Which join returns all rows from the left table even without a match?",
+        "options": [
+          {
+            "id": "a",
+            "text": "INNER JOIN"
+          },
+          {
+            "id": "b",
+            "text": "LEFT JOIN"
+          },
+          {
+            "id": "c",
+            "text": "CROSS JOIN"
+          },
+          {
+            "id": "d",
+            "text": "SELF JOIN"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "LEFT JOIN keeps every left row, filling missing right columns with NULL."
+      },
+      {
+        "id": "quiz-sql-q2",
+        "type": "code",
+        "prompt": "Why can this query not use an index on `created_at`?",
+        "code": "SELECT * FROM ledger\nWHERE DATE(created_at) = '2026-09-30';",
+        "options": [
+          {
+            "id": "a",
+            "text": "Missing LIMIT"
+          },
+          {
+            "id": "b",
+            "text": "Function applied to the indexed column"
+          },
+          {
+            "id": "c",
+            "text": "ORDER BY missing"
+          },
+          {
+            "id": "d",
+            "text": "It can use the index"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Wrapping the column in a function prevents a plain B-tree index from being used. Use a range predicate instead."
+      },
+      {
+        "id": "quiz-sql-q3",
+        "type": "multiple",
+        "prompt": "Which are valid ways to speed up a slow aggregate report? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "Replace correlated subqueries with joins/CTEs"
+          },
+          {
+            "id": "b",
+            "text": "Add a composite index matching filter + group columns"
+          },
+          {
+            "id": "c",
+            "text": "SELECT * to fetch everything"
+          },
+          {
+            "id": "d",
+            "text": "Pre-aggregate with a materialised view"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "d"
+        ],
+        "explanation": "Rewriting subqueries, targeted indexes and materialised views reduce work; SELECT * adds I/O."
+      },
+      {
+        "id": "quiz-sql-q4",
+        "type": "single",
+        "prompt": "What does `EXPLAIN ANALYZE` do in PostgreSQL?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Shows the plan without running"
+          },
+          {
+            "id": "b",
+            "text": "Runs the query and reports actual timings"
+          },
+          {
+            "id": "c",
+            "text": "Rebuilds statistics"
+          },
+          {
+            "id": "d",
+            "text": "Locks the table"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "EXPLAIN ANALYZE executes the statement and reports actual row counts and timings."
+      },
+      {
+        "id": "quiz-sql-q5",
+        "type": "code",
+        "prompt": "How many rows does this return if `orders` has 3 rows for customer 7?",
+        "code": "SELECT customer_id, COUNT(*)\nFROM orders\nWHERE customer_id = 7\nGROUP BY customer_id;",
+        "options": [
+          {
+            "id": "a",
+            "text": "1"
+          },
+          {
+            "id": "b",
+            "text": "3"
+          },
+          {
+            "id": "c",
+            "text": "0"
+          },
+          {
+            "id": "d",
+            "text": "Depends on NULLs"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "GROUP BY collapses rows per customer_id; with a single customer filtered there is one group."
+      },
+      {
+        "id": "quiz-sql-q6",
+        "type": "single",
+        "prompt": "Which clause filters groups after aggregation?",
+        "options": [
+          {
+            "id": "a",
+            "text": "WHERE"
+          },
+          {
+            "id": "b",
+            "text": "HAVING"
+          },
+          {
+            "id": "c",
+            "text": "FILTER"
+          },
+          {
+            "id": "d",
+            "text": "ON"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "HAVING applies conditions to aggregated groups; WHERE filters rows before grouping."
+      }
+    ]
+  },
+  {
+    "id": "quiz-git",
+    "topic": "Git",
+    "title": "Git qualification",
+    "description": "Everyday Git workflows: branching, history and collaboration.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-git-q1",
+        "type": "single",
+        "prompt": "Which command creates and switches to a new branch?",
+        "options": [
+          {
+            "id": "a",
+            "text": "git branch -d feature"
+          },
+          {
+            "id": "b",
+            "text": "git switch -c feature"
+          },
+          {
+            "id": "c",
+            "text": "git merge feature"
+          },
+          {
+            "id": "d",
+            "text": "git push feature"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "`git switch -c` (or `git checkout -b`) creates and checks out a branch."
+      },
+      {
+        "id": "quiz-git-q2",
+        "type": "single",
+        "prompt": "What does `git rebase main` do on a feature branch?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Deletes main"
+          },
+          {
+            "id": "b",
+            "text": "Replays feature commits on top of main"
+          },
+          {
+            "id": "c",
+            "text": "Merges feature into main"
+          },
+          {
+            "id": "d",
+            "text": "Resets to main"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Rebase re-applies your commits onto the tip of main, producing linear history."
+      },
+      {
+        "id": "quiz-git-q3",
+        "type": "multiple",
+        "prompt": "Which are safe ways to undo a pushed commit on a shared branch? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "git revert <sha>"
+          },
+          {
+            "id": "b",
+            "text": "git push --force to main"
+          },
+          {
+            "id": "c",
+            "text": "Open a PR with a revert commit"
+          },
+          {
+            "id": "d",
+            "text": "git reset --hard then force-push without warning"
+          }
+        ],
+        "correct": [
+          "a",
+          "c"
+        ],
+        "explanation": "Revert commits preserve shared history; force-pushing rewritten history disrupts collaborators."
+      },
+      {
+        "id": "quiz-git-q4",
+        "type": "code",
+        "prompt": "What does this command show?",
+        "code": "git diff --staged",
+        "options": [
+          {
+            "id": "a",
+            "text": "Unstaged changes"
+          },
+          {
+            "id": "b",
+            "text": "Changes staged for commit"
+          },
+          {
+            "id": "c",
+            "text": "Remote branches"
+          },
+          {
+            "id": "d",
+            "text": "Commit history"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "`git diff --staged` compares the index to HEAD."
+      },
+      {
+        "id": "quiz-git-q5",
+        "type": "single",
+        "prompt": "A merge conflict happens when…",
+        "options": [
+          {
+            "id": "a",
+            "text": "Two branches change the same lines differently"
+          },
+          {
+            "id": "b",
+            "text": "A branch is too old"
+          },
+          {
+            "id": "c",
+            "text": "The remote is offline"
+          },
+          {
+            "id": "d",
+            "text": "A file is renamed"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "Git cannot automatically reconcile overlapping edits to the same region."
+      },
+      {
+        "id": "quiz-git-q6",
+        "type": "single",
+        "prompt": "What is a good pull request practice?",
+        "options": [
+          {
+            "id": "a",
+            "text": "One huge PR per month"
+          },
+          {
+            "id": "b",
+            "text": "Small, focused PRs with a clear description"
+          },
+          {
+            "id": "c",
+            "text": "No description needed"
+          },
+          {
+            "id": "d",
+            "text": "Commit directly to main"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Small, well-described PRs are easier to review and safer to merge."
+      }
+    ]
+  },
+  {
+    "id": "quiz-ml",
+    "topic": "Machine Learning",
+    "title": "Machine Learning qualification",
+    "description": "Model evaluation, generalisation and production inference.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-ml-q1",
+        "type": "single",
+        "prompt": "A model scores 99% on training data and 71% on validation. This is most likely…",
+        "options": [
+          {
+            "id": "a",
+            "text": "Underfitting"
+          },
+          {
+            "id": "b",
+            "text": "Overfitting"
+          },
+          {
+            "id": "c",
+            "text": "Data leakage only"
+          },
+          {
+            "id": "d",
+            "text": "Perfect generalisation"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "A large train/validation gap signals overfitting."
+      },
+      {
+        "id": "quiz-ml-q2",
+        "type": "multiple",
+        "prompt": "Which techniques reduce inference latency? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "INT8 quantisation"
+          },
+          {
+            "id": "b",
+            "text": "Batching requests"
+          },
+          {
+            "id": "c",
+            "text": "Exporting to an optimised runtime (e.g. ONNX Runtime)"
+          },
+          {
+            "id": "d",
+            "text": "Increasing model depth"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "Quantisation, batching and optimised runtimes reduce latency; deeper models usually increase it."
+      },
+      {
+        "id": "quiz-ml-q3",
+        "type": "single",
+        "prompt": "For a highly imbalanced triage dataset, which metric is most informative?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Accuracy"
+          },
+          {
+            "id": "b",
+            "text": "AUROC / precision-recall"
+          },
+          {
+            "id": "c",
+            "text": "Mean squared error"
+          },
+          {
+            "id": "d",
+            "text": "R²"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Accuracy is misleading on imbalanced data; ranking metrics and PR curves are more informative."
+      },
+      {
+        "id": "quiz-ml-q4",
+        "type": "code",
+        "prompt": "What is missing before measuring inference latency?",
+        "code": "model = load_model()\nstart = time.perf_counter()\nout = model(batch)\nprint(time.perf_counter() - start)",
+        "options": [
+          {
+            "id": "a",
+            "text": "model.train()"
+          },
+          {
+            "id": "b",
+            "text": "model.eval() and torch.no_grad()"
+          },
+          {
+            "id": "c",
+            "text": "optimizer.step()"
+          },
+          {
+            "id": "d",
+            "text": "Nothing"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "eval() disables dropout/batch-norm updates and no_grad() avoids building autograd graphs, both affecting speed and output."
+      },
+      {
+        "id": "quiz-ml-q5",
+        "type": "single",
+        "prompt": "Why use a held-out test set?",
+        "options": [
+          {
+            "id": "a",
+            "text": "To tune hyper-parameters"
+          },
+          {
+            "id": "b",
+            "text": "To estimate performance on unseen data"
+          },
+          {
+            "id": "c",
+            "text": "To increase training data"
+          },
+          {
+            "id": "d",
+            "text": "It is optional"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "The test set gives an unbiased estimate only if it is not used during tuning."
+      },
+      {
+        "id": "quiz-ml-q6",
+        "type": "single",
+        "prompt": "Feature scaling matters most for…",
+        "options": [
+          {
+            "id": "a",
+            "text": "Decision trees"
+          },
+          {
+            "id": "b",
+            "text": "Gradient-descent-based models like logistic regression"
+          },
+          {
+            "id": "c",
+            "text": "Random forests"
+          },
+          {
+            "id": "d",
+            "text": "Rule-based systems"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Gradient-based and distance-based models are sensitive to feature scale; tree models are not."
+      }
+    ]
+  },
+  {
+    "id": "quiz-ux",
+    "topic": "UX & Design",
+    "title": "UX & Design qualification",
+    "description": "Information hierarchy, accessibility and design-system fundamentals.",
+    "timeLimitSec": 480,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "questions": [
+      {
+        "id": "quiz-ux-q1",
+        "type": "single",
+        "prompt": "What is the WCAG AA minimum contrast ratio for normal body text?",
+        "options": [
+          {
+            "id": "a",
+            "text": "3:1"
+          },
+          {
+            "id": "b",
+            "text": "4.5:1"
+          },
+          {
+            "id": "c",
+            "text": "7:1"
+          },
+          {
+            "id": "d",
+            "text": "2:1"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "WCAG 2.x AA requires 4.5:1 for normal text and 3:1 for large text."
+      },
+      {
+        "id": "quiz-ux-q2",
+        "type": "multiple",
+        "prompt": "Which practices improve dashboard readability? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "Put key metrics top-left"
+          },
+          {
+            "id": "b",
+            "text": "Use colour as the only signal of status"
+          },
+          {
+            "id": "c",
+            "text": "Group related widgets"
+          },
+          {
+            "id": "d",
+            "text": "Limit simultaneous chart types"
+          }
+        ],
+        "correct": [
+          "a",
+          "c",
+          "d"
+        ],
+        "explanation": "Colour-only signals fail for colour-blind users; hierarchy and grouping aid scanning."
+      },
+      {
+        "id": "quiz-ux-q3",
+        "type": "single",
+        "prompt": "In Figma, what is the main benefit of components with variants?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Smaller files"
+          },
+          {
+            "id": "b",
+            "text": "Consistent reuse of states from one source of truth"
+          },
+          {
+            "id": "c",
+            "text": "Automatic code export"
+          },
+          {
+            "id": "d",
+            "text": "Better image quality"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Variants centralise states (hover, disabled…) so updates propagate consistently."
+      },
+      {
+        "id": "quiz-ux-q4",
+        "type": "single",
+        "prompt": "What does a logical focus order support?",
+        "options": [
+          {
+            "id": "a",
+            "text": "SEO"
+          },
+          {
+            "id": "b",
+            "text": "Keyboard and screen-reader users"
+          },
+          {
+            "id": "c",
+            "text": "Image loading"
+          },
+          {
+            "id": "d",
+            "text": "Animation performance"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Focus order determines how keyboard users navigate an interface."
+      },
+      {
+        "id": "quiz-ux-q5",
+        "type": "single",
+        "prompt": "Which is the best first step in redesigning a cluttered dashboard?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Pick a colour palette"
+          },
+          {
+            "id": "b",
+            "text": "Understand user tasks and priorities"
+          },
+          {
+            "id": "c",
+            "text": "Add more charts"
+          },
+          {
+            "id": "d",
+            "text": "Change fonts"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Redesigns should start from user goals and tasks, not visual styling."
+      },
+      {
+        "id": "quiz-ux-q6",
+        "type": "multiple",
+        "prompt": "Which belong in a design-system token set? (Select all that apply)",
+        "options": [
+          {
+            "id": "a",
+            "text": "Colour roles"
+          },
+          {
+            "id": "b",
+            "text": "Spacing scale"
+          },
+          {
+            "id": "c",
+            "text": "Typography scale"
+          },
+          {
+            "id": "d",
+            "text": "Client meeting notes"
+          }
+        ],
+        "correct": [
+          "a",
+          "b",
+          "c"
+        ],
+        "explanation": "Tokens encode reusable design decisions such as colour, spacing and type."
+      }
+    ]
+  }
+]

@@ -3,11 +3,16 @@ from ninja import NinjaAPI
 from ninja.errors import ValidationError
 
 from accounts.api import router as auth_router
+from accounts.profile_api import router as engineer_router
+from challenges.api import router as challenges_router
+from challenges.company_api import router as company_challenges_router
 from companies.admin_api import router as admin_router
 from companies.api import download_router
 from companies.api import router as company_router
 from core.csrf import require_csrf
 from core.errors import ApiError, handle_api_error
+from quizzes.api import attempts_router as quiz_attempts_router
+from quizzes.api import router as quiz_router
 
 from .health import router as health_router
 
@@ -37,6 +42,11 @@ api.add_exception_handler(ValidationError, handle_validation_error)
 
 api.add_router("/health", health_router)
 api.add_router("/auth", auth_router)
+api.add_router("/engineer", engineer_router)
+api.add_router("/challenges", challenges_router)
+api.add_router("/challenges", quiz_router)
+api.add_router("/quiz-attempts", quiz_attempts_router)
+api.add_router("/company/challenges", company_challenges_router)
 api.add_router("/company", company_router)
 api.add_router("/evidence", download_router)
 api.add_router("/admin", admin_router)

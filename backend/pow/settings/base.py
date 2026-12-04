@@ -40,6 +40,9 @@ INSTALLED_APPS = [
     "accounts",
     "moderation",
     "companies",
+    "challenges",
+    "quizzes",
+    "events",
 ]
 
 MIDDLEWARE = [
