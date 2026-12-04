@@ -31,6 +31,7 @@ FEEDBACK_MIN = 10
 SUMMARY_MAX = 240
 RUBRIC_SCORE_MIN = 1
 RUBRIC_SCORE_MAX = 5
+CONTRACT_SCALE = 20
 
 GITHUB_PR_FORM = re.compile(r"^/[\w.-]+/[\w.-]+/pull/\d+/?$")
 
@@ -120,3 +121,15 @@ def validate_scores(scores: Mapping[str, object]) -> dict[str, int]:
 def summary_of(explanation: str) -> str:
     first = re.split(r"(?<=\.)\s", explanation.strip(), maxsplit=1)[0] if explanation.strip() else ""
     return first if len(first) <= SUMMARY_MAX else f"{first[: SUMMARY_MAX - 3]}…"
+
+
+def to_contract_scores(scores: Mapping[str, int]) -> dict[str, float]:
+    """Reviewer steps 1-5 become pow-ml's 0-100 scale. Step times 20 reproduces the app's overall percent exactly."""
+    return {key: float(scores[key] * CONTRACT_SCALE) for key in RUBRIC_KEYS}
+
+
+CONTRACT_DECISION = {
+    "accepted": "accept",
+    "rejected": "reject",
+    "revision-requested": "needs_work",
+}

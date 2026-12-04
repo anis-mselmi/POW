@@ -46,3 +46,18 @@ class SkillLevel(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id} {self.skill} {self.level:.2f}"
+
+
+class DraftScore(models.Model):
+    submission = models.ForeignKey("submissions.Submission", on_delete=models.CASCADE, related_name="draft_scores")
+    scores = models.JSONField(default=dict)
+    confidence = models.FloatField(null=True, blank=True)
+    source = models.CharField(max_length=10)
+    model_version = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"Draft for submission {self.submission_id} via {self.source}"

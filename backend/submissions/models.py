@@ -90,4 +90,4 @@ class Evaluation(models.Model):
         return f"Evaluation of submission {self.submission_id}: {self.decision}"
 
 
-RUBRIC_KEYS = ("correctness", "codeQuality", "problemSolving", "testing", "documentation", "communication")
+RUBRIC_KEYS = ("correctness", "code_quality", "problem_solving", "testing", "documentation", "communication")

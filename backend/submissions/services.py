@@ -10,6 +10,7 @@ from pow_ml.events import EventType
 
 from accounts.models import User
 from accounts.roles import Role, has_role
+from ai.services import record_evaluation
 from challenges.models import Application, Challenge, Milestone
 from companies.models import Company
 from companies.permissions import can_review, company_staff_ids
@@ -340,6 +341,7 @@ def evaluate(user: User, submission: Submission, data: EvaluationInput) -> Evalu
             Application.objects.filter(challenge=submission.challenge, engineer=submission.engineer).update(
                 status=DECISION_APPLICATION[decision]
             )
+    record_evaluation(user, evaluation, scores)
     _notify_evaluated(user, submission, evaluation)
     return evaluation
 

@@ -55,12 +55,12 @@ class CandidateOut(Schema):
 
 class DraftOut(Schema):
     submission_id: int
-    draft: dict[str, int] | None
+    draft: dict[str, float] | None
     confidence: float | None
     source: str
     ai_label: str
     model_version: str
-    reason: str
+    reason: str | None
 
 
 class SkillOut(Schema):

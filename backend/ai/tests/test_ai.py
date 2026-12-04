@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from accounts.models import EngineerProfile
 from accounts.roles import Role, grant
 from ai import adapters, runtime, services
-from ai.models import PredictionRun, SkillLevel
+from ai.models import DraftScore, PredictionRun, SkillLevel
 from ai.routing import routes_to_model, stable_bucket
 from ai.tasks import prescore_submission_task, refresh_skill_levels_task, shadow_rank_task
 from challenges.models import Application
@@ -304,7 +304,7 @@ def test_my_skills_labels_measured_levels_and_has_no_self_declared_yet() -> None
     assert body["self_declared"] == []
 
 
-def test_prescore_task_records_a_skipped_run_and_produces_no_draft() -> None:
+def test_prescore_records_a_run_and_stores_no_draft_from_rules() -> None:
     company = CompanyFactory()
     challenge = ChallengeFactory(company=company)
     user = qualified_engineer(challenge)
@@ -315,8 +315,11 @@ def test_prescore_task_records_a_skipped_run_and_produces_no_draft() -> None:
     )
 
     submission = Submission.objects.get(challenge=challenge, engineer=user)
-    assert prescore_submission_task(submission.pk) == "skipped"
-    assert PredictionRun.objects.filter(kind="score", status="skipped").exists()
+    assert prescore_submission_task(submission.pk) == "ok"
+    run = PredictionRun.objects.get(kind="score")
+    assert run.status == "ok"
+    assert run.note == "No draft from the predictor."
+    assert not DraftScore.objects.filter(submission=submission).exists()
     submission.refresh_from_db()
     assert submission.status == "submitted"
 

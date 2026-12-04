@@ -20,7 +20,7 @@ from submissions.rules import (
 
 NOW = datetime(2026, 12, 4, 10, 0, tzinfo=UTC)
 RUBRIC_ALL_FOUR = {
-    k: 4 for k in ("correctness", "codeQuality", "problemSolving", "testing", "documentation", "communication")
+    k: 4 for k in ("correctness", "code_quality", "problem_solving", "testing", "documentation", "communication")
 }
 
 

@@ -115,8 +115,8 @@ def reviewer_for(company: Company) -> User:
 
 RUBRIC_FOUR = {
     "correctness": 4,
-    "codeQuality": 4,
-    "problemSolving": 4,
+    "code_quality": 4,
+    "problem_solving": 4,
     "testing": 4,
     "documentation": 4,
     "communication": 4,

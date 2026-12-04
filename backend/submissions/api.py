@@ -87,8 +87,8 @@ class WorkspaceOut(Schema):
 
 class ScoresIn(Schema):
     correctness: int
-    codeQuality: int
-    problemSolving: int
+    code_quality: int
+    problem_solving: int
     testing: int
     documentation: int
     communication: int

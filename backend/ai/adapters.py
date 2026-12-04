@@ -6,12 +6,12 @@ preferred difficulty the same way, and the challenge category sent as the engine
 
 from typing import Any
 
-from pow_ml.schemas import ChallengeIn, EngineerIn, QuizAnswerIn
+from pow_ml.schemas import ChallengeIn, EngineerIn, QuizAnswerIn, SubmissionEvidence, SubmissionIn
 
 from accounts.models import EngineerProfile, User
 from challenges.models import Challenge
 from quizzes.models import QuizAnswer, QuizAttempt
-from submissions.models import Submission
+from submissions.models import EvidenceCheck, Submission
 
 from .models import SkillLevel
 
@@ -33,6 +33,7 @@ DEMOGRAPHIC_KEYS = frozenset(
 )
 MEASURED_LEVEL_MIN = 1
 MEASURED_LEVEL_SPAN = 4
+GITHUB_COMMIT_PAGE = 100
 
 
 class AvailabilityMissing(Exception):
@@ -122,3 +123,29 @@ def assert_no_demographics(payload: dict[str, Any]) -> None:
     leaked = DEMOGRAPHIC_KEYS.intersection(payload)
     if leaked:
         raise ValueError(f"demographic fields must never reach the predictor: {sorted(leaked)}")
+
+
+def _github_commit_count(submission: Submission) -> int | None:
+    check = (
+        EvidenceCheck.objects.filter(submission=submission, kind=EvidenceCheck.Kind.GITHUB_PR)
+        .order_by("-checked_at")
+        .first()
+    )
+    if check is None:
+        return None
+    commits = check.result.get("commits")
+    if not isinstance(commits, dict) or not isinstance(commits.get("total"), int):
+        return None
+    total = commits["total"]
+    return None if total >= GITHUB_COMMIT_PAGE else total
+
+
+def submission_to_ai(submission: Submission) -> SubmissionIn:
+    """Evidence counts are sent only when measured. Anything unknown is None, never zero."""
+    return SubmissionIn(
+        id=str(submission.pk),
+        challenge=challenge_to_ai(submission.challenge),
+        engineer_id=str(submission.engineer_id),
+        explanation=submission.explanation,
+        evidence=SubmissionEvidence(commits=_github_commit_count(submission), has_figma=bool(submission.figma_url)),
+    )

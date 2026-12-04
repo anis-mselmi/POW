@@ -20,14 +20,14 @@ from challenges.models import Application, Challenge
 from core.errors import conflict
 from events.services import log_event
 from submissions.models import Evaluation, Submission
+from submissions.rules import CONTRACT_DECISION, to_contract_scores
 
 from . import adapters, runtime
-from .models import PredictionRun, SkillLevel
+from .models import DraftScore, PredictionRun, SkillLevel
 from .routing import routes_to_model
 
 REPORT_WINDOW_DAYS = 30
 SHADOW_TASK = "ai.tasks.shadow_rank"
-RELEVANCE_NOTE = "Relevance, not a hiring prediction."
 
 
 @dataclass(frozen=True)
@@ -79,6 +79,31 @@ def _open_challenges() -> list[Challenge]:
     )
 
 
+def _log_impressions(user: User, result: RankResult, challenges: dict[str, Challenge]) -> int:
+    """One match_impression per shown item that carries a feature vector. Items without features are skipped,
+    never logged with an invented snapshot."""
+    logged = 0
+    for position, item in enumerate(result.items):
+        challenge = challenges.get(item.id)
+        if challenge is None or item.features is None:
+            continue
+        log_event(
+            EventType.MATCH_IMPRESSION,
+            actor_id=str(user.pk),
+            entity_id=str(challenge.pk),
+            payload={
+                "position": position,
+                "score": item.score,
+                "source": result.source,
+                "model_version": result.model_version,
+                "feature_snapshot": item.features,
+            },
+            model_version=result.model_version,
+        )
+        logged += 1
+    return logged
+
+
 def rank_for_engineer(user: User) -> Ranked:
     try:
         engineer: EngineerIn = adapters.engineer_to_ai(user)
@@ -88,7 +113,10 @@ def rank_for_engineer(user: User) -> Ranked:
     inputs: list[ChallengeIn] = [adapters.challenge_to_ai(c) for c in challenges]
     serving = serving_for(user.pk)
     result: RankResult = serving.predictor.rank(engineer, inputs)
-    _record("rank", serving, entity_id=user.pk)
+    by_key = {str(c.pk): c for c in challenges}
+    with transaction.atomic():
+        _record("rank", serving, entity_id=user.pk)
+        _log_impressions(user, result, by_key)
     _maybe_shadow(user.pk, serving, [c.pk for c in challenges])
     return Ranked(
         items=list(result.items), source=result.source, model_version=result.model_version, fallback=serving.fallback
@@ -147,37 +175,72 @@ def refresh_skill_levels(user: User) -> list[SkillLevel]:
 
 
 def prescore_submission(submission: Submission) -> PredictionRun:
-    """Draft rubric scores need the submission evidence counts. pow-ml's pinned contract does not accept
-    them as optional yet (CONTRACT_REQUESTS #4), so no draft is produced and the run is recorded as skipped."""
+    """Ask the predictor for a draft rubric and store it when one comes back. Rules return none."""
     serving = serving_for(submission.engineer_id)
-    return _record(
-        "score",
-        serving,
-        status=PredictionRun.Status.SKIPPED,
-        entity_id=submission.pk,
-        note="Evidence counts are required by the pinned contract (CONTRACT_REQUESTS #4).",
-    )
+    result = serving.predictor.score(adapters.submission_to_ai(submission))
+    with transaction.atomic():
+        if result.draft is not None:
+            DraftScore.objects.create(
+                submission=submission,
+                scores=result.draft.model_dump(),
+                confidence=result.confidence,
+                source=result.source,
+                model_version=result.model_version,
+            )
+        note = "" if result.draft is not None else "No draft from the predictor."
+        return _record("score", serving, entity_id=submission.pk, note=note)
+
+
+def latest_draft(submission: Submission) -> DraftScore | None:
+    return DraftScore.objects.filter(submission=submission).order_by("-created_at", "-id").first()
 
 
 def draft_for_reviewer(reviewer: User, submission: Submission) -> dict[str, Any]:
-    serving = serving_for(submission.engineer_id)
-    draft = None
-    confidence = None
-    source = serving.source
+    row = latest_draft(submission)
+    rules_info = runtime.current().rules.info()
+    draft = row.scores if row else None
+    confidence = row.confidence if row else None
+    source = row.source if row else rules_info["name"]
+    model_version = row.model_version if row else rules_info["model_version"]
     log_event(
         EventType.DRAFT_SCORE_SHOWN,
         actor_id=str(reviewer.pk),
         entity_id=str(submission.pk),
         payload={"submission_id": str(submission.pk), "draft": draft, "confidence": confidence, "source": source},
-        model_version=serving.model_version,
+        model_version=model_version,
     )
+    reason = None if row else "No draft score is available from the predictor."
     return {
         "draft": draft,
         "confidence": confidence,
         "source": source,
-        "model_version": serving.model_version,
-        "reason": "No draft score is available from the pinned predictor.",
+        "model_version": model_version,
+        "reason": reason,
     }
+
+
+def record_evaluation(reviewer: User, evaluation: Evaluation, scores: dict[str, int]) -> None:
+    """Log evaluation_submitted on the contract's 0-100 scale. Overridden means the final differs from the draft."""
+    final = to_contract_scores(scores)
+    row = latest_draft(evaluation.submission)
+    draft = row.scores if row else None
+    overridden = draft is not None and any(final[key] != draft[key] for key in final)
+    log_event(
+        EventType.EVALUATION_SUBMITTED,
+        actor_id=str(reviewer.pk),
+        entity_id=str(evaluation.submission_id),
+        payload={
+            "submission_id": str(evaluation.submission_id),
+            "final": final,
+            "decision": CONTRACT_DECISION[evaluation.decision],
+            "draft": draft,
+            "overridden": overridden,
+        },
+        model_version=row.model_version if row else None,
+    )
+    evaluation.draft = draft
+    evaluation.overridden = overridden
+    evaluation.save(update_fields=["draft", "overridden"])
 
 
 def info() -> dict[str, Any]:
