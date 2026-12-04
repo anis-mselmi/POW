@@ -30,7 +30,7 @@
 - **Branch:** `main` is v2 (merged 2026-12-04, merge commit, no conflicts). v1 is archived as tag `v1-final` and branch `v1-archive`, not maintained. The `v2` branch is deleted. CI runs on `main` (green on `cd54fb6`: backend, web, e2e, no-external-AI). Vercel production (`pow-platform`) builds from `main`: READY on `cd54fb6`. Until the backend is deployed (Phase 9), production pages cannot reach the API.
 - **Sessions:** one Claude Code session now works on both repos (see `CLAUDE.md`).
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
-- **pow-ml pin:** `v0.8.0` (2026-12-04): feature schema 2, so every new match impression logs the 13 pow-rank features (`feature_snapshot`) at the moment the list is shown; the app code is unchanged. Impressions logged before this pin carry only the four match features and are not usable for pow-rank training. Was `v0.7.1`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
+- **pow-ml pin:** `v0.8.2` (2026-12-04): pow-score code (v0.8.2) and pow-rank reasons (v0.8.1); no contract change since v0.8.0. v0.8.0 brought feature schema 2, so every new match impression logs the 13 pow-rank features (`feature_snapshot`) at the moment the list is shown; the app code is unchanged. Impressions logged before this pin carry only the four match features and are not usable for pow-rank training. Was `v0.7.1`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
 - **Verification (backend):** 296 tests, 96.1% coverage (gate 85%), ruff, strict mypy (153 files), no pending migrations. `synthetic` was missing from mypy, pytest `testpaths` and coverage; it is now checked in CI.
 - **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
@@ -59,7 +59,7 @@
 ## Supabase (`pow-dev`)
 - **Done:** all migrations applied (`makemigrations --check` clean). `check --deploy` passes with production settings, except the HSTS preload warning (left off on purpose). The dev settings module still warns, as expected.
 - **Done:** RLS enabled on all 42 public tables, no policies. The anon key (legacy and publishable) gets `[]` from every populated table, so RLS hides the data.
-- **Done:** role `pow_ml_reader` (LOGIN, no superuser or create rights). It has USAGE on `public` and SELECT on the six tables it needs, plus one select policy per table. INSERT, UPDATE and DELETE are denied.
+- **Done:** role `pow_ml_reader` (LOGIN, no superuser or create rights). It has USAGE on `public` and SELECT on the eight tables it needs, plus one select policy per table. INSERT, UPDATE and DELETE are denied. The two pow-score tables (`submissions_evaluation`, `submissions_evidencecheck`) are granted by migration `submissions.0002_pow_ml_reader_grants` (applied on pow-dev 2026-12-04; a no-op where the role does not exist).
 - **Done:** `seed_quizzes` (9 banks, 54 questions) and `seed_synthetic` (defaults, `--seed 0`, all rows `is_synthetic=true`, about 71 minutes). Row counts match the local clean run: 2,450 users, 2,000 engineer profiles, 150 companies, 600 challenges, 13,779 applications, 60,000 quiz answers, 10,000 quiz attempts, 186,974 events, 1,264 submissions, 300 certificates, 267 pipeline entries, 100 hires.
 - **Reseeded with session ids (pow-ml v0.7.0):** the synthetic data was purged and regenerated. All 100,000 impressions carry a `session_id` (2,000 distinct, one per engineer list) and `surface=engineer_matches`. Counts moved slightly (events 186,851, applications 13,811) because the session draws shift the seeded generator.
 - **Size:** 156.5 MB, under the 350 MB stop line and the 500 MB free-tier limit.
@@ -69,7 +69,7 @@
 - **Not done:**
   - `seed_demo` is not run on `pow-dev` (dev/e2e databases only).
   - Private bucket `pow-private`, the signed-URL test, and django-storages are blocked. The Storage S3 keys were not in `backend/.env`, and django-storages is not installed.
-- **Extractor tables (closed, #7):** pow-ml v0.7.1 reads `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `challenges_application`, `submissions_submission`, `quizzes_quizanswer` by default, the six tables granted to `pow_ml_reader`.
+- **Extractor tables (closed, #7):** pow-ml v0.7.1 reads `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `challenges_application`, `submissions_submission`, `quizzes_quizanswer` by default; since v0.8.2 also `submissions_evaluation` and `submissions_evidencecheck`. All eight are granted to `pow_ml_reader`.
 - Free tier pauses after about a week idle.
 
 ## Phase summary
