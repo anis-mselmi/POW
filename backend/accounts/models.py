@@ -33,6 +33,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_demo = models.BooleanField(
         default=False, help_text="Seeded demo account (seed_demo). Always synthetic; quick login in dev only."
     )
+    email_verified_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
 

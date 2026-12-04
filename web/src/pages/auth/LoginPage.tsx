@@ -58,7 +58,12 @@ export default function LoginPage() {
             {formState.errors.email && <p className="text-xs text-destructive">{formState.errors.email.message}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-baseline justify-between">
+              <Label htmlFor="password">Password</Label>
+              <Link to="/forgot-password" className="text-xs text-muted-foreground underline underline-offset-4">
+                Forgot password?
+              </Link>
+            </div>
             <Input id="password" type="password" autoComplete="current-password" placeholder="Your password" aria-invalid={!!formState.errors.password} {...register('password')} />
             {formState.errors.password && <p className="text-xs text-destructive">{formState.errors.password.message}</p>}
           </div>

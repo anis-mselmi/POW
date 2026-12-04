@@ -53,13 +53,17 @@ def by_email(request: HttpRequest, *args: Any, **kwargs: Any) -> str | None:
     return "email:" + hashlib.sha256(str(email).lower().encode()).hexdigest()[:32]
 
 
+def now() -> float:
+    return time.time()
+
+
 def hit(scope: str, key: str, limit: int, window: int) -> None:
     """Count one request for (scope, key); raise RateLimited when the window's count passes the limit."""
     if not settings.RATE_LIMIT_ENABLED:
         return
     cache = caches[settings.RATE_LIMIT_CACHE]
-    now = int(time.time())
-    bucket = now // window
+    current = int(now())
+    bucket = current // window
     name = f"rl:{scope}:{key}:{bucket}"
     if cache.add(name, 1, timeout=window + 1):
         count = 1
@@ -70,7 +74,7 @@ def hit(scope: str, key: str, limit: int, window: int) -> None:
             cache.add(name, 1, timeout=window + 1)
             count = 1
     if count > limit:
-        raise RateLimited(retry_after=(bucket + 1) * window - now)
+        raise RateLimited(retry_after=(bucket + 1) * window - current)
 
 
 def rate_limit(scope: str, limit: int, window: int, key: KeyFn = by_ip) -> Callable[[Callable[P, R]], Callable[P, R]]:

@@ -43,6 +43,22 @@ export interface paths {
     /** End the session */
     post: operations["accounts_api_logout_view"];
   };
+  "/api/auth/password-reset": {
+    /** Email a password reset link (same answer for any address) */
+    post: operations["accounts_api_password_reset"];
+  };
+  "/api/auth/password-reset/confirm": {
+    /** Set a new password with a reset link */
+    post: operations["accounts_api_password_reset_confirm"];
+  };
+  "/api/auth/verify-email": {
+    /** Confirm an email address with a verification link */
+    post: operations["accounts_api_verify_email"];
+  };
+  "/api/auth/verify-email/resend": {
+    /** Send a new verification email */
+    post: operations["accounts_api_resend_verification"];
+  };
   "/api/engineer/profile": {
     /** Current engineer profile (created on first read) */
     get: operations["accounts_profile_api_get_profile"];
@@ -411,6 +427,8 @@ export interface components {
       name: string;
       /** Roles */
       roles: string[];
+      /** Email Verified */
+      email_verified: boolean;
     };
     /** RegisterIn */
     RegisterIn: {
@@ -460,6 +478,40 @@ export interface components {
     AccountIn: {
       /** Name */
       name: string;
+    };
+    /** OkOut */
+    OkOut: {
+      /** Ok */
+      ok: boolean;
+    };
+    /** PasswordResetIn */
+    PasswordResetIn: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** PasswordResetConfirmIn */
+    PasswordResetConfirmIn: {
+      /** Uid */
+      uid: string;
+      /** Token */
+      token: string;
+      /** Password */
+      password: string;
+    };
+    /** VerifyEmailOut */
+    VerifyEmailOut: {
+      /** Ok */
+      ok: boolean;
+      /** Email */
+      email: string;
+    };
+    /** VerifyEmailIn */
+    VerifyEmailIn: {
+      /** Token */
+      token: string;
     };
     /** EngineerProfileOut */
     EngineerProfileOut: {
@@ -2329,11 +2381,6 @@ export interface components {
       /** Integrations */
       integrations: components["schemas"]["IntegrationOut"][];
     };
-    /** OkOut */
-    OkOut: {
-      /** Ok */
-      ok: boolean;
-    };
     /** AdminQueueItem */
     AdminQueueItem: {
       /** Company Id */
@@ -2516,6 +2563,65 @@ export interface operations {
       /** @description OK */
       200: {
         content: never;
+      };
+    };
+  };
+  /** Email a password reset link (same answer for any address) */
+  accounts_api_password_reset: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordResetIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OkOut"];
+        };
+      };
+    };
+  };
+  /** Set a new password with a reset link */
+  accounts_api_password_reset_confirm: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordResetConfirmIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OkOut"];
+        };
+      };
+    };
+  };
+  /** Confirm an email address with a verification link */
+  accounts_api_verify_email: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VerifyEmailIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["VerifyEmailOut"];
+        };
+      };
+    };
+  };
+  /** Send a new verification email */
+  accounts_api_resend_verification: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OkOut"];
+        };
       };
     };
   };

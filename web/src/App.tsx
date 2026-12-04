@@ -11,6 +11,9 @@ const LandingPage = lazy(() => import('@/pages/landing/LandingPage'))
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'))
 const RoleSelectPage = lazy(() => import('@/pages/auth/RoleSelectPage'))
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'))
+const VerifyEmailPage = lazy(() => import('@/pages/auth/VerifyEmailPage'))
 const EngineerDashboard = lazy(() => import('@/pages/engineer/EngineerDashboard'))
 const ProfilePage = lazy(() => import('@/pages/engineer/ProfilePage'))
 const MyCertificatesPage = lazy(() => import('@/pages/engineer/MyCertificatesPage'))
@@ -73,6 +76,9 @@ const routes = [
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },
           { path: '/select-role', element: <RoleSelectPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
+          { path: '/reset-password', element: <ResetPasswordPage /> },
+          { path: '/verify-email', element: <VerifyEmailPage /> },
           { path: '/verify/:certificateId', element: <VerifyPage /> },
           { path: '/portfolio/:engineerId', element: <PortfolioPage /> },
         ],

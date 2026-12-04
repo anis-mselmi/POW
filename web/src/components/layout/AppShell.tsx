@@ -11,6 +11,7 @@ import { UserAvatar } from '@/components/shared/Avatars'
 import { navFor } from './nav'
 import { RoleSwitcher } from './RoleSwitcher'
 import { NotificationBell, ThemeToggle } from './TopbarWidgets'
+import { EmailVerificationBanner } from './EmailVerificationBanner'
 
 function SidebarNav({ user, onNavigate }: { user: SessionUser; onNavigate?: () => void }) {
   return (
@@ -111,6 +112,7 @@ export function AppShell() {
               <ThemeToggle />
             </div>
           </header>
+          <EmailVerificationBanner />
           <main key={location.pathname} className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
             <Suspense fallback={<PageSpinner />}>
               <Outlet />

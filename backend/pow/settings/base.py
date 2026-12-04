@@ -23,6 +23,8 @@ env = environ.Env(
     TRUSTED_PROXY_COUNT=(int, 0),
     TOKEN_ENCRYPTION_KEYS=(list, []),
     APP_ORIGIN=(str, "http://localhost:5173"),
+    EMAIL_BACKEND=(str, "django.core.mail.backends.console.EmailBackend"),
+    DEFAULT_FROM_EMAIL=(str, "POW <no-reply@localhost>"),
     CACHE_BACKEND=(str, "locmem"),
     CELERY_TASK_ALWAYS_EAGER=(bool, False),
     DEMO_LOGIN=(bool, False),
@@ -159,6 +161,16 @@ RATE_LIMIT_CACHE = "default"
 TRUSTED_PROXY_COUNT = env("TRUSTED_PROXY_COUNT")
 TOKEN_ENCRYPTION_KEYS = env("TOKEN_ENCRYPTION_KEYS")
 APP_ORIGIN = env("APP_ORIGIN")
+EMAIL_BACKEND = env("EMAIL_BACKEND")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_HOST = env("EMAIL_HOST", default="")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = 10
+PASSWORD_RESET_TIMEOUT = 60 * 60
 GITHUB_CLIENT_ID = env("GITHUB_CLIENT_ID", default="")
 GITHUB_CLIENT_SECRET = env("GITHUB_CLIENT_SECRET", default="")
 GITHUB_OAUTH_SCOPES = env("GITHUB_OAUTH_SCOPES", default="read:user")

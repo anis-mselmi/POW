@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.contrib.auth.hashers import make_password
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from accounts.models import User
@@ -30,5 +31,10 @@ def shift(value: str, offset: timedelta) -> datetime:
 
 def demo_user(email: str, name: str) -> User:
     return User.objects.create(
-        email=email.lower(), name=name, is_synthetic=True, is_demo=True, password=make_password(None)
+        email=email.lower(),
+        name=name,
+        is_synthetic=True,
+        is_demo=True,
+        password=make_password(None),
+        email_verified_at=timezone.now(),
     )

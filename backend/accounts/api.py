@@ -1,16 +1,21 @@
 from typing import Literal
 
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import HttpRequest
 from django.middleware.csrf import get_token
+from django.utils import timezone
 from ninja import Router, Schema
 from pydantic import EmailStr, Field
 
-from core.errors import conflict, not_found, unauthorized
-from core.ratelimit import by_email, rate_limit
+from core.errors import bad_request, conflict, not_found, unauthorized
+from core.ratelimit import by_email, by_user, rate_limit
 from moderation.services import audit
 
+from . import emails
 from .models import User
 from .roles import Role, ensure_groups, grant, role_names
 
@@ -34,6 +39,7 @@ class UserOut(Schema):
     email: str
     name: str
     roles: list[str]
+    email_verified: bool
 
 
 class UserEnvelope(Schema):
@@ -45,7 +51,13 @@ class CsrfOut(Schema):
 
 
 def serialize(user: User) -> UserOut:
-    return UserOut(id=user.pk, email=user.email, name=user.name, roles=role_names(user))
+    return UserOut(
+        id=user.pk,
+        email=user.email,
+        name=user.name,
+        roles=role_names(user),
+        email_verified=user.email_verified_at is not None,
+    )
 
 
 @router.get("/csrf", response=CsrfOut, summary="Issue a CSRF token and cookie")
@@ -66,6 +78,7 @@ def register(request: HttpRequest, payload: RegisterIn) -> UserEnvelope:
     grant(user, role)
     login(request, user)
     audit("auth.register", actor=user, subject_type="user", subject_id=user.pk, details={"role": role.value})
+    emails.send_verification(user)
     return UserEnvelope(user=serialize(user))
 
 
@@ -138,6 +151,86 @@ def update_me(request: HttpRequest, payload: AccountIn) -> UserEnvelope:
 def logout_view(request: HttpRequest) -> dict[str, bool]:
     logout(request)
     return {"ok": True}
+
+
+class OkOut(Schema):
+    ok: bool
+
+
+class PasswordResetIn(Schema):
+    email: EmailStr = Field(max_length=254)
+
+
+class PasswordResetConfirmIn(Schema):
+    uid: str = Field(min_length=1, max_length=64)
+    token: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=10, max_length=200)
+
+
+class VerifyEmailIn(Schema):
+    token: str = Field(min_length=1, max_length=512)
+
+
+class VerifyEmailOut(Schema):
+    ok: bool
+    email: str
+
+
+@router.post("/password-reset", response=OkOut, summary="Email a password reset link (same answer for any address)")
+@rate_limit("password-reset", limit=5, window=3600)
+@rate_limit("password-reset-email", limit=3, window=3600, key=by_email)
+def password_reset(request: HttpRequest, payload: PasswordResetIn) -> OkOut:
+    email = str(payload.email).lower()
+    user = User.objects.filter(email__iexact=email, is_active=True, is_synthetic=False).first()
+    if user is not None:
+        emails.send_password_reset(user)
+        audit("auth.password_reset_requested", actor=user, subject_type="user", subject_id=user.pk)
+    return OkOut(ok=True)
+
+
+@router.post("/password-reset/confirm", response=OkOut, summary="Set a new password with a reset link")
+@rate_limit("password-reset-confirm", limit=10, window=3600)
+def password_reset_confirm(request: HttpRequest, payload: PasswordResetConfirmIn) -> OkOut:
+    user = emails.user_for_uid(payload.uid)
+    if user is None or not default_token_generator.check_token(user, payload.token):
+        raise bad_request("This reset link is invalid or has expired. Ask for a new one.", "invalid_token")
+    try:
+        validate_password(payload.password, user)
+    except DjangoValidationError as exc:
+        raise bad_request(" ".join(exc.messages), "weak_password") from exc
+    user.set_password(payload.password)
+    if user.email_verified_at is None:
+        user.email_verified_at = timezone.now()
+    user.save(update_fields=["password", "email_verified_at"])
+    if request.user.is_authenticated and request.user.pk == user.pk:
+        update_session_auth_hash(request, user)
+    audit("auth.password_reset", actor=user, subject_type="user", subject_id=user.pk)
+    return OkOut(ok=True)
+
+
+@router.post("/verify-email", response=VerifyEmailOut, summary="Confirm an email address with a verification link")
+@rate_limit("verify-email", limit=20, window=3600)
+def verify_email(request: HttpRequest, payload: VerifyEmailIn) -> VerifyEmailOut:
+    user = emails.user_for_verification(payload.token)
+    if user is None:
+        raise bad_request("This verification link is invalid or has expired. Ask for a new one.", "invalid_token")
+    if user.email_verified_at is None:
+        user.email_verified_at = timezone.now()
+        user.save(update_fields=["email_verified_at"])
+        audit("auth.email_verified", actor=user, subject_type="user", subject_id=user.pk)
+    return VerifyEmailOut(ok=True, email=user.email)
+
+
+@router.post("/verify-email/resend", response=OkOut, summary="Send a new verification email")
+@rate_limit("verify-email-resend", limit=3, window=3600, key=by_user)
+def resend_verification(request: HttpRequest) -> OkOut:
+    user = request.user
+    if not user.is_authenticated:
+        raise unauthorized("Sign in first", "unauthenticated")
+    assert isinstance(user, User)
+    if user.email_verified_at is None:
+        emails.send_verification(user)
+    return OkOut(ok=True)
 
 
 @router.get("/me", response=UserEnvelope, summary="Current user or null")

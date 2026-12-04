@@ -22,6 +22,12 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 @pytest.fixture(autouse=True)
+def fixed_rate_limit_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rate-limit windows are fixed; a test must not straddle a window boundary."""
+    monkeypatch.setattr("core.ratelimit.now", lambda: 1_800_000_030.0)
+
+
+@pytest.fixture(autouse=True)
 def fresh_cache() -> Iterator[None]:
     caches["default"].clear()
     yield

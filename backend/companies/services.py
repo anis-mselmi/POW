@@ -194,6 +194,8 @@ def submit_for_review(
     owner: User, company: Company, dns_lookup: DnsLookup | None = None
 ) -> tuple[VerificationRequest, list[Check]]:
     _ensure_editable(company, f"Cannot submit while status is {company.status}")
+    if owner.email_verified_at is None:
+        raise bad_request("Confirm your email address before submitting for verification", "email_unverified")
     evidence_qs = VerificationEvidence.objects.filter(company=company, request__isnull=True)
     evidence_count = evidence_qs.count()
     if evidence_count == 0:
