@@ -1,7 +1,7 @@
 # pow v2 — STATUS
 
 ## Current state
-- **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress on branch `phase7` (draft PR to `main`), one commit per page.
+- **Phase:** 7 done (frontend on the API), merged to `main` in PR #3 (`dfc93dd`, 2026-12-04): CI green (backend, web, e2e, no-external-AI), Vercel production READY. **pow-ml Gate A is open** (build on synthetic data only). Next app phase: 8 (E2E hardening and security).
   - Foundation done: typed API client (`web/src/api`), CSRF, query provider, `unwrap()` errors, `make openapi` + CI drift checks.
   - Identity is the API session: `/api/auth/me`, password login, and the dev-only quick login (`/api/auth/demo-accounts`, `/api/auth/demo-login`, `DEMO_LOGIN`, on in `pow.settings.dev`, forced off in `prod`). Pages not migrated yet follow the session through the store user with the same email.
   - Demo mode = seeded database: `manage.py seed_demo` writes the old browser seed (`synthetic/fixtures/demo.json`, exported once from `web/src/data`) through the models. Demo accounts are `is_synthetic=true` and `is_demo=true`; deadlines move so the fixture's reference day (2026-10-20) is today; weekly hours are set by availability (20/15/25/0), which the fixture did not have. `purge_synthetic` removes demo rows too; run `seed_demo` again after a reseed.
@@ -26,7 +26,7 @@
     - **Fix:** signing in or out called `QueryClient.clear()`, which detached mounted views from the cache, so an in-place account switch (the role guard) kept showing the old identity. It now sets the session and resets the other queries.
     - **Removed:** `web/src/data`, the app store (`store/app-store.ts`), the old live mode (`services/api.ts`, `live-session.ts`, `LiveAccountPage`, `ModeIndicator`, live e2e config and spec), the old matching service that called Gemini through the Fastify API, `evidence-flow`, `integrations` service, and unused libs (`filters`, `quiz`, `matching`, `profile`, `ids`). No Gemini reference or env var remains in `web/`. Zustand keeps only UI state (theme). The landing page uses a small fictional sample (`pages/landing/sample.ts`) and its FAQ describes POW's own AI.
     - Tests: web unit tests are 33 (the store tests went with the store); e2e has 9 specs, all on the API (`account.spec.ts` new). The old `server/` and `shared/` stay until Phase 8 proves parity.
-- **Phase 7 status:** every page uses the API. Ready to merge `phase7` into `main` after CI.
+- **Phase 7 status:** done; every page uses the API.
 - **Branch:** `main` is v2 (merged 2026-12-04, merge commit, no conflicts). v1 is archived as tag `v1-final` and branch `v1-archive`, not maintained. The `v2` branch is deleted. CI runs on `main` (green on `cd54fb6`: backend, web, e2e, no-external-AI). Vercel production (`pow-platform`) builds from `main`: READY on `cd54fb6`. Until the backend is deployed (Phase 9), production pages cannot reach the API.
 - **Sessions:** one Claude Code session now works on both repos (see `CLAUDE.md`).
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
