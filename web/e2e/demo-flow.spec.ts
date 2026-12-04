@@ -7,18 +7,12 @@ async function signInAs(page: Page, name: string) {
 }
 
 /**
- * Store-backed part of the demo journey on seeded data: certificate viewing and recruitment. The engineer and reviewer
- * steps run on the API in engineer-journey.spec.ts. Each page moves from this spec to the API specs as it is migrated.
+ * Store-backed part of the demo journey on seeded data: recruitment. The engineer, reviewer and certificate steps run
+ * on the API in engineer-journey.spec.ts. Each page moves from this spec to the API specs as it is migrated.
  */
-test('certificate viewer → recruiter → engineer flow on seeded data', async ({ page }) => {
+test('recruiter → engineer flow on seeded data', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
-
-  await signInAs(page, 'Yasmine Ben Ali')
-  await page.goto('/certificates/POW-2026-0412')
-  await expect(page.getByRole('heading', { name: 'Verified contribution certificate' })).toBeVisible()
-  await page.getByRole('link', { name: /Verification page/ }).click()
-  await expect(page.getByText(/Record found/)).toBeVisible()
 
   await signInAs(page, 'Leila Mansour')
   await page.goto('/recruiter/pipeline')

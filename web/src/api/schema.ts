@@ -1216,6 +1216,10 @@ export interface components {
       verification_code: string | null;
       /** Verification Path */
       verification_path: string | null;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Synthetic */
+      synthetic: boolean;
     };
     /** VerifyOut */
     VerifyOut: {
@@ -1237,6 +1241,12 @@ export interface components {
       overall_score?: number | null;
       /** Issued At */
       issued_at?: string | null;
+      /** Summary */
+      summary?: string | null;
+      /** Technologies */
+      technologies?: string[] | null;
+      /** Synthetic */
+      synthetic?: boolean | null;
     };
     /** EntryOut */
     EntryOut: {

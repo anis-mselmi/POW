@@ -10,8 +10,10 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.roles import Role, has_role
 from ai import pilot
+from certificates.models import Certificate
 from challenges.models import Challenge, SavedChallenge
 from companies.models import CompanyMembership
+from submissions.models import Evaluation, Submission
 from synthetic.demo import load, seed
 from synthetic.purge import purge
 
@@ -82,3 +84,30 @@ def test_demo_login_is_off_unless_enabled(demo: None) -> None:
             content_type="application/json",
         )
         assert response.status_code == 404
+
+
+def test_seed_runs_again_after_demo_work_produced_a_certificate(demo: None) -> None:
+    engineer_user = User.objects.get(email="yasmine@demo.pow.example")
+    reviewer = User.objects.get(email="rafael@novagrid.example")
+    challenge = Challenge.objects.get(title="Optimize a Spring Boot REST API")
+    submission = Submission.objects.create(
+        challenge=challenge, engineer=engineer_user, status=Submission.Status.ACCEPTED
+    )
+    Evaluation.objects.create(submission=submission, reviewer=reviewer, scores={}, feedback="ok", decision="accepted")
+    Certificate.objects.create(
+        submission=submission,
+        engineer=engineer_user,
+        company=challenge.company,
+        challenge=challenge,
+        reviewer=reviewer,
+        public_id="POW-2026-9001",
+        challenge_title=challenge.title,
+        summary="s",
+        reviewer_name=reviewer.name,
+        overall_score=90,
+        verification_code="x",
+        issued_at=timezone.now(),
+    )
+    seed()
+    assert not Certificate.objects.exists()
+    assert User.objects.filter(email="yasmine@demo.pow.example").count() == 1

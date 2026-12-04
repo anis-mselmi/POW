@@ -33,6 +33,8 @@ class CertificateOut(Schema):
     issued_at: datetime
     verification_code: str | None
     verification_path: str | None
+    engineer_name: str
+    synthetic: bool
 
 
 class VerifyOut(Schema):
@@ -45,6 +47,9 @@ class VerifyOut(Schema):
     reviewer_name: str | None = None
     overall_score: int | None = None
     issued_at: str | None = None
+    summary: str | None = None
+    technologies: list[str] | None = None
+    synthetic: bool | None = None
 
 
 def _out(certificate: Certificate, *, with_code: bool) -> CertificateOut:
@@ -63,13 +68,15 @@ def _out(certificate: Certificate, *, with_code: bool) -> CertificateOut:
         issued_at=certificate.issued_at,
         verification_code=code,
         verification_path=f"/verify/{certificate.public_id}?code={code}" if code else None,
+        engineer_name=certificate.engineer.name,
+        synthetic=certificate.engineer.is_synthetic,
     )
 
 
 @me_router.get("/certificates", response=list[CertificateOut], summary="Certificates earned by the current engineer")
 def my_certificates(request: HttpRequest) -> list[CertificateOut]:
     user = require_roles(request, [Role.ENGINEER])
-    certificates = Certificate.objects.select_related("company").filter(engineer=user)
+    certificates = Certificate.objects.select_related("company", "engineer").filter(engineer=user)
     return [_out(c, with_code=True) for c in certificates]
 
 
@@ -78,7 +85,7 @@ def my_certificates(request: HttpRequest) -> list[CertificateOut]:
 )
 def get_certificate(request: HttpRequest, public_id: str) -> CertificateOut:
     user = current_user(request)
-    certificate = Certificate.objects.select_related("company").filter(public_id=public_id).first()
+    certificate = Certificate.objects.select_related("company", "engineer").filter(public_id=public_id).first()
     if certificate is None:
         raise not_found("Certificate not found")
     if not services.can_view(user, certificate):

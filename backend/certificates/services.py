@@ -105,6 +105,9 @@ def verify_public(public_id: str, code: str) -> dict[str, Any]:
         "reviewer_name": certificate.reviewer_name,
         "overall_score": certificate.overall_score,
         "issued_at": certificate.issued_at.isoformat(),
+        "summary": certificate.summary,
+        "technologies": list(certificate.technologies),
+        "synthetic": certificate.engineer.is_synthetic,
         "reason": None,
     }
 

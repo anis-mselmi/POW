@@ -20,7 +20,10 @@ from accounts.models import EngineerProfile, User
 from accounts.roles import Role, ensure_groups, grant
 from challenges.models import Challenge, Milestone, SavedChallenge
 from companies.models import Company, CompanyMembership
+from events.models import Event
 from quizzes.models import QuizBank
+
+from .purge import delete_users
 
 FIXTURE = Path(__file__).parent / "fixtures" / "demo.json"
 REFERENCE_DAY = datetime(2026, 10, 20, tzinfo=UTC)
@@ -58,10 +61,9 @@ def shift(value: str, offset: timedelta) -> datetime:
 def reset() -> int:
     """Delete every demo account and what it owns. Returns the number of demo users removed."""
     demo = User.objects.filter(is_demo=True)
-    Challenge.objects.filter(company__owner__in=demo).delete()
-    Company.objects.filter(owner__in=demo).delete()
     count = demo.count()
-    demo.delete()
+    Event.objects.filter(actor_id__in=[str(pk) for pk in demo.values_list("pk", flat=True)]).delete()
+    delete_users(demo)
     return count
 
 

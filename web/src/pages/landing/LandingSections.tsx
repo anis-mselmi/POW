@@ -219,7 +219,23 @@ export function CertificatesAndRecruitment() {
   return (
     <Section n="07" eyebrow="Recognition" title="Accepted work that opens doors." intro="Certificates are issued only after a contribution is accepted and a reviewer from the issuing company approves it. Nobody is ever marked hired automatically.">
       <div className="grid items-start gap-12 lg:grid-cols-[1.3fr_1fr]">
-        {cert && <CertificateDocument certificate={cert} engineer={engineer} company={company} />}
+        {cert && (
+          <CertificateDocument
+            certificate={{
+              publicId: cert.id,
+              engineerName: engineer?.fullName ?? '',
+              companyName: company?.name ?? '',
+              challengeTitle: cert.challengeTitle,
+              summary: cert.summary,
+              technologies: cert.technologies,
+              reviewerName: cert.reviewerName,
+              overallScore: cert.overallScore,
+              issuedAt: cert.issuedAt,
+              verifyUrl: `${window.location.origin}/verify/${cert.id}`,
+              synthetic: true,
+            }}
+          />
+        )}
         <div>
           <div className="eyebrow text-foreground">Recruitment stages</div>
           <ol className="mt-4 border-t border-foreground/80">

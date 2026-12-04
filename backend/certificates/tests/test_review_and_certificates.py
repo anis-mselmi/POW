@@ -259,6 +259,7 @@ def test_engineer_sees_code_and_verification_path(banks: None) -> None:
     owner = Certificate.objects.get(public_id=issued["public_id"]).engineer
     mine = as_user(owner).get(f"/api/certificates/{issued['public_id']}").json()
     assert mine["verification_code"]
+    assert mine["engineer_name"] == owner.name and mine["synthetic"] is False
     assert mine["verification_path"].startswith(f"/verify/{issued['public_id']}?code=")
     listed = as_user(owner).get("/api/me/certificates").json()
     assert [c["public_id"] for c in listed] == [issued["public_id"]]
@@ -288,6 +289,8 @@ def test_public_verification_accepts_only_the_signed_code(banks: None) -> None:
     good = anonymous.get(f"/api/verify/{issued['public_id']}", {"code": code}).json()
     assert good["valid"] is True
     assert good["engineer_name"] == owner.name
+    assert good["synthetic"] is False and good["summary"] == EXPLANATION and good["technologies"]
+    assert "summary" not in {k for k, v in anonymous.get(f"/api/verify/{issued['public_id']}").json().items() if v}
     forged = anonymous.get(f"/api/verify/{issued['public_id']}", {"code": "0" * 24}).json()
     assert forged["valid"] is False
     assert forged["reason"] == "code_mismatch"

@@ -70,15 +70,22 @@ describe('ChallengeFormPage', () => {
   })
 })
 
-describe('VerifyPage', () => {
-  it('shows a found record with a demo disclaimer and handles unknown IDs', () => {
-    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/POW-2026-0398' })
-    expect(screen.getByText(/Record found/)).toBeInTheDocument()
+describe('VerifyPage (API)', () => {
+  it('shows a server-verified record and flags demo data', async () => {
+    const api = mockApi({
+      'GET /api/verify/POW-2026-0401': {
+        body: { valid: true, reason: null, public_id: 'POW-2026-0401', challenge_title: 'Optimize a Spring Boot REST API', company_name: 'NovaGrid Systems', engineer_name: 'Lucas Moreau', reviewer_name: 'Rafael Costa', overall_score: 93, issued_at: '2026-12-04T10:00:00Z', summary: 'Cut p95 latency.', technologies: ['Java'], synthetic: true },
+      },
+    })
+    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/POW-2026-0401?code=abc123' })
+    expect(await screen.findByText(/Valid certificate · verified by the POW server/)).toBeInTheDocument()
     expect(screen.getByText('Lucas Moreau')).toBeInTheDocument()
-    expect(screen.getByText(/does not provide cryptographic verification/)).toBeInTheDocument()
+    expect(screen.getByText(/Demo record from seeded data/)).toBeInTheDocument()
+    expect(new URL(api.calls[0].url).searchParams.get('code')).toBe('abc123')
   })
-  it('reports missing certificates', () => {
-    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/POW-0000' })
-    expect(screen.getByText(/No certificate found/)).toBeInTheDocument()
+  it('explains a code mismatch', async () => {
+    mockApi({ 'GET /api/verify/POW-2026-0401': { body: { valid: false, reason: 'code_mismatch' } } })
+    renderRoute(<VerifyPage />, { path: '/verify/:certificateId', route: '/verify/POW-2026-0401' })
+    expect(await screen.findByText(/verification code is missing or does not match/)).toBeInTheDocument()
   })
 })

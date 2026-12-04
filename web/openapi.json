@@ -4877,6 +4877,14 @@
               }
             ],
             "title": "Verification Path"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4892,7 +4900,9 @@
           "status",
           "issued_at",
           "verification_code",
-          "verification_path"
+          "verification_path",
+          "engineer_name",
+          "synthetic"
         ],
         "title": "CertificateOut",
         "type": "object"
@@ -4990,6 +5000,42 @@
               }
             ],
             "title": "Issued At"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "technologies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technologies"
+          },
+          "synthetic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synthetic"
           }
         },
         "required": [

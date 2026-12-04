@@ -1,100 +1,99 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { AlertTriangle, BadgeCheck, FlaskConical, Search, ShieldX } from 'lucide-react'
-import { useAppStore } from '@/store/app-store'
+import { BadgeCheck, FlaskConical, Loader2, Search, ShieldX } from 'lucide-react'
+import { useVerify } from '@/api/certificates'
 import { formatDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { CompanyAvatar, UserAvatar, VerificationBadge } from '@/components/shared/Avatars'
+import { UserAvatar } from '@/components/shared/Avatars'
 import { Stat, TechTags } from '@/components/shared/Blocks'
+
+const REASON: Record<string, string> = {
+  not_found: 'No certificate exists with this ID.',
+  code_mismatch: 'The verification code is missing or does not match this certificate. Use the full link shared by the certificate holder.',
+  revoked: 'This certificate was revoked.',
+}
 
 export default function VerifyPage() {
   const { certificateId = '' } = useParams()
-  const cert = useAppStore((s) => s.certificates.find((c) => c.id.toLowerCase() === certificateId.toLowerCase()))
-  const engineer = useAppStore((s) => s.engineers.find((e) => e.id === cert?.engineerId))
-  const company = useAppStore((s) => s.companies.find((c) => c.id === cert?.companyId))
-  const submission = useAppStore((s) => s.submissions.find((x) => x.id === cert?.submissionId))
-  const [query, setQuery] = useState('')
+  const [params] = useSearchParams()
+  const code = params.get('code') ?? ''
+  const result = useVerify(certificateId, code)
+  const [id, setId] = useState(certificateId)
+  const [codeInput, setCodeInput] = useState(code)
   const navigate = useNavigate()
+  const data = result.data
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Certificate verification</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Look up a POW contribution certificate by its ID.</p>
-      </div>
-
-      <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
-        <FlaskConical className="mt-0.5 size-5 shrink-0" />
-        <div>
-          <div className="font-semibold">Prototype verification simulation</div>
-          This page reads certificate records stored in this browser (seeded demo data plus anything issued during the demo). It does not provide cryptographic verification or independent trust.
-        </div>
+        <p className="mt-1 text-sm text-muted-foreground">Check a POW contribution certificate against the server record.</p>
       </div>
 
       <form
-        className="flex gap-2"
+        className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
         onSubmit={(e) => {
           e.preventDefault()
-          if (query.trim()) navigate(`/verify/${query.trim()}`)
+          if (id.trim()) navigate(`/verify/${id.trim()}${codeInput.trim() ? `?code=${encodeURIComponent(codeInput.trim())}` : ''}`)
         }}
       >
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. POW-2026-0398" aria-label="Certificate ID" className="font-mono" />
-        <Button type="submit" variant="outline"><Search /> Verify</Button>
+        <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. POW-2026-0401" aria-label="Certificate ID" className="font-mono" />
+        <Input value={codeInput} onChange={(e) => setCodeInput(e.target.value)} placeholder="Verification code" aria-label="Verification code" className="font-mono" />
+        <Button type="submit" variant="outline">
+          <Search /> Verify
+        </Button>
       </form>
 
-      {cert ? (
+      {!certificateId ? null : result.isPending ? (
+        <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" aria-label="Verifying" />
+      ) : data?.valid ? (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="gap-0 overflow-hidden p-0">
             <div className="flex items-center gap-3 border-b bg-green-500/10 px-6 py-4">
               <BadgeCheck className="size-7 text-green-600" />
               <div>
-                <div className="font-semibold text-green-800 dark:text-green-300">Record found · status: {cert.status}</div>
-                <div className="font-mono text-xs text-muted-foreground">{cert.id}</div>
+                <div className="font-semibold text-green-800 dark:text-green-300">Valid certificate · verified by the POW server</div>
+                <div className="font-mono text-xs text-muted-foreground">{data.public_id}</div>
               </div>
             </div>
+            {data.synthetic && (
+              <div className="flex items-start gap-2 border-b bg-amber-500/10 px-6 py-3 text-sm text-amber-900 dark:text-amber-200">
+                <FlaskConical className="mt-0.5 size-4 shrink-0" /> Demo record from seeded data. It does not describe a real person or contribution.
+              </div>
+            )}
             <div className="grid gap-6 p-6 sm:grid-cols-2">
               <div className="flex items-center gap-3">
-                <UserAvatar name={engineer?.fullName ?? '?'} color={engineer?.avatarColor} />
+                <UserAvatar name={data.engineer_name ?? '?'} />
                 <div>
                   <div className="text-xs text-muted-foreground">Recipient</div>
-                  <Link to={`/portfolio/${engineer?.id}`} className="font-medium hover:underline">{engineer?.fullName}</Link>
+                  <div className="font-medium">{data.engineer_name}</div>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <CompanyAvatar company={company} />
-                <div>
-                  <div className="text-xs text-muted-foreground">Issuer</div>
-                  <div className="flex items-center gap-1 font-medium">{company?.name} {company && <VerificationBadge status={company.verification} />}</div>
-                </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Issuer</div>
+                <div className="font-medium">{data.company_name}</div>
               </div>
               <dl className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
-                <Stat label="Challenge" value={cert.challengeTitle} />
-                <Stat label="Issue date" value={formatDate(cert.issuedAt)} />
-                <Stat label="Approved by" value={cert.reviewerName} />
+                <Stat label="Challenge" value={data.challenge_title} />
+                <Stat label="Issue date" value={data.issued_at ? formatDate(data.issued_at) : '—'} />
+                <Stat label="Approved by" value={data.reviewer_name} />
               </dl>
               <div className="sm:col-span-2">
-                <div className="mb-1 text-xs text-muted-foreground">Contribution details</div>
-                <p className="text-sm">{cert.summary}</p>
-                <TechTags items={cert.technologies} className="mt-3" />
+                <div className="mb-1 text-xs text-muted-foreground">Contribution details · overall evaluation {data.overall_score}%</div>
+                <p className="text-sm">{data.summary}</p>
+                <TechTags items={data.technologies ?? []} className="mt-3" />
               </div>
-              {submission?.prUrl && (
-                <div className="sm:col-span-2 text-sm">
-                  <span className="text-muted-foreground">Evidence: </span>
-                  <a href={submission.prUrl} target="_blank" rel="noreferrer" className="break-all text-primary hover:underline">{submission.prUrl}</a>
-                </div>
-              )}
             </div>
           </Card>
         </motion.div>
       ) : (
         <Card className="items-center gap-3 p-8 text-center">
           <ShieldX className="size-10 text-red-500" />
-          <div className="font-semibold">No certificate found for “{certificateId}”</div>
-          <p className="max-w-md text-sm text-muted-foreground">Check the ID and try again. Certificates issued in another browser will not appear here, because this prototype stores records locally.</p>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="size-3.5" /> Try POW-2026-0398 or POW-2026-0412</div>
+          <div className="font-semibold">Not verified: “{certificateId}”</div>
+          <p className="max-w-md text-sm text-muted-foreground">{result.error?.message ?? REASON[data?.reason ?? 'not_found'] ?? 'The certificate could not be verified.'}</p>
         </Card>
       )}
     </div>
