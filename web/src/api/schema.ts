@@ -207,6 +207,10 @@ export interface paths {
     /** AI backend status (admin) */
     get: operations["ai_api_ai_info"];
   };
+  "/api/ai/data": {
+    /** Pilot data counters: real labelled outcomes against Gate B (admin) */
+    get: operations["ai_api_ai_data"];
+  };
   "/api/fraud/reports": {
     /** Report a user, company, challenge or submission */
     post: operations["moderation_api_create_report"];
@@ -639,6 +643,8 @@ export interface components {
        * @default
        */
       motivation?: string;
+      /** Session Id */
+      session_id?: string | null;
     };
     /** AttemptOut */
     AttemptOut: {
@@ -1263,6 +1269,8 @@ export interface components {
       ai_label: string;
       /** Note */
       note: string;
+      /** Session Id */
+      session_id?: string | null;
     };
     /** CandidateOut */
     CandidateOut: {
@@ -2555,6 +2563,15 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["InfoOut"];
         };
+      };
+    };
+  };
+  /** Pilot data counters: real labelled outcomes against Gate B (admin) */
+  ai_api_ai_data: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: never;
       };
     };
   };

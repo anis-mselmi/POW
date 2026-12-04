@@ -57,6 +57,8 @@ jobs:
           DJANGO_SETTINGS_MODULE: pow.settings.prod
           SECRET_KEY: ci-only-secret-not-used-elsewhere-prod
       - run: uv run python manage.py makemigrations --check --dry-run
+      - name: OpenAPI schema is up to date
+        run: uv run python manage.py export_openapi --output "$RUNNER_TEMP/openapi.json" && diff -u ../web/openapi.json "$RUNNER_TEMP/openapi.json"
       - run: uv run pytest --cov=core --cov=accounts --cov=companies --cov=moderation --cov=challenges --cov=quizzes --cov=events --cov=submissions --cov=certificates --cov=notifications --cov=recruitment --cov=ai --cov=pow --cov-report=term-missing --cov-fail-under=85
 
   web:
@@ -71,6 +73,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - name: API types match openapi.json
+        run: npm run gen:api --workspace web && git diff --exit-code web/src/api/schema.ts
       - run: npm test
       - run: npm run build
 

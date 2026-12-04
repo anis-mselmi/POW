@@ -1749,6 +1749,21 @@
         ]
       }
     },
+    "/api/ai/data": {
+      "get": {
+        "operationId": "ai_api_ai_data",
+        "summary": "Pilot data counters: real labelled outcomes against Gate B (admin)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/fraud/reports": {
       "post": {
         "operationId": "moderation_api_create_report",
@@ -3252,6 +3267,18 @@
             "maxLength": 2000,
             "title": "Motivation",
             "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
           }
         },
         "title": "ApplyIn",
@@ -4801,6 +4828,17 @@
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
           }
         },
         "required": [

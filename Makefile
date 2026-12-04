@@ -1,4 +1,4 @@
-.PHONY: help install up down migrate seed test lint typecheck backend-test backend-lint backend-typecheck web-test web-lint web-typecheck web-build dev
+.PHONY: help install up down migrate seed test lint typecheck backend-test backend-lint backend-typecheck web-test web-lint web-typecheck web-build dev openapi
 
 help:
 	@echo "make install        install backend (uv) and web (npm) dependencies"
@@ -8,6 +8,7 @@ help:
 	@echo "make test           backend + web tests"
 	@echo "make lint           backend ruff + web eslint"
 	@echo "make typecheck      backend mypy + web tsc + legacy server tsc"
+	@echo "make openapi        export web/openapi.json and regenerate web/src/api/schema.ts"
 
 install:
 	cd backend && uv sync
@@ -51,3 +52,7 @@ web-typecheck:
 
 web-build:
 	npm run build -w @pow/web
+
+openapi:
+	cd backend && uv run python manage.py export_openapi
+	npm run gen:api --workspace web
