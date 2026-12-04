@@ -44,7 +44,7 @@ web-lint:
 typecheck: backend-typecheck web-typecheck
 
 backend-typecheck:
-	cd backend && uv run mypy pow core accounts companies moderation challenges quizzes events submissions certificates notifications recruitment ai tests conftest.py
+	cd backend && uv run mypy pow core accounts companies moderation challenges quizzes events submissions certificates notifications recruitment ai synthetic tests conftest.py
 
 web-typecheck:
 	npm run typecheck -w @pow/web

@@ -76,4 +76,4 @@ Checked against pow-ml tag `v0.3.3` (the version CI pins). Contract files: `pow_
 - **Problem:** `pow_ml/data/extract.py` reads `events`, `engineers`, `challenges`, `submissions`, `quiz_answers`, `applications`. The POW schema uses Django table names: `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `submissions_submission`, `quizzes_quizanswer`, `challenges_application`.
 - **Impact:** the `pow_ml_reader` role is granted on the Django tables, so the extractor fails as written.
 - **Requested:** pow-ml to take the table names from configuration, or to read the Django names. Until then the app side can add read-only views with the names pow-ml expects.
-- **Status:** open. Informational for pow-ml.
+- **Status:** done in pow-ml v0.7.1. `SNAPSHOT_TABLES` defaults to the Django names above; `scripts/extract_snapshot.py --tables` overrides them. The app pins v0.7.1 (CI `ref` + `backend/uv.lock`).

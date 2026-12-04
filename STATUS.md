@@ -5,7 +5,7 @@
 - **Branch:** `main` is v2 (merged 2026-12-04, merge commit, no conflicts). v1 is archived as tag `v1-final` and branch `v1-archive`, not maintained. The `v2` branch is deleted. CI runs on `main` (green on `cd54fb6`: backend, web, e2e, no-external-AI). Vercel production (`pow-platform`) builds from `main`: READY on `cd54fb6`. Until the backend is deployed (Phase 9), production pages cannot reach the API.
 - **Sessions:** one Claude Code session now works on both repos (see `CLAUDE.md`).
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
-- **pow-ml pin:** `v0.7.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
+- **pow-ml pin:** `v0.7.1` (extractor reads the Django table names; contract request #7 closed). Was `v0.7.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
 - **Verification (backend):** 281 tests, 96.6% coverage (gate 85%), ruff, strict mypy (148 files), no pending migrations. Also run in a fresh clone with `--locked`.
 - **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
@@ -42,7 +42,7 @@
 - **Not done:**
   - `seed_demo` does not exist yet. It is part of Phase 7 (port `src/data/seed.ts`).
   - Private bucket `pow-private`, the signed-URL test, and django-storages are blocked. The Storage S3 keys were not in `backend/.env`, and django-storages is not installed.
-- **Extractor mismatch:** `pow-ml`'s extractor reads the tables `events`, `engineers`, `challenges`, `submissions`, `quiz_answers` and `applications`. This schema uses the Django names (`events_event`, `accounts_engineerprofile`, and so on). The reader role is granted on the Django tables, so the extractor needs a contract request or views.
+- **Extractor tables (closed, #7):** pow-ml v0.7.1 reads `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `challenges_application`, `submissions_submission`, `quizzes_quizanswer` by default, the six tables granted to `pow_ml_reader`.
 - Free tier pauses after about a week idle.
 
 ## Phase summary
@@ -76,3 +76,4 @@
 - #1–#4 done, implemented against v0.5.0.
 - #5 done, implemented against v0.6.0.
 - #6 informational mappings.
+- #7 done, pow-ml v0.7.1 (extractor table names).
