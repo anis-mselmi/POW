@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "events",
     "submissions",
     "certificates",
+    "notifications",
+    "recruitment",
 ]
 
 MIDDLEWARE = [

@@ -11,11 +11,13 @@ from accounts.models import User
 from accounts.roles import Role, has_role
 from challenges.models import Application, Challenge, Milestone
 from companies.models import Company
-from companies.permissions import can_review
+from companies.permissions import can_review, company_staff_ids
 from core.errors import ApiError, bad_request, conflict, forbidden, not_found
 from events.services import log_event
 from moderation.services import raise_flag
+from notifications.services import notify
 from quizzes.models import QuizAttempt
+from recruitment.services import upsert_from_challenge
 
 from . import evidence
 from .evidence import FetchError, JsonFetch
@@ -251,6 +253,7 @@ def submit(
         _record(submission, Status.SUBMITTED, user, user.name, note)
         Application.objects.filter(challenge=challenge, engineer=user).update(status=Application.Status.SUBMITTED)
     run_evidence_checks(submission, fetch=fetch)
+    _notify_submitted(user, submission)
     return submission
 
 
@@ -271,6 +274,13 @@ def start_review(user: User, submission: Submission) -> Submission:
         submission.status = Status.UNDER_REVIEW
         submission.save(update_fields=["status", "updated_at"])
         _record(submission, Status.UNDER_REVIEW, user, user.name)
+    notify(
+        [submission.engineer_id],
+        kind="feedback",
+        title="Your submission is under review",
+        body=f"{user.name} started reviewing “{submission.challenge.title}”.",
+        link=f"/workspace/{submission.challenge_id}",
+    )
     return submission
 
 
@@ -328,8 +338,54 @@ def evaluate(user: User, submission: Submission, data: EvaluationInput) -> Evalu
             Application.objects.filter(challenge=submission.challenge, engineer=submission.engineer).update(
                 status=DECISION_APPLICATION[decision]
             )
+    _notify_evaluated(user, submission, evaluation)
     return evaluation
 
 
 def overall_percent(evaluation: Evaluation) -> int:
     return rubric_percent({k: int(evaluation.scores[k]) for k in RUBRIC_KEYS})
+
+
+def _notify_submitted(engineer: User, submission: Submission) -> None:
+    challenge = submission.challenge
+    notify(
+        [engineer.pk],
+        kind="submission",
+        title="Submission received",
+        body=f"Your solution to “{challenge.title}” was submitted for review.",
+        link=f"/workspace/{challenge.pk}",
+    )
+    notify(
+        company_staff_ids(challenge.company, ("reviewer",)),
+        kind="submission",
+        title="Submission awaiting review",
+        body=f"{engineer.name} — {challenge.title}",
+        link=f"/reviewer/submissions/{submission.pk}",
+    )
+    notify(
+        company_staff_ids(challenge.company, ("owner",)),
+        kind="submission",
+        title="New submission received",
+        body=f"{engineer.name} submitted a solution to “{challenge.title}”.",
+        link="/company",
+    )
+
+
+def _notify_evaluated(reviewer: User, submission: Submission, evaluation: Evaluation) -> None:
+    challenge = submission.challenge
+    titles = {
+        Evaluation.Decision.ACCEPTED: "Contribution accepted",
+        Evaluation.Decision.REVISION_REQUESTED: "Revision requested",
+        Evaluation.Decision.REJECTED: "Submission not accepted",
+    }
+    decision = Evaluation.Decision(evaluation.decision)
+    notify(
+        [submission.engineer_id],
+        kind="accepted" if decision == Evaluation.Decision.ACCEPTED else "feedback",
+        title=titles[decision],
+        body=f"{reviewer.name} reviewed “{challenge.title}” ({overall_percent(evaluation)}% overall).",
+        link=f"/workspace/{challenge.pk}",
+    )
+    if decision == Evaluation.Decision.ACCEPTED:
+        note = f"Reviewer {reviewer.name} recommends an interview." if evaluation.recommend_interview else ""
+        upsert_from_challenge(submission.engineer, challenge, "challenge-completed", note)

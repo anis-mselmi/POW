@@ -84,6 +84,8 @@ def create(request: HttpRequest, payload: ChallengeIn) -> ChallengeDetailOut:
     if company is None:
         raise bad_request("Save company details first", "company_required")
     challenge = services.create_challenge(user, company, _data(payload), payload.publish)
+    if payload.publish:
+        services.record_risk(challenge)
     return detail(challenge, user)
 
 
@@ -92,6 +94,8 @@ def update(request: HttpRequest, challenge_id: int, payload: ChallengeIn) -> Cha
     user = require_roles(request, [Role.COMPANY])
     challenge = _own_challenge(request, challenge_id)
     challenge = services.update_challenge(challenge, _data(payload), payload.publish)
+    if payload.publish:
+        services.record_risk(challenge)
     return detail(challenge, user)
 
 
@@ -99,6 +103,7 @@ def update(request: HttpRequest, challenge_id: int, payload: ChallengeIn) -> Cha
 def publish(request: HttpRequest, challenge_id: int) -> ChallengeDetailOut:
     user = require_roles(request, [Role.COMPANY])
     challenge = services.set_status(_own_challenge(request, challenge_id), Challenge.Status.PUBLISHED)
+    services.record_risk(challenge)
     return detail(challenge, user)
 
 

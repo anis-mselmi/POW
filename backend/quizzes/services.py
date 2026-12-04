@@ -12,6 +12,8 @@ from challenges.models import Application, Challenge
 from challenges.services import engineer_state, is_open
 from core.errors import bad_request, conflict, forbidden
 from events.services import log_event
+from notifications.services import notify
+from recruitment.services import upsert_from_challenge
 
 from .grading import grade
 from .models import Question, QuizAnswer, QuizAttempt
@@ -157,4 +159,30 @@ def submit_attempt(
             entity_id=str(attempt.pk),
             payload={"quiz_id": attempt.bank_id, "questions": result.total, "pass_rate": pass_rate},
         )
+    _after_result(engineer, attempt, result.passed, result.score)
     return attempt
+
+
+def _after_result(engineer: User, attempt: QuizAttempt, passed: bool, score: int) -> None:
+    challenge = attempt.challenge
+    if passed:
+        notify(
+            [engineer.pk],
+            kind="unlock",
+            title=f"{attempt.bank.topic} qualification passed",
+            body=f"You scored {score}%. The workspace for “{challenge.title}” is unlocked.",
+            link=f"/workspace/{challenge.pk}",
+        )
+        upsert_from_challenge(engineer, challenge, "qualified")
+    else:
+        left = attempt.bank.max_attempts - QuizAttempt.objects.filter(challenge=challenge, engineer=engineer).count()
+        notify(
+            [engineer.pk],
+            kind="quiz",
+            title=f"{attempt.bank.topic} qualification not passed",
+            body=(
+                f"You scored {score}% ({attempt.bank.passing_score}% required). "
+                f"{left} attempt{'' if left == 1 else 's'} left."
+            ),
+            link=f"/quiz/{challenge.pk}/results",
+        )

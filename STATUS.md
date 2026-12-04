@@ -1,6 +1,6 @@
 # pow v2 — STATUS
 
-- **Current phase:** Phase 4 done (submissions, evidence checks, reviews, certificates, public verification). Phase 5 (recruitment, notifications, moderation) is next.
+- **Current phase:** Phase 5 done (recruitment, notifications, reports and appeals, fraud indicators, audit). Phase 6 (AI integration) is next, blocked on pow-ml v0.4.0 for the model path.
 - **Branch:** `v2` (pushed). PR #1 `v2 → main` was merged by the project owner, so `main` contains the v2 workspace, Phase 1 and the Phase 0 plan. From now on work stays on `v2` and nothing is merged to `main` by this session.
 - **pow-ml adopted tag: `v0.3.3`** (CI checks out this ref; `uv.lock` regenerated against it). Bump deliberately when a new tag is adopted.
 - **pow-ml:** `anis-mselmi/pow-ml` exists. Read at this phase: `CHANGELOG.md` (v0.1.0 → v0.3.0), `README.md`, `STATUS.md`, `pow_ml/{schemas,interface,events}.py`. Added to the backend as an editable path dependency (`../../pow-ml`, core extras). Contract version in use: `v0.3.0` tag (working tree reports `0.3.1`, uncommitted on their side).
@@ -13,6 +13,24 @@
   - `events`: validates every event against `pow_ml.events` before storing it. Phase 3 writes `applied`, `challenge_saved`, `challenge_viewed`, `quiz_answer` and `quiz_completed`.
   - `accounts`: `EngineerProfile` with `availability_hours_per_week` (contract request #3).
 - **CI**: pins `pow-ml` to tag `v0.3.3` and runs `uv sync --locked`. Mypy and coverage now cover the new apps.
+
+## Phase 5 — what works (212 backend tests, 89.6% coverage)
+- **Recruitment** (`recruitment/`): pipeline entries per company and engineer (one each), with a history of every stage change. Stage rules are ported from the legacy store: no move to the same stage, hired only after an offer, offer only after interview, nothing moves out of hired. Recruiters and owners only; reviewers are refused. Talent-pool add (qualified or shortlisted). Invitations: future dates only, one pending per candidate, a qualified candidate is shortlisted first, no invitations for hired or rejected candidates. The engineer accepts (stage becomes interview) or declines (a note is kept). An `Offer` record is required before `hired`. This is a deliberate addition: the store had no offer record.
+- **Automatic progress** from real events: a quiz pass on a recruitment challenge moves the candidate to `qualified`; an accepted submission moves them to `challenge-completed` (noting the interview recommendation). Automatic moves only go forward and never reach offer or hired.
+- **Events logged**: `pipeline_stage_changed` on every stage change, and `hired` when a candidate is hired.
+- **Notifications** (`notifications/`): stored per user, listed and marked read. Sent for applications, quiz pass and fail, submission received, awaiting review, review started, accepted and feedback, certificate issued, recruitment updates, shortlisting and interview invitations. Recipients follow the store's rules.
+- **Moderation** (`moderation/`): `risk.py` ports `shared/challenge-risk.ts` (payment requests, misleading promises, unpaid workload, effort inconsistency, duplicate postings, shared evidence, reused evidence, identical explanations). Indicators are recorded for review and never block. Challenge-risk flags are recorded when a challenge is published. `scan_fraud` runs the batch rules and is idempotent.
+- **Reports**: filed by any signed-in user; three distinct open reporters on one target raise a `repeated-complaints` flag (one reporter cannot). Disputes are reports against submissions.
+- **Appeals**: only the subject of a flag can appeal, with at least 20 characters. A confirmed flag goes back to investigation.
+- **Admin**: flag and report queues with status changes that require a note of 10+ characters on confirm or dismiss. Audit log listing. Django Admin registered for the new models.
+
+## Phase 5 — decisions and gaps
+- **Vacancies are not modelled yet.** The legacy `hiring-without-vacancy` rule therefore flags every hiring challenge (low risk). It will be correct once vacancies exist.
+- **Company suspension** (`is_suspended`) is still not built.
+- **Notifications are in-app only.** Email is Phase 8.
+- **Rate limits on reports** (10 per 10 minutes in the legacy) are Phase 8.
+- **Batch scan is a command**, not a scheduled job. Celery beat wiring is Phase 8/9.
+- **Event payloads**: the recruitment events use the contract's existing types. No recruitment field is invented.
 
 ## Phase 4 — what works (192 backend tests, 96.3% coverage)
 - **Submissions** (`submissions/`): workspace (milestones, resources, status history), draft save (URL formats as in `validation.ts`; locked outside draft and revision-requested), submit (full form, one evidence link, transitions enforced, application becomes `submitted`), and evidence checks.

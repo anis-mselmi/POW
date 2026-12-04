@@ -19,8 +19,14 @@ from companies.api import download_router
 from companies.api import router as company_router
 from core.csrf import require_csrf
 from core.errors import ApiError, handle_api_error
+from moderation.api import admin_router as moderation_admin_router
+from moderation.api import router as moderation_router
+from notifications.api import router as notifications_router
 from quizzes.api import attempts_router as quiz_attempts_router
 from quizzes.api import router as quiz_router
+from recruitment.api import engineer_router as recruitment_engineer_router
+from recruitment.api import invitation_router
+from recruitment.api import router as recruitment_router
 from submissions.api import reviewer_router as submissions_reviewer_router
 from submissions.api import workspace_router
 
@@ -63,6 +69,12 @@ api.add_router("/reviewer", certificate_reviewer_router)
 api.add_router("/certificates", certificate_router)
 api.add_router("/me", me_router)
 api.add_router("/verify", verify_router)
+api.add_router("/recruiter", recruitment_router)
+api.add_router("/me", recruitment_engineer_router)
+api.add_router("/invitations", invitation_router)
+api.add_router("/notifications", notifications_router)
+api.add_router("/fraud", moderation_router)
+api.add_router("/admin", moderation_admin_router)
 api.add_router("/company", company_router)
 api.add_router("/evidence", download_router)
 api.add_router("/admin", admin_router)

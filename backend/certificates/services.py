@@ -13,6 +13,7 @@ from accounts.roles import Role, has_role
 from companies.permissions import can_review, membership_role
 from core.errors import bad_request, conflict, forbidden
 from events.services import log_event
+from notifications.services import notify
 from submissions.models import Evaluation, Submission
 from submissions.rules import summary_of
 from submissions.services import overall_percent
@@ -76,6 +77,13 @@ def issue(reviewer: User, submission: Submission) -> Certificate:
             entity_id=str(certificate.pk),
             payload={"certificate_id": public_id, "challenge_id": str(challenge.pk)},
         )
+    notify(
+        [submission.engineer_id],
+        kind="certificate",
+        title="Certificate issued",
+        body=f"{reviewer.name} approved certificate {public_id} for “{challenge.title}”.",
+        link=f"/certificates/{public_id}",
+    )
     return certificate
 
 

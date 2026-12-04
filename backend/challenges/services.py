@@ -10,9 +10,12 @@ from pow_ml.events import EventType
 
 from accounts.models import User
 from accounts.roles import Role, has_role
-from companies.permissions import owned_company
+from companies.permissions import company_staff_ids, owned_company
 from core.errors import bad_request, conflict, forbidden
 from events.services import log_event
+from moderation.risk import challenge_indicators
+from moderation.services import challenge_facts, record_indicators
+from notifications.services import notify
 from quizzes.grading import RetakeStatus, retake_status
 from quizzes.models import QuizAttempt, QuizBank
 
@@ -245,6 +248,20 @@ def apply_to_challenge(engineer: User, challenge: Challenge, motivation: str) ->
             entity_id=str(challenge.pk),
             payload={"challenge_id": str(challenge.pk)},
         )
+    notify(
+        [engineer.pk],
+        kind="application",
+        title="Application submitted",
+        body=f"Next step: pass the qualification quiz for “{challenge.title}”.",
+        link=f"/quiz/{challenge.pk}",
+    )
+    notify(
+        company_staff_ids(challenge.company, ("owner", "recruiter")),
+        kind="application",
+        title="New application",
+        body=f"{engineer.name} applied to “{challenge.title}”.",
+        link="/company",
+    )
     return application
 
 
@@ -264,3 +281,12 @@ def record_view(user: User, challenge: Challenge, source: str | None) -> None:
     log_event(
         EventType.CHALLENGE_VIEWED, actor_id=str(user.pk), entity_id=str(challenge.pk), payload={"source": source}
     )
+
+
+def record_risk(challenge: Challenge) -> None:
+    """Record challenge-risk indicators for moderators when a challenge goes live. Never blocks publishing."""
+    siblings = [
+        challenge_facts(c) for c in Challenge.objects.filter(company_id=challenge.company_id).exclude(pk=challenge.pk)
+    ]
+    indicators = challenge_indicators(challenge_facts(challenge), siblings)
+    record_indicators(indicators, subject_type="challenge", subject_id=challenge.pk, subject_user=challenge.created_by)

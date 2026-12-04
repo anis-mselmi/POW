@@ -58,3 +58,34 @@ class FraudFlag(models.Model):
 
     def __str__(self) -> str:
         return f"{self.rule} on {self.subject_type}:{self.subject_id} [{self.status}]"
+
+
+class Report(models.Model):
+    class TargetType(models.TextChoices):
+        USER = "user"
+        COMPANY = "company"
+        CHALLENGE = "challenge"
+        SUBMISSION = "submission"
+
+    class Status(models.TextChoices):
+        OPEN = "open"
+        INVESTIGATING = "investigating"
+        RESOLVED = "resolved"
+        DISMISSED = "dismissed"
+
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_filed")
+    target_type = models.CharField(max_length=20, choices=TargetType.choices)
+    target_id = models.CharField(max_length=64)
+    reason = models.CharField(max_length=120)
+    details = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    resolution_note = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["target_type", "target_id"], name="report_target_idx")]
+
+    def __str__(self) -> str:
+        return f"Report on {self.target_type}:{self.target_id} [{self.status}]"
