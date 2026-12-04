@@ -43,6 +43,7 @@ def quiz_payload(challenge: Challenge) -> dict[str, Any]:
         "quiz_id": bank.pk,
         "topic": bank.topic,
         "title": bank.title,
+        "description": bank.description,
         "time_limit_seconds": bank.time_limit_seconds,
         "passing_score": bank.passing_score,
         "max_attempts": bank.max_attempts,

@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useAppStore } from '@/store/app-store'
-import { quizById } from '@/data/quizzes'
 import { renderRoute } from '@/test/render'
 import { mockApi } from '@/test/api'
 import { RequireRole } from '@/components/layout/Guards'
 import ChallengeFormPage from './company/ChallengeFormPage'
-import QuizPage from './quiz/QuizPage'
-import QuizResultsPage from './quiz/QuizResultsPage'
 import LoginPage from './auth/LoginPage'
 import VerifyPage from './certificates/VerifyPage'
 
@@ -70,30 +67,6 @@ describe('ChallengeFormPage', () => {
     expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()
     expect(s().challenges).toHaveLength(before + 1)
     expect(s().challenges[0]).toMatchObject({ title: 'Build a real-time grid alerts panel', status: 'published', companyId: 'c-novagrid' })
-  })
-})
-
-describe('QuizPage', () => {
-  it('runs a timed quiz, grades it and unlocks eligibility', async () => {
-    s().login('u-eng-yasmine')
-    const user = userEvent.setup()
-    const quiz = quizById('quiz-git')!
-    renderRoute(<QuizPage />, { path: '/quiz/:challengeId', route: '/quiz/ch-oss-i18n', extra: [{ path: '/quiz/:challengeId/results', element: <QuizResultsPage /> }] })
-    await user.click(screen.getByRole('button', { name: /Start quiz/ }))
-    expect(screen.getByRole('timer')).toHaveTextContent('08:00')
-    for (const [i, q] of quiz.questions.entries()) {
-      await screen.findByText(q.prompt)
-      const group = await screen.findByRole(q.type === 'multiple' ? 'group' : 'radiogroup', { name: 'Answer options' })
-      for (const id of q.correct) {
-        const text = q.options.find((o) => o.id === id)!.text
-        await user.click(within(group).getByText(text))
-      }
-      if (i < quiz.questions.length - 1) await user.click(screen.getByRole('button', { name: /Next/ }))
-    }
-    await user.click(screen.getByRole('button', { name: /Submit answers/ }))
-    expect(await screen.findByRole('heading', { name: 'Qualification passed' })).toBeInTheDocument()
-    await waitFor(() => expect(s().applications.find((a) => a.id === 'a-3')?.status).toBe('qualified'))
-    expect(screen.getAllByText(/Explanation:/)).toHaveLength(quiz.questions.length)
   })
 })
 

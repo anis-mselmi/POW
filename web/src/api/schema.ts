@@ -72,12 +72,22 @@ export interface paths {
     get: operations["quizzes_api_get_quiz"];
   };
   "/api/challenges/{challenge_id}/quiz/attempts": {
+    /** The current engineer's attempts, oldest first */
+    get: operations["quizzes_api_my_attempts"];
     /** Start or resume an attempt (server clock) */
     post: operations["quizzes_api_start_attempt"];
   };
   "/api/quiz-attempts/{attempt_id}/submit": {
     /** Submit answers; rejected after the deadline */
     post: operations["quizzes_api_submit"];
+  };
+  "/api/quiz-attempts/{attempt_id}/review": {
+    /**
+     * Own answers; correct options once the quiz is final
+     * @description Correct options and explanations are shown only when the engineer passed or has no attempts left, so a retake
+     * cannot reuse them.
+     */
+    get: operations["quizzes_api_review"];
   };
   "/api/company/challenges": {
     /** All challenges of the owning company */
@@ -683,6 +693,72 @@ export interface components {
       /** Session Id */
       session_id?: string | null;
     };
+    /** OptionOut */
+    OptionOut: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+    };
+    /** QuestionOut */
+    QuestionOut: {
+      /** Id */
+      id: string;
+      /** Type */
+      type: string;
+      /** Prompt */
+      prompt: string;
+      /** Code */
+      code: string;
+      /** Options */
+      options: components["schemas"]["OptionOut"][];
+    };
+    /** QuizOut */
+    QuizOut: {
+      /** Quiz Id */
+      quiz_id: string;
+      /** Topic */
+      topic: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** Time Limit Seconds */
+      time_limit_seconds: number;
+      /** Passing Score */
+      passing_score: number;
+      /** Max Attempts */
+      max_attempts: number;
+      /** Questions */
+      questions: components["schemas"]["QuestionOut"][];
+    };
+    /** AttemptSummaryOut */
+    AttemptSummaryOut: {
+      /** Id */
+      id: number;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Deadline At
+       * Format: date-time
+       */
+      deadline_at: string;
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Score */
+      score: number | null;
+      /** Correct Count */
+      correct_count: number;
+      /** Total */
+      total: number;
+      /** Passed */
+      passed: boolean;
+      /** Timed Out */
+      timed_out: boolean;
+    };
     /** AttemptOut */
     AttemptOut: {
       /** Id */
@@ -730,6 +806,35 @@ export interface components {
     SubmitIn: {
       /** Answers */
       answers?: components["schemas"]["AnswerIn"][];
+    };
+    /** ReviewOut */
+    ReviewOut: {
+      attempt: components["schemas"]["AttemptSummaryOut"];
+      /** Final */
+      final: boolean;
+      /** Questions */
+      questions: components["schemas"]["ReviewQuestionOut"][];
+    };
+    /** ReviewQuestionOut */
+    ReviewQuestionOut: {
+      /** Id */
+      id: string;
+      /** Type */
+      type: string;
+      /** Prompt */
+      prompt: string;
+      /** Code */
+      code: string;
+      /** Options */
+      options: components["schemas"]["OptionOut"][];
+      /** Selected */
+      selected: string[];
+      /** Answered Correctly */
+      answered_correctly: boolean;
+      /** Correct Options */
+      correct_options: string[] | null;
+      /** Explanation */
+      explanation: string | null;
     };
     /** OwnChallengeOut */
     OwnChallengeOut: {
@@ -2030,7 +2135,25 @@ export interface operations {
     responses: {
       /** @description OK */
       200: {
-        content: never;
+        content: {
+          "application/json": components["schemas"]["QuizOut"];
+        };
+      };
+    };
+  };
+  /** The current engineer's attempts, oldest first */
+  quizzes_api_my_attempts: {
+    parameters: {
+      path: {
+        challenge_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AttemptSummaryOut"][];
+        };
       };
     };
   };
@@ -2067,6 +2190,26 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["ResultOut"];
+        };
+      };
+    };
+  };
+  /**
+   * Own answers; correct options once the quiz is final
+   * @description Correct options and explanations are shown only when the engineer passed or has no attempts left, so a retake
+   * cannot reuse them.
+   */
+  quizzes_api_review: {
+    parameters: {
+      path: {
+        attempt_id: number;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
         };
       };
     };

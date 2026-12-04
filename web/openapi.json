@@ -572,7 +572,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -581,6 +588,40 @@
       }
     },
     "/api/challenges/{challenge_id}/quiz/attempts": {
+      "get": {
+        "operationId": "quizzes_api_my_attempts",
+        "summary": "The current engineer's attempts, oldest first",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "schema": {
+              "title": "Challenge Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttemptSummaryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "quizzes"
+        ]
+      },
       "post": {
         "operationId": "quizzes_api_start_attempt",
         "summary": "Start or resume an attempt (server clock)",
@@ -652,6 +693,39 @@
           },
           "required": true
         }
+      }
+    },
+    "/api/quiz-attempts/{attempt_id}/review": {
+      "get": {
+        "operationId": "quizzes_api_review",
+        "summary": "Own answers; correct options once the quiz is final",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "schema": {
+              "title": "Attempt Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Correct options and explanations are shown only when the engineer passed or has no attempts left, so a retake\ncannot reuse them.",
+        "tags": [
+          "quizzes"
+        ]
       }
     },
     "/api/company/challenges": {
@@ -3433,6 +3507,181 @@
         "title": "ApplyIn",
         "type": "object"
       },
+      "OptionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "OptionOut",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt",
+          "code",
+          "options"
+        ],
+        "title": "QuestionOut",
+        "type": "object"
+      },
+      "QuizOut": {
+        "properties": {
+          "quiz_id": {
+            "title": "Quiz Id",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "time_limit_seconds": {
+            "title": "Time Limit Seconds",
+            "type": "integer"
+          },
+          "passing_score": {
+            "title": "Passing Score",
+            "type": "integer"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "quiz_id",
+          "topic",
+          "title",
+          "description",
+          "time_limit_seconds",
+          "passing_score",
+          "max_attempts",
+          "questions"
+        ],
+        "title": "QuizOut",
+        "type": "object"
+      },
+      "AttemptSummaryOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "deadline_at": {
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "correct_count": {
+            "title": "Correct Count",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "deadline_at",
+          "submitted_at",
+          "score",
+          "correct_count",
+          "total",
+          "passed",
+          "timed_out"
+        ],
+        "title": "AttemptSummaryOut",
+        "type": "object"
+      },
       "AttemptOut": {
         "properties": {
           "id": {
@@ -3555,6 +3804,107 @@
           }
         },
         "title": "SubmitIn",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "properties": {
+          "attempt": {
+            "$ref": "#/components/schemas/AttemptSummaryOut"
+          },
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewQuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attempt",
+          "final",
+          "questions"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
+      "ReviewQuestionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "selected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Selected",
+            "type": "array"
+          },
+          "answered_correctly": {
+            "title": "Answered Correctly",
+            "type": "boolean"
+          },
+          "correct_options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Options"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt",
+          "code",
+          "options",
+          "selected",
+          "answered_correctly",
+          "correct_options",
+          "explanation"
+        ],
+        "title": "ReviewQuestionOut",
         "type": "object"
       },
       "OwnChallengeOut": {
