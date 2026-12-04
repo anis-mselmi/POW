@@ -31,8 +31,16 @@
 - Note: the catalogue holds 356 published challenges, not 600. Generated challenges with past deadlines are archived.
 
 ## Supabase (`pow-dev`)
-- **Blocked** on the owner: DB password set in the dashboard, the session pooler URL written to `backend/.env`, and the Storage S3 keys. Nothing has been migrated or seeded there.
-- Not yet done: migrations against Supabase, RLS on public tables, private bucket `pow-private` with a signed-URL test, `pow_ml_reader` role, and `seed_synthetic` on Supabase.
+- **Done:** all migrations applied (`makemigrations --check` clean). `check --deploy` passes with production settings, except the HSTS preload warning (left off on purpose). The dev settings module still warns, as expected.
+- **Done:** RLS enabled on all 42 public tables, no policies. The anon key (legacy and publishable) gets `[]` from every populated table, so RLS hides the data.
+- **Done:** role `pow_ml_reader` (LOGIN, no superuser or create rights). It has USAGE on `public` and SELECT on the six tables it needs, plus one select policy per table. INSERT, UPDATE and DELETE are denied.
+- **Done:** `seed_quizzes` (9 banks, 54 questions) and `seed_synthetic` (defaults, `--seed 0`, all rows `is_synthetic=true`, about 71 minutes). Row counts match the local clean run: 2,450 users, 2,000 engineer profiles, 150 companies, 600 challenges, 13,779 applications, 60,000 quiz answers, 10,000 quiz attempts, 186,974 events, 1,264 submissions, 300 certificates, 267 pipeline entries, 100 hires.
+- **Size:** 112.4 MB, under the 350 MB stop line and the 500 MB free-tier limit.
+- **Real-outcome counters** on `pow-dev`: 0 shown, 0 applied, 0 passed, 0 accepted, 0 ranking outcomes, 0 quiz answers, 0 graded submissions. Real users and real events: 0.
+- **Not done:**
+  - `seed_demo` does not exist yet. It is part of Phase 7 (port `src/data/seed.ts`).
+  - Private bucket `pow-private`, the signed-URL test, and django-storages are blocked. The Storage S3 keys were not in `backend/.env`, and django-storages is not installed.
+- **Extractor mismatch:** `pow-ml`'s extractor reads the tables `events`, `engineers`, `challenges`, `submissions`, `quiz_answers` and `applications`. This schema uses the Django names (`events_event`, `accounts_engineerprofile`, and so on). The reader role is granted on the Django tables, so the extractor needs a contract request or views.
 - Free tier pauses after about a week idle.
 
 ## Phase summary
