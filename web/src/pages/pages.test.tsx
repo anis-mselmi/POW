@@ -53,20 +53,28 @@ describe('LoginPage', () => {
   })
 })
 
-describe('ChallengeFormPage', () => {
-  it('shows validation errors, then publishes a sample challenge', async () => {
-    s().login('u-company-nadia')
+describe('ChallengeFormPage (API)', () => {
+  it('shows validation errors, then publishes a sample challenge through the API', async () => {
+    let body: { title: string; publish: boolean; quiz_id: string; milestones: string[] } | null = null
+    mockApi({
+      'GET /api/company/overview': { body: { company_name: 'NovaGrid Systems', published: 0, active_applications: 0, pending_qualification: 0, in_review: 0, review_queue: 0, shortlisted: 0, open_invitations: 0, funnel: [], per_challenge: [], activity: [] } },
+      'GET /api/quizzes': { body: [{ id: 'quiz-react', topic: 'React', title: 'React qualification', question_count: 6 }] },
+      'POST /api/fraud/challenge-check': { body: [] },
+      'POST /api/company/challenges': async (request) => {
+        body = await request.json()
+        return { body: { id: 42 } }
+      },
+    })
     const user = userEvent.setup()
     renderRoute(<ChallengeFormPage />, { path: '/company/challenges/new', route: '/company/challenges/new', extra: [{ path: '/company/challenges', element: <h1>Manage</h1> }] })
-    await user.click(screen.getByRole('button', { name: /Publish challenge/ }))
+    await user.click(await screen.findByRole('button', { name: /Publish challenge/ }))
     expect(await screen.findByText('Title should be at least 8 characters')).toBeInTheDocument()
     expect(screen.getByText('Select a qualification quiz')).toBeInTheDocument()
-    const before = s().challenges.length
     await user.click(screen.getByRole('button', { name: /Fill with sample/ }))
     await user.click(screen.getByRole('button', { name: /Publish challenge/ }))
     expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()
-    expect(s().challenges).toHaveLength(before + 1)
-    expect(s().challenges[0]).toMatchObject({ title: 'Build a real-time grid alerts panel', status: 'published', companyId: 'c-novagrid' })
+    expect(body).toMatchObject({ title: 'Build a real-time grid alerts panel', publish: true, quiz_id: 'quiz-react' })
+    expect(body!.milestones.length).toBeGreaterThan(1)
   })
 })
 

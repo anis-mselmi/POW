@@ -1,19 +1,13 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Eye, Rocket, Save, Wand2 } from 'lucide-react'
+import { ArrowLeft, Eye, Loader2, Rocket, Save, Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store/app-store'
-import { challengeIndicators } from '@shared/challenge-risk'
-import { isLive } from '@/services/api'
-import { useLiveSession } from '@/services/live-session'
-import { fraudApi } from '@/services/admin'
+import { useChallenge, type ChallengeDetailOut } from '@/api/challenges'
+import { useChallengeIndicators, useCompanyOverview, useQuizBanks, useSaveChallenge } from '@/api/company'
 import { Pill } from '@/components/shared/Pill'
-import { useMyCompany } from '@/hooks/use-session'
-import { quizzes } from '@/data/quizzes'
-import { CATEGORY_LABEL, DIFFICULTY_LABEL } from '@/lib/format'
-import type { Challenge } from '@/types'
+import { CATEGORY_LABEL, DIFFICULTY_LABEL, initials } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -23,8 +17,8 @@ import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/shared/Blocks'
-import { ChallengeCard } from '@/components/shared/ChallengeCard'
-import { CATEGORIES, DIFFICULTIES, EMPTY_CHALLENGE, FIELDS, challengeSchema, fromChallenge, sampleChallenge, toChallengeInput, type ChallengeFormValues } from './challenge-form'
+import { ChallengeCard, type CardChallenge } from '@/components/shared/ChallengeCard'
+import { CATEGORIES, DIFFICULTIES, EMPTY_CHALLENGE, FIELDS, challengeSchema, fromApiChallenge, sampleChallenge, toApiChallenge, toCheckInput, type ChallengeFormValues } from './challenge-form'
 
 function F({ label, error, hint, children, htmlFor, className }: { label: string; error?: string; hint?: string; children: ReactNode; htmlFor: string; className?: string }) {
   return (
@@ -37,72 +31,78 @@ function F({ label, error, hint, children, htmlFor, className }: { label: string
 }
 
 export default function ChallengeFormPage() {
-  const { id } = useParams()
-  const company = useMyCompany()
-  const existing = useAppStore((s) => s.challenges.find((c) => c.id === id))
-  const allVacancies = useAppStore((s) => s.vacancies)
-  const save = useAppStore((s) => s.saveChallenge)
-  const allChallenges = useAppStore((s) => s.challenges)
-  const navigate = useNavigate()
-  const [preview, setPreview] = useState<Challenge>()
-  const vacancies = useMemo(() => allVacancies.filter((v) => v.companyId === company?.id), [allVacancies, company])
+  const param = useParams().id
+  const id = param ? Number(param) : undefined
+  const existing = useChallenge(id ?? 0)
+  if (id && existing.isPending) {
+    return (
+      <div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading challenge">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+  if (id && (!existing.data || !existing.data.can_edit)) {
+    return <EmptyState title="Challenge not found" description="You can only edit your own company’s challenges." action={<Button asChild><Link to="/company/challenges">Back</Link></Button>} />
+  }
+  return <ChallengeForm existing={id ? existing.data : undefined} />
+}
 
-  const form = useForm<ChallengeFormValues>({ resolver: zodResolver(challengeSchema), defaultValues: existing ? fromChallenge(existing) : EMPTY_CHALLENGE, mode: 'onTouched' })
+function ChallengeForm({ existing }: { existing?: ChallengeDetailOut }) {
+  const overview = useCompanyOverview()
+  const banks = useQuizBanks()
+  const save = useSaveChallenge(existing?.id)
+  const navigate = useNavigate()
+  const [preview, setPreview] = useState<CardChallenge & { description: string; milestones: string[] }>()
+  const companyName = overview.data?.company_name ?? ''
+
+  const form = useForm<ChallengeFormValues>({ resolver: zodResolver(challengeSchema), defaultValues: existing ? fromApiChallenge(existing) : EMPTY_CHALLENGE, mode: 'onTouched' })
   const e = form.formState.errors
   const compType = useWatch({ control: form.control, name: 'compensationType' })
   const recruiting = useWatch({ control: form.control, name: 'recruitmentOpportunity' })
   const watched = useWatch({ control: form.control }) as ChallengeFormValues
-  const indicators = useMemo(() => {
-    try {
-      const input = toChallengeInput({ ...EMPTY_CHALLENGE, ...watched })
-      return challengeIndicators({ ...input, id: existing?.id ?? 'draft', companyId: company?.id ?? '' }, allChallenges)
-    } catch {
-      return []
-    }
-  }, [watched, existing, company, allChallenges])
-
-  if (id && (!existing || existing.companyId !== company?.id)) {
-    return <EmptyState title="Challenge not found" description="You can only edit your own company’s challenges." action={<Button asChild><Link to="/company/challenges">Back</Link></Button>} />
-  }
+  const indicators = useChallengeIndicators(watched.title || watched.description ? toCheckInput({ ...EMPTY_CHALLENGE, ...watched }, existing?.id) : null)
 
   const persist = (publish: boolean) =>
-    form.handleSubmit((v) => {
-      const res = save(toChallengeInput(v), publish, existing?.id)
-      if (!res.ok) {
-        toast.error(res.error)
-        return
-      }
-      if (publish && isLive && useLiveSession.getState().user) {
-        const input = toChallengeInput(v)
-        void fraudApi
-          .checkChallenge({ challenge: { ...input, id: res.id!, companyId: company!.id }, siblings: allChallenges.filter((c) => c.companyId === company!.id && c.id !== res.id).map((c) => ({ ...c })), record: true })
-          .catch(() => undefined)
-      }
-      if (publish) {
-        toast.success(existing?.status === 'published' ? 'Changes published' : 'Challenge published', {
-          description: 'It is now visible in the marketplace.',
-          action: { label: 'View', onClick: () => navigate(`/challenges/${res.id}`) },
-        })
-      } else toast.success(existing ? 'Changes saved' : 'Draft saved', { description: 'Not visible in the marketplace until published.' })
-      navigate('/company/challenges')
-    }, () => toast.error('Please fix the highlighted fields'))()
+    form.handleSubmit(
+      (v) =>
+        save.mutate(toApiChallenge(v, publish), {
+          onSuccess: (saved) => {
+            if (publish) {
+              toast.success(existing?.status === 'published' ? 'Changes published' : 'Challenge published', {
+                description: 'It is now visible in the marketplace.',
+                action: { label: 'View', onClick: () => navigate(`/challenges/${saved.id}`) },
+              })
+            } else toast.success(existing ? 'Changes saved' : 'Draft saved', { description: 'Not visible in the marketplace until published.' })
+            navigate('/company/challenges')
+          },
+          onError: (err) => toast.error(err.message),
+        }),
+      () => toast.error('Please fix the highlighted fields'),
+    )()
 
-  const openPreview = form.handleSubmit((v) => {
-    const input = toChallengeInput(v)
-    setPreview({
-      ...input,
-      id: 'preview',
-      companyId: company!.id,
-      status: 'draft',
-      baseApplicants: 0,
-      reviewerName: '',
-      reviewerTitle: '',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    })
-  }, () => toast.error('Fix validation errors to preview'))
+  const openPreview = form.handleSubmit(
+    (v) => {
+      const input = toApiChallenge(v, false)
+      setPreview({
+        id: 'preview',
+        title: input.title,
+        summary: input.summary,
+        category: v.category,
+        difficulty: v.difficulty,
+        recruitmentOpportunity: v.recruitmentOpportunity,
+        technologies: input.technologies ?? [],
+        estimatedHours: v.estimatedHours,
+        maxEffortHours: v.maxEffortHours,
+        compensation: { type: v.compensationType, amount: v.compensationType === 'unpaid' ? 0 : v.compensationAmount, currency: v.currency },
+        deadline: input.deadline,
+        description: input.description,
+        milestones: input.milestones ?? [],
+      })
+    },
+    () => toast.error('Fix validation errors to preview'),
+  )
 
-  const sel = (name: 'field' | 'category' | 'difficulty' | 'quizId' | 'vacancyId' | 'compensationType' | 'currency', options: { value: string; label: string }[], id: string) => (
+  const sel = (name: 'field' | 'category' | 'difficulty' | 'quizId' | 'compensationType' | 'currency', options: { value: string; label: string }[], id: string) => (
     <Controller
       control={form.control}
       name={name}
@@ -121,11 +121,11 @@ export default function ChallengeFormPage() {
         <ArrowLeft className="size-4" /> Manage challenges
       </Link>
       <PageHeader
-        eyebrow={company?.name}
+        eyebrow={companyName}
         title={existing ? 'Edit challenge' : 'Create a technical challenge'}
         description="Define a scoped, compensated problem. Engineers must pass the selected quiz before they can submit."
         actions={!existing && (
-          <Button variant="outline" onClick={() => form.reset(sampleChallenge(vacancies.find((v) => v.title.includes('Frontend'))?.id ?? vacancies[0]?.id))}>
+          <Button variant="outline" onClick={() => form.reset(sampleChallenge())}>
             <Wand2 /> Fill with sample
           </Button>
         )}
@@ -160,7 +160,7 @@ export default function ChallengeFormPage() {
 
         <Card className="gap-5 p-6">
           <SectionTitle title="Qualification & evaluation" className="mb-0" />
-          <F label="Qualification quiz" htmlFor="quizId" error={e.quizId?.message}>{sel('quizId', quizzes.map((q) => ({ value: q.id, label: `${q.title} · ${q.questions.length} questions` })), 'quizId')}</F>
+          <F label="Qualification quiz" htmlFor="quizId" error={e.quizId?.message}>{sel('quizId', (banks.data ?? []).map((q) => ({ value: q.id, label: `${q.title} · ${q.question_count} questions` })), 'quizId')}</F>
           <div className="grid gap-4 sm:grid-cols-2">
             <F label="Qualification requirements" htmlFor="requirements" error={e.requirements?.message} hint="One per line"><Textarea id="requirements" rows={4} {...form.register('requirements')} /></F>
             <F label="Evaluation criteria" htmlFor="evaluationCriteria" error={e.evaluationCriteria?.message} hint="One per line"><Textarea id="evaluationCriteria" rows={4} {...form.register('evaluationCriteria')} /></F>
@@ -176,7 +176,6 @@ export default function ChallengeFormPage() {
         <Card className="gap-5 p-6">
           <SectionTitle title="Recruitment" className="mb-0" />
           <div className="grid gap-4 sm:grid-cols-2">
-            <F label="Linked vacancy" htmlFor="vacancyId">{sel('vacancyId', [{ value: 'none', label: 'No linked vacancy' }, ...vacancies.map((v) => ({ value: v.id, label: v.title }))], 'vacancyId')}</F>
             <div className="space-y-1.5">
               <Label htmlFor="recruitmentOpportunity">Recruitment opportunity</Label>
               <div className="flex h-9 items-center gap-3">
@@ -199,14 +198,14 @@ export default function ChallengeFormPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">Publishing is still allowed. These rule-based checks are shown to platform moderators for human review{isLive ? ' (recorded on the server when you are signed in to a live account)' : ''}.</p>
+            <p className="text-xs text-muted-foreground">Publishing is still allowed. These rule-based checks are recorded on publish and shown to platform moderators for human review.</p>
           </div>
         )}
 
         <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t bg-background/90 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end">
           <Button type="button" variant="ghost" onClick={openPreview}><Eye /> Preview</Button>
-          <Button type="button" variant="outline" onClick={() => void persist(false)}><Save /> {existing?.status === 'published' ? 'Save (keep published)' : 'Save draft'}</Button>
-          <Button type="submit"><Rocket /> {existing?.status === 'published' ? 'Update & publish' : 'Publish challenge'}</Button>
+          <Button type="button" variant="outline" onClick={() => void persist(false)} disabled={save.isPending}><Save /> {existing?.status === 'published' ? 'Save (keep published)' : 'Save draft'}</Button>
+          <Button type="submit" disabled={save.isPending}><Rocket /> {existing?.status === 'published' ? 'Update & publish' : 'Publish challenge'}</Button>
         </div>
       </form>
 
@@ -216,7 +215,7 @@ export default function ChallengeFormPage() {
             <DialogTitle>Marketplace preview</DialogTitle>
             <DialogDescription>This is how engineers will see your challenge card.</DialogDescription>
           </DialogHeader>
-          {preview && <ChallengeCard challenge={preview} company={company} applicants={0} />}
+          {preview && <ChallengeCard challenge={preview} company={{ name: companyName, initials: initials(companyName), color: '#17181b', verification: 'pending', synthetic: false }} applicants={0} />}
           {preview && (
             <div className="space-y-2 text-sm">
               <div className="font-medium">Description</div>

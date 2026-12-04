@@ -14,6 +14,7 @@ from certificates.api import (
     reviewer_router as certificate_reviewer_router,
 )
 from challenges.api import router as challenges_router
+from challenges.company_api import overview_router as company_overview_router
 from challenges.company_api import router as company_challenges_router
 from companies.admin_api import router as admin_router
 from companies.api import download_router
@@ -24,6 +25,7 @@ from moderation.api import admin_router as moderation_admin_router
 from moderation.api import router as moderation_router
 from notifications.api import router as notifications_router
 from quizzes.api import attempts_router as quiz_attempts_router
+from quizzes.api import banks_router as quiz_banks_router
 from quizzes.api import router as quiz_router
 from recruitment.api import engineer_router as recruitment_engineer_router
 from recruitment.api import invitation_router
@@ -63,7 +65,9 @@ api.add_router("/engineer", engineer_router)
 api.add_router("/challenges", challenges_router)
 api.add_router("/challenges", quiz_router)
 api.add_router("/quiz-attempts", quiz_attempts_router)
+api.add_router("/quizzes", quiz_banks_router)
 api.add_router("/company/challenges", company_challenges_router)
+api.add_router("/company", company_overview_router)
 api.add_router("/challenges", workspace_router)
 api.add_router("/reviewer", submissions_reviewer_router)
 api.add_router("/reviewer", certificate_reviewer_router)

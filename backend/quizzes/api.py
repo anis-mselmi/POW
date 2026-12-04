@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from django.db.models import Count
 from django.http import HttpRequest
 from ninja import Router, Schema
 from pydantic import Field
@@ -10,7 +11,7 @@ from challenges.services import engineer_state
 from core.errors import not_found
 
 from . import services as quiz_services
-from .models import Question, QuizAnswer, QuizAttempt
+from .models import Question, QuizAnswer, QuizAttempt, QuizBank
 
 router = Router(tags=["quizzes"])
 attempts_router = Router(tags=["quizzes"])
@@ -202,3 +203,20 @@ def review(request: HttpRequest, attempt_id: int) -> ReviewOut:
             )
         )
     return ReviewOut(attempt=_summary(attempt), final=final, questions=questions)
+
+
+class BankOut(Schema):
+    id: str
+    topic: str
+    title: str
+    question_count: int
+
+
+banks_router = Router(tags=["quizzes"])
+
+
+@banks_router.get("", response=list[BankOut], summary="Qualification quiz banks a challenge can use")
+def list_banks(request: HttpRequest) -> list[BankOut]:
+    current_user(request)
+    banks = QuizBank.objects.annotate(question_count=Count("questions")).order_by("topic")
+    return [BankOut(id=b.pk, topic=b.topic, title=b.title, question_count=b.question_count) for b in banks]

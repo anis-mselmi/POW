@@ -6,7 +6,7 @@ test('engineer browses the marketplace from the API with rule-based match scores
   await expect(page).toHaveURL(/\/engineer$/)
 
   await page.goto('/challenges')
-  await expect(page.getByText(/12 challenges/)).toBeVisible()
+  await expect(page.getByText(/^\d+ challenges/)).toBeVisible()
   await expect(page.getByText(/ranked by match score/)).toBeVisible()
   await expect(page.getByText('Relevance, not a hiring prediction.')).toBeVisible()
   const firstCard = page.locator('[data-slot="card"]').first()

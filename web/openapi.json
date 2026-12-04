@@ -728,6 +728,32 @@
         ]
       }
     },
+    "/api/quizzes": {
+      "get": {
+        "operationId": "quizzes_api_list_banks",
+        "summary": "Qualification quiz banks a challenge can use",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "quizzes"
+        ]
+      }
+    },
     "/api/company/challenges": {
       "get": {
         "operationId": "challenges_company_api_list_own",
@@ -912,6 +938,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChallengeDetailOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "company challenges"
+        ]
+      }
+    },
+    "/api/company/overview": {
+      "get": {
+        "operationId": "challenges_company_api_overview",
+        "summary": "Company dashboard figures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOverviewOut"
                 }
               }
             }
@@ -3907,6 +3955,34 @@
         "title": "ReviewQuestionOut",
         "type": "object"
       },
+      "BankOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "title",
+          "question_count"
+        ],
+        "title": "BankOut",
+        "type": "object"
+      },
       "OwnChallengeOut": {
         "properties": {
           "id": {
@@ -3930,8 +4006,27 @@
             "title": "Category",
             "type": "string"
           },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
           "applicants": {
             "title": "Applicants",
+            "type": "integer"
+          },
+          "submissions": {
+            "title": "Submissions",
             "type": "integer"
           },
           "updated_at": {
@@ -3946,7 +4041,11 @@
           "status",
           "deadline",
           "category",
+          "field",
+          "difficulty",
+          "technologies",
           "applicants",
+          "submissions",
           "updated_at"
         ],
         "title": "OwnChallengeOut",
@@ -4138,6 +4237,138 @@
           "quiz_id"
         ],
         "title": "ChallengeIn",
+        "type": "object"
+      },
+      "ActivityOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "engineer_name": {
+            "title": "Engineer Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "engineer_name",
+          "text"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
+      "ChallengeApplicantsOut": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "applicants"
+        ],
+        "title": "ChallengeApplicantsOut",
+        "type": "object"
+      },
+      "CompanyOverviewOut": {
+        "properties": {
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "integer"
+          },
+          "active_applications": {
+            "title": "Active Applications",
+            "type": "integer"
+          },
+          "pending_qualification": {
+            "title": "Pending Qualification",
+            "type": "integer"
+          },
+          "in_review": {
+            "title": "In Review",
+            "type": "integer"
+          },
+          "review_queue": {
+            "title": "Review Queue",
+            "type": "integer"
+          },
+          "shortlisted": {
+            "title": "Shortlisted",
+            "type": "integer"
+          },
+          "open_invitations": {
+            "title": "Open Invitations",
+            "type": "integer"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStepOut"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "per_challenge": {
+            "items": {
+              "$ref": "#/components/schemas/ChallengeApplicantsOut"
+            },
+            "title": "Per Challenge",
+            "type": "array"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "title": "Activity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "company_name",
+          "published",
+          "active_applications",
+          "pending_qualification",
+          "in_review",
+          "review_queue",
+          "shortlisted",
+          "open_invitations",
+          "funnel",
+          "per_challenge",
+          "activity"
+        ],
+        "title": "CompanyOverviewOut",
+        "type": "object"
+      },
+      "FunnelStepOut": {
+        "properties": {
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stage",
+          "value"
+        ],
+        "title": "FunnelStepOut",
         "type": "object"
       },
       "EvaluationOut": {

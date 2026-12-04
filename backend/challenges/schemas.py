@@ -157,5 +157,39 @@ class OwnChallengeOut(Schema):
     status: str
     deadline: datetime
     category: str
+    field: str
+    difficulty: str
+    technologies: list[str]
     applicants: int
+    submissions: int
     updated_at: datetime
+
+
+class FunnelStepOut(Schema):
+    stage: str
+    value: int
+
+
+class ChallengeApplicantsOut(Schema):
+    title: str
+    applicants: int
+
+
+class ActivityOut(Schema):
+    at: datetime
+    engineer_name: str
+    text: str
+
+
+class CompanyOverviewOut(Schema):
+    company_name: str
+    published: int
+    active_applications: int
+    pending_qualification: int
+    in_review: int
+    review_queue: int
+    shortlisted: int
+    open_invitations: int
+    funnel: list[FunnelStepOut]
+    per_challenge: list[ChallengeApplicantsOut]
+    activity: list[ActivityOut]

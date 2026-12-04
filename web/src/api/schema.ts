@@ -89,6 +89,10 @@ export interface paths {
      */
     get: operations["quizzes_api_review"];
   };
+  "/api/quizzes": {
+    /** Qualification quiz banks a challenge can use */
+    get: operations["quizzes_api_list_banks"];
+  };
   "/api/company/challenges": {
     /** All challenges of the owning company */
     get: operations["challenges_company_api_list_own"];
@@ -110,6 +114,10 @@ export interface paths {
   "/api/company/challenges/{challenge_id}/restore": {
     /** Restore an archived challenge to draft */
     post: operations["challenges_company_api_restore"];
+  };
+  "/api/company/overview": {
+    /** Company dashboard figures */
+    get: operations["challenges_company_api_overview"];
   };
   "/api/challenges/{challenge_id}/workspace": {
     /** Workspace for a qualified engineer */
@@ -836,6 +844,17 @@ export interface components {
       /** Explanation */
       explanation: string | null;
     };
+    /** BankOut */
+    BankOut: {
+      /** Id */
+      id: string;
+      /** Topic */
+      topic: string;
+      /** Title */
+      title: string;
+      /** Question Count */
+      question_count: number;
+    };
     /** OwnChallengeOut */
     OwnChallengeOut: {
       /** Id */
@@ -851,8 +870,16 @@ export interface components {
       deadline: string;
       /** Category */
       category: string;
+      /** Field */
+      field: string;
+      /** Difficulty */
+      difficulty: string;
+      /** Technologies */
+      technologies: string[];
       /** Applicants */
       applicants: number;
+      /** Submissions */
+      submissions: number;
       /**
        * Updated At
        * Format: date-time
@@ -939,6 +966,57 @@ export interface components {
        * @default false
        */
       publish?: boolean;
+    };
+    /** ActivityOut */
+    ActivityOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Engineer Name */
+      engineer_name: string;
+      /** Text */
+      text: string;
+    };
+    /** ChallengeApplicantsOut */
+    ChallengeApplicantsOut: {
+      /** Title */
+      title: string;
+      /** Applicants */
+      applicants: number;
+    };
+    /** CompanyOverviewOut */
+    CompanyOverviewOut: {
+      /** Company Name */
+      company_name: string;
+      /** Published */
+      published: number;
+      /** Active Applications */
+      active_applications: number;
+      /** Pending Qualification */
+      pending_qualification: number;
+      /** In Review */
+      in_review: number;
+      /** Review Queue */
+      review_queue: number;
+      /** Shortlisted */
+      shortlisted: number;
+      /** Open Invitations */
+      open_invitations: number;
+      /** Funnel */
+      funnel: components["schemas"]["FunnelStepOut"][];
+      /** Per Challenge */
+      per_challenge: components["schemas"]["ChallengeApplicantsOut"][];
+      /** Activity */
+      activity: components["schemas"]["ActivityOut"][];
+    };
+    /** FunnelStepOut */
+    FunnelStepOut: {
+      /** Stage */
+      stage: string;
+      /** Value */
+      value: number;
     };
     /** EvaluationOut */
     EvaluationOut: {
@@ -2278,6 +2356,17 @@ export interface operations {
       };
     };
   };
+  /** Qualification quiz banks a challenge can use */
+  quizzes_api_list_banks: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BankOut"][];
+        };
+      };
+    };
+  };
   /** All challenges of the owning company */
   challenges_company_api_list_own: {
     responses: {
@@ -2370,6 +2459,17 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["ChallengeDetailOut"];
+        };
+      };
+    };
+  };
+  /** Company dashboard figures */
+  challenges_company_api_overview: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CompanyOverviewOut"];
         };
       };
     };

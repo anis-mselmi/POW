@@ -8,8 +8,9 @@ from django.test import Client
 from django.utils import timezone
 
 from accounts.roles import Role, grant
-from challenges.models import Challenge, Milestone
+from challenges.models import Application, Challenge, Milestone
 from quizzes.models import QuizBank
+from submissions.models import Submission
 from tests.factories import ChallengeFactory, CompanyFactory, UserFactory, engineer
 
 pytestmark = pytest.mark.django_db
@@ -149,3 +150,27 @@ def test_owner_lists_own_challenges_including_drafts(banks: None) -> None:
 
 def test_quiz_bank_exists_for_default_quiz(banks: None) -> None:
     assert QuizBank.objects.filter(pk="quiz-java").exists()
+
+
+def test_own_list_and_overview_count_applications_and_submissions(banks: None) -> None:
+    challenge = ChallengeFactory()
+    owner = challenge.company.owner
+    applicant = engineer()
+    Application.objects.create(challenge=challenge, engineer=applicant)
+    Submission.objects.create(challenge=challenge, engineer=applicant, status=Submission.Status.SUBMITTED)
+    client = as_user(owner)
+    row = client.get("/api/company/challenges").json()[0]
+    assert (row["applicants"], row["submissions"], row["difficulty"]) == (1, 1, challenge.difficulty)
+    overview = client.get("/api/company/overview").json()
+    assert overview["published"] == 1 and overview["review_queue"] == 1 and overview["pending_qualification"] == 1
+    assert [s["value"] for s in overview["funnel"]] == [1, 0, 1, 0, 0]
+    assert overview["activity"][0]["engineer_name"] == applicant.name
+    assert as_user(engineer()).get("/api/company/overview").status_code == 403
+
+
+def test_quiz_banks_are_listed_for_the_challenge_form(banks: None) -> None:
+    banks_out = as_user(engineer()).get("/api/quizzes").json()
+    assert {"id": "quiz-react", "topic": "React"}.items() <= next(
+        b for b in banks_out if b["id"] == "quiz-react"
+    ).items()
+    assert all(b["question_count"] > 0 for b in banks_out)
