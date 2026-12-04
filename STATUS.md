@@ -1,33 +1,77 @@
 # pow v2 — STATUS
 
-- Current phase: **Phase 1 done** (monorepo and backend skeleton). Phase 2 is next, once the blockers below are cleared.
-- Branch: `v2` (pushed to origin). `main` untouched.
-- Released pow-ml version: unknown. `anis-mselmi/pow-ml` does not exist on GitHub, so its CHANGELOG, README, STATUS and `pow_ml` contract could not be read. The event mapping and AI endpoints in `docs/V2_PLAN.md` are provisional.
+## Current state
+- **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress: the foundation is done (typed API client generated from the backend schema, CSRF handling, query provider). No page has been migrated yet; the marketplace is the first one.
+- **Branch:** `v2` only. `main` holds the v0 app and the merged v2 workspace (PR #1). Nothing is merged to `main` from this work.
+- **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
+- **pow-ml pin:** `v0.7.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
+- **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
+- **Verification (backend):** 281 tests, 96.6% coverage (gate 85%), ruff, strict mypy (148 files), no pending migrations. Also run in a fresh clone with `--locked`.
+- **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
 
-## What works (verified locally)
-- `web/`: frontend moved from the repo root with `git mv` (history kept). npm workspace `@pow/web`. Typecheck, ESLint, 59 unit tests, production build, and the existing Playwright demo-flow spec (1 passed) all green. Root tests: 63 passed, 1 skipped (legacy server and shared tests, `vitest.config.ts`).
-- `backend/`: Django 5.2 + Django Ninja skeleton on Python 3.12 (uv). Settings split into `base`, `dev` and `prod`. Ninja API at `/api/` with `/api/health` and `/api/health/ready` (DB check), OpenAPI at `/api/docs`. Celery app wired. Ruff, ruff format, mypy (strict) and pytest all green: 3 tests, `manage.py check` clean, prod `check --deploy` warnings only.
-- `docker-compose.yml` (postgres pgvector, redis, backend, worker, beat), `Makefile`, `backend/Dockerfile`, `backend/.env.example`.
-- `.github/workflows/ci.yml`: backend (Postgres + Redis services), web, a backend-scoped AI-SDK grep, and E2E. YAML validated.
+## Synthetic dataset (dev and demo only)
+- **What:** `manage.py seed_synthetic` (defaults: 2000 engineers, 150 companies, 600 challenges, 6 months, `--seed 0`) generates pilot-like data through the real services, quiz grading, certificate codes, rules predictor and `build_event` validation. Hidden skills, preferences and reviewer bias sit in `synthetic.HiddenProfile`, which the app never reads. Every user and event is `is_synthetic=true`. The whole run is one transaction.
+- **Purge:** `manage.py purge_synthetic --confirm` removes synthetic users, companies, challenges and their rows (dependency order). It takes about 6 s at full scale.
+- **Export:** `export_events` excludes synthetic rows unless `--include-synthetic`.
+- **Determinism:** two runs with the same seed produce identical reports (tested at small scale in `synthetic/tests`).
+- **Counts (full default run, local Postgres 16):** 2450 users, 2000 engineer profiles, 150 companies, 600 challenges, 13,779 applications, 60,000 quiz answers, 10,000 quiz attempts, 100,000 match impressions, 1,264 submissions with evidence checks and evaluations, 300 certificates, 267 pipeline entries, 100 hires. 186,974 events.
+- **Size:** 168.7 MB on local Postgres (free-tier limit 500 MB, stop line 350 MB). The Supabase estimate is taken from this measurement, not run there.
+- **Deviations from the requested targets:**
+  - Submissions 1,264, not 2,000. The skill prior puts most engineers below the 70% quiz pass mark, so fewer reach a submission. Raising it changes the modelling assumption, so it is left as an owner decision.
+  - Pipeline entries 267, not 600, for the same reason.
+  - Quiz attempts 10,000 (5 per engineer), not 4,000. With 54 questions, about six answers per attempt, so 60,000 answers needs this many attempts.
+  - Applications 13,779, above the 8,000 target, because engineers apply to matched challenges.
+- **Real-outcome counters:** `/api/ai/data` shows 0 shown, 0 applied, 0 passed, 0 accepted, 0 ranking outcomes, 0 quiz answers and 0 graded submissions from real users. Synthetic rows are excluded.
+- **Not done:** the request to publish or present this database as real. Synthetic outcomes must not be used as real Gate B evidence or published as real. This is raised with the owner.
 
-## Not verified here
-- Docker is not installed, so `docker compose up` and the Dockerfile build are untested. CI runs the backend job with Postgres and Redis services; the compose file is untested.
-- The CI backend job's Postgres-dependent code (readiness DB check) is untested locally: no PostgreSQL on this machine.
-- The `no-external-ai` CI check is scoped to `backend/` only. `web/src` still contains Gemini references (`LiveAccountPage.tsx`, `LandingSections.tsx`) until Phase 7 removes them; the check expands then.
-- The CI `e2e` job runs the same spec that passed locally.
+## Measurements (local, Django test client, Windows, not production)
+- Marketplace list, 356 published challenges: p95 139 ms, median 96 ms (n=200). Before the fix: p95 about 2.9 s, with 359 queries per request. Now 3 queries. Fix: one annotated applicant count (`sorted_queryset`), and `card()` uses it.
+- `/api/matches`, 356 published challenges (the rank step caps at 200): p95 180 ms, median 115 ms (n=60). Before the fix: 414 queries. Now 15. Fix: impressions are built with `build_event` and written in one `bulk_create`, not one `log_event` per item.
+- `export_events` with synthetic included, 197,774 rows: about 8 s end to end.
+- Note: the catalogue holds 356 published challenges, not 600. Generated challenges with past deadlines are archived.
 
-## Not done in Phase 1 (by decision)
-- `pow-ml` editable dependency: not added. The repo is missing (see Blocked). Adding it later needs `pow-ml` in `pyproject.toml` under `[serve]`.
-- The `ai` app: deferred to Phase 6, when the contract is readable.
-- The legacy `server/` and `shared/`: kept until Phase 8, when parity tests exist. `shared/challenge-risk.ts` is still imported by two pages through the `@shared` alias.
-- Root `vercel.json` now points `outputDirectory` at `web/dist`. The Vercel setup is unverified, since there is no Vercel project in this session.
+## Supabase (`pow-dev`)
+- **Done:** all migrations applied (`makemigrations --check` clean). `check --deploy` passes with production settings, except the HSTS preload warning (left off on purpose). The dev settings module still warns, as expected.
+- **Done:** RLS enabled on all 42 public tables, no policies. The anon key (legacy and publishable) gets `[]` from every populated table, so RLS hides the data.
+- **Done:** role `pow_ml_reader` (LOGIN, no superuser or create rights). It has USAGE on `public` and SELECT on the six tables it needs, plus one select policy per table. INSERT, UPDATE and DELETE are denied.
+- **Done:** `seed_quizzes` (9 banks, 54 questions) and `seed_synthetic` (defaults, `--seed 0`, all rows `is_synthetic=true`, about 71 minutes). Row counts match the local clean run: 2,450 users, 2,000 engineer profiles, 150 companies, 600 challenges, 13,779 applications, 60,000 quiz answers, 10,000 quiz attempts, 186,974 events, 1,264 submissions, 300 certificates, 267 pipeline entries, 100 hires.
+- **Reseeded with session ids (pow-ml v0.7.0):** the synthetic data was purged and regenerated. All 100,000 impressions carry a `session_id` (2,000 distinct, one per engineer list) and `surface=engineer_matches`. Counts moved slightly (events 186,851, applications 13,811) because the session draws shift the seeded generator.
+- **Size:** 156.5 MB, under the 350 MB stop line and the 500 MB free-tier limit.
+- **Real-outcome counters** on `pow-dev`: 0 shown, 0 applied, 0 passed, 0 accepted, 0 ranking outcomes, 0 quiz answers, 0 graded submissions. Real users and real events: 0.
+- **Not done:**
+  - `seed_demo` does not exist yet. It is part of Phase 7 (port `src/data/seed.ts`).
+  - Private bucket `pow-private`, the signed-URL test, and django-storages are blocked. The Storage S3 keys were not in `backend/.env`, and django-storages is not installed.
+- **Extractor mismatch:** `pow-ml`'s extractor reads the tables `events`, `engineers`, `challenges`, `submissions`, `quiz_answers` and `applications`. This schema uses the Django names (`events_event`, `accounts_engineerprofile`, and so on). The reader role is granted on the Django tables, so the extractor needs a contract request or views.
+- Free tier pauses after about a week idle.
+
+## Phase summary
+- **Phases 0–1:** audit and plan (`docs/V2_PLAN.md`), monorepo (`web/` workspace), Django skeleton, docker-compose, CI.
+- **Phase 2:** accounts (argon2, role Groups, engineer profile with weekly hours), companies (profile, documents, checks, membership, signed downloads), admin verification, audit log, fraud flags.
+- **Phase 3:** challenges (marketplace, apply, save, owner management), quizzes (9 banks, server-side timer and grading), events validated against `pow_ml.events`.
+- **Phase 4:** submissions (workspace, submit, GitHub and Figma evidence checks), reviews (1–5 criteria), certificates (HMAC verification codes, public verify).
+- **Phase 5:** recruitment (pipeline rules, invitations, offers), notifications, moderation (risk indicators ported from `challenge-risk.ts`, reports, appeals, batch scan).
+- **Phase 6:** AI (one predictor surface, rules backend, fallback, routing, skill levels, match impressions, evaluation and draft events on the contract's 0–100 scale).
+
+## Decisions to confirm (owner)
+- **Rubric scale.** The reviewer UI scores 1–5 in steps, and the overall percent is the mean ÷ 5. The contract takes 0–100, so the app sends `score × 20`, which reproduces the app's overall percent exactly. pow-ml's v0.5.0 notes say the app is already 0–100; that is not what the UI does. Change the UI to 0–100 in Phase 7 if you prefer.
+- **Skill levels.** The predictor returns 0–1; the contract wants 1–5. The app maps `1 + 4 × level` and sends it as `evidence: verified`. Not documented upstream.
+- **Quiz difficulty.** Per-question difficulty is a placeholder: single 2, multiple 3, code 4.
+- **Offers.** `hired` requires an `Offer` record; the legacy store had none.
+- **Vacancies** are not modelled, so the hiring-without-vacancy rule flags every hiring challenge (low risk).
+- **Match impressions** are logged only when the predictor returns a feature vector, which the rules predictor does. No snapshot is invented.
+
+## Known gaps and deferred
+- **Phase 7 (frontend):** foundation done: `web/openapi.json` exported from Django, `web/src/api/schema.ts` generated (`npm run gen:api`, openapi-typescript 6 because v7 needs TypeScript 5), `api/client.ts` (openapi-fetch with Django CSRF), `api/query.ts` (TanStack Query). Pages still read `src/data/` and the browser store until migrated. The `x-pow-csrf` header is replaced by Django's CSRF token. The quiz page sends `time_ms` per answer and reads its timer from `deadline_at`.
+- **Phase 8:** rate limits (auth, AI, reports), email (reset, verification), CSP, and removal of the legacy `server/` and `shared/` after parity.
+- **Phase 9:** Railway worker and beat, a production image with a pinned pow-ml tag (the dev image uses the local path), Vercel `/api` rewrite, docs.
+- **Not built:** OAuth connections (GitHub and Figma authorship stays "unverified"), company suspension, scheduled fraud scan (command only), Celery beat, self-declared skills.
+- **Not verified:** the worker and beat containers under compose, and the seed run inside the container.
+- **Assumption:** the pow-ml CHANGELOG documents no skill-level mapping; the 1–5 mapping above is the app's.
 
 ## Blocked
-- `gh` CLI not installed (`winget install --id GitHub.cli`, then `gh auth login`). The draft PR `v2 → main` depends on it.
-- `anis-mselmi/pow-ml` not found on GitHub. Run the pow-ml session's Step 0 first. Phase 6 (AI) cannot start without its contract.
+- pow-dev Storage bucket (`pow-private`) and the signed-URL test: S3 keys are not in `backend/.env`.
 
-## Open decisions
-- See `docs/V2_PLAN.md` §9.
-
-## Open contract requests
-- None yet (`docs/CONTRACT_REQUESTS.md`).
+## Contract requests
+- #1–#4 done, implemented against v0.5.0.
+- #5 done, implemented against v0.6.0.
+- #6 informational mappings.

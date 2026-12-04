@@ -53,3 +53,20 @@ Open `https://<your-domain>/api/health`. It should report `"database": "postgres
 - **Cold starts** create the database pool and check migrations: roughly a few hundred ms extra on the first request.
 - **Function duration** is capped at 30 s (`vercel.json`). AI ranking of 12 challenges takes about 2 s uncached, and cached results are near-instant.
 - **The demo workflow** (challenges, submissions, certificates, pipeline) still lives in each visitor's browser, as in local development. See `FEATURE_STATUS.md`.
+
+## Supabase (dev and demo database)
+
+Status: project `pow-dev` (region `eu-central-1`, free plan) exists and has pgvector enabled. The database password, migrations and storage are not configured yet.
+
+Environment variable **names** (values live only in `backend/.env`, which is git-ignored):
+
+- `DATABASE_URL`: Postgres URL. Use the session pooler (port 5432) for migrations. For production, the transaction pooler (port 6543) with prepared statements turned off.
+- `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_REGION`, `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY`, `SUPABASE_STORAGE_BUCKET`: django-storages against the private bucket `pow-private`.
+- `PG_READER_DATABASE_URL`: connection for the read-only role used by pow-ml's extractor. It is never stored in the repository.
+
+Rules:
+
+- Row-level security is enabled on every public table with no policies, so the anon key reads nothing.
+- Upload files are private and reached only through signed URLs.
+- The free tier pauses after about a week of inactivity. Resume the project before a demo.
+- Synthetic data (`seed_synthetic`) must never be published as real data. Purge it with `purge_synthetic --confirm`.

@@ -13,6 +13,12 @@ dependencies = [
     "redis>=5.0",
     "gunicorn>=23.0",
     "whitenoise>=6.7",
+    "dnspython>=2.9.2",
+    "publicsuffix2>=2.20191221",
+    "email-validator>=2.4.0",
+    "pow-ml",
+    "httpx>=0.29.0",
+    "pyarrow>=26.0.1",
 ]
 
 [dependency-groups]
@@ -30,6 +36,9 @@ dev = [
 [tool.uv]
 package = false
 
+[tool.uv.sources]
+pow-ml = { path = "../../pow-ml", editable = true }
+
 [tool.ruff]
 line-length = 120
 target-version = "py312"
@@ -40,8 +49,12 @@ select = ["E", "F", "W", "I", "UP", "B", "DJ", "S", "PL", "RUF"]
 ignore = ["PLR0913", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "PLR2004"]
+"**/tests/**" = ["S105", "S106", "PLR2004", "E501", "S311"]
+"**/models.py" = ["RUF012"]
+"**/admin.py" = ["RUF012"]
 "pow/settings/*.py" = ["F403", "F405"]
+"synthetic/*.py" = ["PLR0917", "PLR2004", "PLC0415", "E501", "S311"]
+"synthetic/management/commands/*.py" = ["PLR0917"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -50,11 +63,31 @@ strict = true
 ignore_missing_imports = true
 exclude = ["migrations"]
 
+[[tool.mypy.overrides]]
+module = ["*.admin"]
+disallow_any_generics = false
+
+[[tool.mypy.overrides]]
+module = ["*.tests.*", "tests.*", "conftest"]
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["ai.tasks"]
+disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["factory", "factory.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
 [tool.django-stubs]
 django_settings_module = "pow.settings.dev"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "pow.settings.dev"
 python_files = ["test_*.py"]
-testpaths = ["tests"]
+testpaths = ["tests", "accounts", "companies", "moderation", "core", "challenges", "quizzes", "events", "submissions", "certificates", "notifications", "recruitment", "ai"]
 addopts = "-ra --strict-markers"
+filterwarnings = ["ignore:No directory at:UserWarning"]

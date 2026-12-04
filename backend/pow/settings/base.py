@@ -16,6 +16,7 @@ env = environ.Env(
     MODEL_REVISIONS=(dict, {"embed": None, "skill": None, "rank": None, "score": None}),
     AI_SHADOW=(bool, False),
     AI_MODEL_TRAFFIC_PERCENT=(int, 100),
+    MODEL_CACHE_DIR=(str, str(BASE_DIR / ".model-cache")),
     ADMIN_EMAILS=(list, []),
     SESSION_COOKIE_SECURE=(bool, False),
     CELERY_TASK_ALWAYS_EAGER=(bool, False),
@@ -36,6 +37,19 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "core",
+    "accounts",
+    "moderation",
+    "companies",
+    "challenges",
+    "quizzes",
+    "events",
+    "submissions",
+    "certificates",
+    "notifications",
+    "recruitment",
+    "ai",
+    "synthetic",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +85,8 @@ TEMPLATES = [
 DATABASES = {"default": env.db("DATABASE_URL")}
 DATABASES["default"]["CONN_MAX_AGE"] = 60
 
+AUTH_USER_MODEL = "accounts.User"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
@@ -101,9 +117,18 @@ SESSION_COOKIE_AGE = 60 * 60 * 72
 
 AI_BACKEND = env("AI_BACKEND")
 MODEL_REVISIONS = env("MODEL_REVISIONS")
+MODEL_CACHE_DIR = env("MODEL_CACHE_DIR")
 AI_SHADOW = env("AI_SHADOW")
 AI_MODEL_TRAFFIC_PERCENT = env("AI_MODEL_TRAFFIC_PERCENT")
 ADMIN_EMAILS = [e.lower() for e in env("ADMIN_EMAILS")]
+
+PRIVATE_MEDIA_ROOT = env.path("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media"))
+MAX_UPLOAD_MB = env.int("MAX_UPLOAD_MB", default=10)
+DATA_UPLOAD_MAX_MEMORY_SIZE = (MAX_UPLOAD_MB + 1) * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+SIGNED_URL_TTL_SECONDS = 300
+GITHUB_TOKEN = env("GITHUB_TOKEN", default="")
+CERTIFICATE_SIGNING_KEY = env("CERTIFICATE_SIGNING_KEY", default=SECRET_KEY)
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")
