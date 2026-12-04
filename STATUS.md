@@ -3,6 +3,7 @@
 ## Current state
 - **Phase:** 6 done (AI integration). Phase 7 (frontend migration) is next.
 - **Branch:** `v2` only. `main` holds the v0 app and the merged v2 workspace (PR #1). Nothing is merged to `main` from this work.
+- **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
 - **pow-ml pin:** `v0.5.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#4 are done (see `docs/CONTRACT_REQUESTS.md`). #5 (model loader) is still open: pow-ml has no `pow_ml.serving.load_all` yet, so `AI_BACKEND=model` falls back to rules with a logged reason.
 - **Verification (backend):** 274 tests, 96.6% coverage on the domain apps (gate 85%), ruff, strict mypy (130 files), no pending migrations. Also run in a fresh clone with `--locked`.
