@@ -1,13 +1,18 @@
 # pow v2 — STATUS
 
 ## Current state
-- **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress: the foundation is done (typed API client generated from the backend schema, CSRF handling, query provider). No page has been migrated yet; the marketplace is the first one.
+- **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress on branch `phase7` (draft PR to `main`), one commit per page.
+  - Foundation done: typed API client (`web/src/api`), CSRF, query provider, `unwrap()` errors, `make openapi` + CI drift checks.
+  - Identity is the API session: `/api/auth/me`, password login, and the dev-only quick login (`/api/auth/demo-accounts`, `/api/auth/demo-login`, `DEMO_LOGIN`, on in `pow.settings.dev`, forced off in `prod`). Pages not migrated yet follow the session through the store user with the same email.
+  - Demo mode = seeded database: `manage.py seed_demo` writes the old browser seed (`synthetic/fixtures/demo.json`, exported once from `web/src/data`) through the models. Demo accounts are `is_synthetic=true` and `is_demo=true`; deadlines move so the fixture's reference day (2026-10-20) is today; weekly hours are set by availability (20/15/25/0), which the fixture did not have. `purge_synthetic` removes demo rows too; run `seed_demo` again after a reseed.
+  - Playwright runs against Django (`pow_e2e` database, `seed_demo` on every run) behind the Vite proxy; CI e2e job runs the API.
+  - Pages migrated: none yet. Next: marketplace.
 - **Branch:** `main` is v2 (merged 2026-12-04, merge commit, no conflicts). v1 is archived as tag `v1-final` and branch `v1-archive`, not maintained. The `v2` branch is deleted. CI runs on `main` (green on `cd54fb6`: backend, web, e2e, no-external-AI). Vercel production (`pow-platform`) builds from `main`: READY on `cd54fb6`. Until the backend is deployed (Phase 9), production pages cannot reach the API.
 - **Sessions:** one Claude Code session now works on both repos (see `CLAUDE.md`).
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
 - **pow-ml pin:** `v0.7.1` (extractor reads the Django table names; contract request #7 closed). Was `v0.7.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
 - **Contract:** requests #1–#5 are done (see `docs/CONTRACT_REQUESTS.md`). #5 uses pow-ml v0.6.0's `pow_ml.serve.load_all`. Every model component is still disabled on today's artifacts, so the app serves rules with logged reasons.
-- **Verification (backend):** 281 tests, 96.6% coverage (gate 85%), ruff, strict mypy (148 files), no pending migrations. Also run in a fresh clone with `--locked`.
+- **Verification (backend):** 296 tests, 96.1% coverage (gate 85%), ruff, strict mypy (153 files), no pending migrations. `synthetic` was missing from mypy, pytest `testpaths` and coverage; it is now checked in CI.
 - **Synthetic dataset:** `seed_synthetic` and `purge_synthetic` are in place (see below). Dev and demo only.
 
 ## Synthetic dataset (dev and demo only)
@@ -40,7 +45,7 @@
 - **Size:** 156.5 MB, under the 350 MB stop line and the 500 MB free-tier limit.
 - **Real-outcome counters** on `pow-dev`: 0 shown, 0 applied, 0 passed, 0 accepted, 0 ranking outcomes, 0 quiz answers, 0 graded submissions. Real users and real events: 0.
 - **Not done:**
-  - `seed_demo` does not exist yet. It is part of Phase 7 (port `src/data/seed.ts`).
+  - `seed_demo` is not run on `pow-dev` (dev/e2e databases only).
   - Private bucket `pow-private`, the signed-URL test, and django-storages are blocked. The Storage S3 keys were not in `backend/.env`, and django-storages is not installed.
 - **Extractor tables (closed, #7):** pow-ml v0.7.1 reads `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `challenges_application`, `submissions_submission`, `quizzes_quizanswer` by default, the six tables granted to `pow_ml_reader`.
 - Free tier pauses after about a week idle.

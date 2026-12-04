@@ -146,6 +146,64 @@
         }
       }
     },
+    "/api/auth/demo-accounts": {
+      "get": {
+        "operationId": "accounts_api_demo_accounts",
+        "summary": "Seeded demo accounts (DEMO_LOGIN only)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoAccountOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/demo-login": {
+      "post": {
+        "operationId": "accounts_api_demo_login",
+        "summary": "Sign in as a seeded demo account (DEMO_LOGIN only)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLoginIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/auth/logout": {
       "post": {
         "operationId": "accounts_api_logout_view",
@@ -2619,6 +2677,46 @@
           "password"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "DemoAccountOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "roles"
+        ],
+        "title": "DemoAccountOut",
+        "type": "object"
+      },
+      "DemoLoginIn": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "DemoLoginIn",
         "type": "object"
       },
       "EngineerProfileOut": {

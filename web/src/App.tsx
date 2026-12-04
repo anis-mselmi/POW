@@ -7,6 +7,7 @@ import { RequireAuth, RequireRole } from '@/components/layout/Guards'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { useEffect } from 'react'
 import { useLiveSession } from '@/services/live-session'
+import { syncStoreUser, useMe } from '@/api/session'
 import type { Role } from '@/types'
 
 const LandingPage = lazy(() => import('@/pages/landing/LandingPage'))
@@ -56,6 +57,10 @@ function Root() {
   useEffect(() => {
     void init()
   }, [init])
+  const me = useMe()
+  useEffect(() => {
+    if (me.isSuccess) syncStoreUser(me.data)
+  }, [me.isSuccess, me.data])
   return (
     <>
       <ScrollRestoration />

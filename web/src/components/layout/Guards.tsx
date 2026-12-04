@@ -45,7 +45,7 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
         </div>
         <div className="flex w-full flex-col gap-2">
           {candidates.map((u) => (
-            <Button key={u!.id} variant="outline" className="h-auto justify-start gap-3 py-2" onClick={() => switchUser(u!, { stay: true })}>
+            <Button key={u!.id} variant="outline" className="h-auto justify-start gap-3 py-2" onClick={() => void switchUser(u!, { stay: true })}>
               <UserAvatar name={u!.name} color={u!.avatarColor} size="sm" />
               <span className="text-left">
                 <span className="block text-sm font-medium">Continue as {u!.name}</span>

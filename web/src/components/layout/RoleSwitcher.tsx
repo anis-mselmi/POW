@@ -5,7 +5,7 @@ import { useAppStore } from '@/store/app-store'
 import { useCurrentUser } from '@/hooks/use-session'
 import { featuredDemoUserIds } from '@/data/people'
 import { ROLE_LABEL } from '@/lib/format'
-import { useSwitchUser } from '@/hooks/use-switch-user'
+import { useSignOut, useSwitchUser } from '@/hooks/use-switch-user'
 import type { User } from '@/types'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,7 +20,7 @@ import { UserAvatar } from '@/components/shared/Avatars'
 
 export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
   const users = useAppStore((s) => s.users)
-  const logout = useAppStore((s) => s.logout)
+  const signOut = useSignOut()
   const current = useCurrentUser()
   const switchUser = useSwitchUser()
   const navigate = useNavigate()
@@ -37,7 +37,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
       <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Demo accounts · one click to switch</DropdownMenuLabel>
         {featured.map((u) => (
-          <DropdownMenuItem key={u.id} onSelect={() => switchUser(u)} className="gap-3 py-2">
+          <DropdownMenuItem key={u.id} onSelect={() => void switchUser(u)} className="gap-3 py-2">
             <UserAvatar name={u.name} color={u.avatarColor} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{u.name}</div>
@@ -52,8 +52,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
-            logout()
-            navigate('/')
+            void signOut()
           }}
         >
           <LogOut /> Sign out

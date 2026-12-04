@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { LogOut, Monitor, Moon, RotateCcw, Save, Sun } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
@@ -15,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PageHeader, PrototypeNotice, SectionTitle } from '@/components/shared/Blocks'
 import { UserAvatar } from '@/components/shared/Avatars'
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher'
+import { useSignOut } from '@/hooks/use-switch-user'
 
 export default function SettingsPage() {
   const user = useCurrentUser()
@@ -22,8 +22,7 @@ export default function SettingsPage() {
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
   const resetDemo = useAppStore((s) => s.resetDemo)
-  const logout = useAppStore((s) => s.logout)
-  const navigate = useNavigate()
+  const signOut = useSignOut()
   const [name, setName] = useState(user?.name ?? '')
   const [email, setEmail] = useState(user?.email ?? '')
   const [title, setTitle] = useState(user?.title ?? '')
@@ -84,7 +83,7 @@ export default function SettingsPage() {
         <p className="text-sm text-muted-foreground">Switch roles to walk through the end-to-end flow. All roles share the same local data.</p>
         <div className="flex flex-wrap gap-2">
           <RoleSwitcher />
-          <Button variant="outline" onClick={() => { logout(); navigate('/') }}><LogOut /> Sign out</Button>
+          <Button variant="outline" onClick={() => void signOut()}><LogOut /> Sign out</Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" className="text-destructive hover:text-destructive"><RotateCcw /> Reset demo data</Button>

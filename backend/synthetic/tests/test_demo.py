@@ -1,0 +1,83 @@
+import json
+from datetime import UTC, datetime
+
+import pytest
+from django.core.management import call_command
+from django.test import Client
+from django.test.utils import override_settings
+from django.utils import timezone
+
+from accounts.models import User
+from accounts.roles import Role, has_role
+from ai import pilot
+from challenges.models import Challenge
+from companies.models import CompanyMembership
+from synthetic.demo import load, seed
+from synthetic.purge import purge
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def demo() -> None:
+    call_command("seed_quizzes")
+    seed(now=datetime(2026, 12, 4, tzinfo=UTC))
+
+
+def test_seed_matches_the_fixture_and_is_synthetic(demo: None) -> None:
+    data = load()
+    assert User.objects.filter(is_demo=True, email__in=[u["email"] for u in data["users"]]).count() == len(
+        data["users"]
+    )
+    assert not User.objects.filter(is_demo=True, is_synthetic=False).exists()
+    assert Challenge.objects.filter(status=Challenge.Status.PUBLISHED).count() == len(data["challenges"])
+    nadia = User.objects.get(email="nadia@novagrid.example")
+    assert has_role(nadia, Role.COMPANY) and nadia.company.legal_name == "NovaGrid Systems"
+    rafael = User.objects.get(email="rafael@novagrid.example")
+    assert CompanyMembership.objects.get(user=rafael).role == CompanyMembership.Role.REVIEWER
+    assert pilot.counters()["counts"]["ranking_outcomes"] == 0
+
+
+def test_deadlines_move_with_the_seed_day(demo: None) -> None:
+    spring = Challenge.objects.get(title="Optimize a Spring Boot REST API")
+    assert spring.deadline == datetime(2026, 12, 4, tzinfo=UTC) + (
+        datetime(2026, 11, 20, 23, 59, tzinfo=UTC) - datetime(2026, 10, 20, tzinfo=UTC)
+    )
+
+
+def test_seed_runs_again_and_purge_removes_it(demo: None) -> None:
+    before = User.objects.filter(is_demo=True).count()
+    seed()
+    assert User.objects.filter(is_demo=True).count() == before
+    assert Challenge.objects.filter(deadline__gt=timezone.now()).count() == len(load()["challenges"])
+    purge()
+    assert not User.objects.filter(is_demo=True).exists()
+
+
+def test_demo_login_lists_and_signs_in_demo_accounts_only(demo: None) -> None:
+    User.objects.create_user(email="real@example.com", password="x" * 12, name="Real")
+    client = Client()
+    accounts = client.get("/api/auth/demo-accounts").json()
+    assert "real@example.com" not in [a["email"] for a in accounts]
+    assert {"email": "yasmine@demo.pow.example", "name": "Yasmine Ben Ali", "roles": ["engineer"]} in accounts
+    refused = client.post(
+        "/api/auth/demo-login", data=json.dumps({"email": "real@example.com"}), content_type="application/json"
+    )
+    assert refused.status_code == 404
+    ok = client.post(
+        "/api/auth/demo-login", data=json.dumps({"email": "yasmine@demo.pow.example"}), content_type="application/json"
+    )
+    assert ok.status_code == 200
+    assert client.get("/api/auth/me").json()["user"]["email"] == "yasmine@demo.pow.example"
+
+
+def test_demo_login_is_off_unless_enabled(demo: None) -> None:
+    with override_settings(DEMO_LOGIN=False):
+        client = Client()
+        assert client.get("/api/auth/demo-accounts").status_code == 404
+        response = client.post(
+            "/api/auth/demo-login",
+            data=json.dumps({"email": "yasmine@demo.pow.example"}),
+            content_type="application/json",
+        )
+        assert response.status_code == 404

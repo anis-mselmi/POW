@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { useAppStore } from '@/store/app-store'
 import { quizById } from '@/data/quizzes'
 import { renderRoute } from '@/test/render'
+import { mockApi } from '@/test/api'
 import { RequireRole } from '@/components/layout/Guards'
 import MarketplacePage from './challenges/MarketplacePage'
 import ChallengeFormPage from './company/ChallengeFormPage'
@@ -50,23 +51,33 @@ describe('MarketplacePage', () => {
 describe('Role guards', () => {
   it('blocks the wrong role and offers a one-click switch', async () => {
     s().login('u-eng-yasmine')
+    const api = mockApi({
+      'POST /api/auth/demo-login': { body: { user: { id: 7, email: 'rafael@novagrid.example', name: 'Rafael Costa', roles: ['reviewer'] } } },
+    })
     const user = userEvent.setup()
     renderRoute(<RequireRole roles={['reviewer']}><h1>Reviewer area</h1></RequireRole>)
     expect(screen.getByText(/This view is for Company Reviewer accounts/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Continue as Rafael Costa/ }))
     expect(await screen.findByRole('heading', { name: 'Reviewer area' })).toBeInTheDocument()
     expect(s().currentUserId).toBe('u-reviewer-rafael')
+    expect(api.calls.map((c) => new URL(c.url).pathname)).toContain('/api/auth/demo-login')
   })
 })
 
 describe('LoginPage', () => {
-  it('validates email and signs in with a demo email', async () => {
+  it('shows the server error, then signs in with email and password', async () => {
+    mockApi({
+      'POST /api/auth/login': async (request) =>
+        ((await request.json()) as { email: string }).email === 'nadia@novagrid.example'
+          ? { body: { user: { id: 3, email: 'nadia@novagrid.example', name: 'Nadia Karimi', roles: ['company'] } } }
+          : { status: 401, body: { error: 'bad_credentials', message: 'Incorrect email or password' } },
+    })
     const user = userEvent.setup()
     renderRoute(<LoginPage />, { path: '/login', route: '/login', extra: [{ path: '/company', element: <h1>Company home</h1> }] })
     await user.type(screen.getByLabelText('Email'), 'nobody@example.com')
     await user.type(screen.getByLabelText('Password'), 'x')
     await user.click(screen.getByRole('button', { name: /^Sign in/ }))
-    expect(await screen.findByText(/No demo account uses this email/)).toBeInTheDocument()
+    expect(await screen.findByText('Incorrect email or password')).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Email'))
     await user.type(screen.getByLabelText('Email'), 'nadia@novagrid.example')
     await user.click(screen.getByRole('button', { name: /^Sign in/ }))

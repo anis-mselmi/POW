@@ -30,5 +30,23 @@ export const csrfMiddleware: Middleware = {
   },
 }
 
-export const api = createClient<paths>({ baseUrl: '', credentials: 'same-origin' })
+export const api = createClient<paths>({ baseUrl: globalThis.location?.origin ?? '', credentials: 'same-origin', fetch: (request) => globalThis.fetch(request) })
 api.use(csrfMiddleware)
+
+export class ApiRequestError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+/** Returns the data of an openapi-fetch result, or throws an ApiRequestError with the server's code and message. */
+export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+  if (result.response.ok && result.data !== undefined) return result.data
+  const body = (result.error ?? {}) as { error?: string; message?: string; detail?: string }
+  const status = result.response.status
+  throw new ApiRequestError(status, body.error ?? 'error', body.message ?? body.detail ?? `Request failed (${status})`)
+}

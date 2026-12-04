@@ -25,6 +25,14 @@ export interface paths {
     /** Start a session */
     post: operations["accounts_api_login_view"];
   };
+  "/api/auth/demo-accounts": {
+    /** Seeded demo accounts (DEMO_LOGIN only) */
+    get: operations["accounts_api_demo_accounts"];
+  };
+  "/api/auth/demo-login": {
+    /** Sign in as a seeded demo account (DEMO_LOGIN only) */
+    post: operations["accounts_api_demo_login"];
+  };
   "/api/auth/logout": {
     /** End the session */
     post: operations["accounts_api_logout_view"];
@@ -363,6 +371,23 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** DemoAccountOut */
+    DemoAccountOut: {
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /** Roles */
+      roles: string[];
+    };
+    /** DemoLoginIn */
+    DemoLoginIn: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
     };
     /** EngineerProfileOut */
     EngineerProfileOut: {
@@ -1806,6 +1831,33 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["LoginIn"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["UserEnvelope"];
+        };
+      };
+    };
+  };
+  /** Seeded demo accounts (DEMO_LOGIN only) */
+  accounts_api_demo_accounts: {
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DemoAccountOut"][];
+        };
+      };
+    };
+  };
+  /** Sign in as a seeded demo account (DEMO_LOGIN only) */
+  accounts_api_demo_login: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DemoLoginIn"];
       };
     };
     responses: {

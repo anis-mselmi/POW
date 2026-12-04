@@ -1,10 +1,10 @@
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { useAppStore } from '@/store/app-store'
+import { useSwitchUser } from '@/hooks/use-switch-user'
 import { useCurrentUser } from '@/hooks/use-session'
 import { ROLE_HOME, ROLE_LABEL } from '@/lib/format'
 import type { Role, User } from '@/types'
-import { toast } from 'sonner'
 import { Card } from '@/components/ui/card'
 import { UserAvatar } from '@/components/shared/Avatars'
 import { PrototypeNotice } from '@/components/shared/Blocks'
@@ -16,16 +16,13 @@ const ORDER: Role[] = ['engineer', 'company', 'reviewer', 'recruiter', 'admin']
 
 export default function RoleSelectPage() {
   const users = useAppStore((s) => s.users)
-  const login = useAppStore((s) => s.login)
+  const switchUser = useSwitchUser()
   const current = useCurrentUser()
-  const navigate = useNavigate()
   const [params] = useSearchParams()
 
   const pick = (u: User) => {
-    login(u.id)
-    toast.success(`Now viewing as ${u.name}`, { description: ROLE_LABEL[u.role] })
     const next = params.get('next')
-    navigate(next && next.startsWith('/') ? next : ROLE_HOME[u.role])
+    void switchUser(u, { to: next && next.startsWith('/') ? next : ROLE_HOME[u.role] })
   }
 
   return (

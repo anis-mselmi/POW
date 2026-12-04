@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   server: {
-    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8787', changeOrigin: false } },
+    proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false } },
   },
   build: {
     chunkSizeWarningLimit: 1200,
