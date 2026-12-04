@@ -6,6 +6,7 @@ from accounts.models import User
 from accounts.permissions import current_user, require_roles
 from accounts.roles import Role, has_role
 from core.errors import bad_request, forbidden, not_found
+from core.ratelimit import by_user, rate_limit
 from moderation.services import audit
 
 from . import services
@@ -88,6 +89,7 @@ def update_about(request: HttpRequest, payload: AboutIn) -> CompanyOut:
 
 
 @router.post("/evidence", response=VerificationStateOut, summary="Upload one verification document")
+@rate_limit("evidence-upload", limit=30, window=3600, key=by_user)
 def upload_evidence(request: HttpRequest, kind: Form[str], file: File[UploadedFile]) -> VerificationStateOut:
     user, company = _owner_company(request)
     if kind not in EVIDENCE_KINDS:

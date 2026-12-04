@@ -9,6 +9,7 @@ from accounts.roles import Role
 from challenges.models import Challenge
 from companies.permissions import can_recruit
 from core.errors import forbidden, not_found
+from core.ratelimit import by_user, rate_limit
 from submissions.models import Submission
 from submissions.services import reviewer_context
 
@@ -83,6 +84,7 @@ class InfoOut(Schema):
 
 
 @matches_router.get("", response=list[MatchOut], summary="Challenges ranked for the current engineer")
+@rate_limit("matches", limit=60, window=60, key=by_user)
 def matches(request: HttpRequest) -> list[MatchOut]:
     user = require_roles(request, [Role.ENGINEER])
     ranked = services.rank_for_engineer(user)
@@ -115,6 +117,7 @@ def matches(request: HttpRequest) -> list[MatchOut]:
 @candidates_router.get(
     "/{challenge_id}/candidates", response=list[CandidateOut], summary="Applicants ranked for a challenge"
 )
+@rate_limit("candidates", limit=60, window=60, key=by_user)
 def candidates(request: HttpRequest, challenge_id: int) -> list[CandidateOut]:
     user = current_user(request)
     challenge = Challenge.objects.select_related("company").filter(pk=challenge_id).first()
@@ -145,6 +148,7 @@ def candidates(request: HttpRequest, challenge_id: int) -> list[CandidateOut]:
 @draft_router.get(
     "/{submission_id}/draft", response=DraftOut, summary="AI draft rubric for a reviewer (suggestion only)"
 )
+@rate_limit("ai-draft", limit=60, window=60, key=by_user)
 def draft(request: HttpRequest, submission_id: int) -> DraftOut:
     user = require_roles(request, [Role.REVIEWER])
     submission = Submission.objects.select_related("challenge__company", "engineer").filter(pk=submission_id).first()

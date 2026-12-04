@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from django.conf import settings as django_settings
+from django.core.cache import caches
 from django.test import Client
 from pytest_django.fixtures import Settings as SettingsWrapper
 
@@ -18,6 +19,13 @@ def pytest_configure(config: pytest.Config) -> None:
         pytest.exit(
             f"Refusing to run tests against a hosted database ({host}). Use a local DATABASE_URL.", returncode=2
         )
+
+
+@pytest.fixture(autouse=True)
+def fresh_cache() -> Iterator[None]:
+    caches["default"].clear()
+    yield
+    caches["default"].clear()
 
 
 @pytest.fixture(autouse=True)

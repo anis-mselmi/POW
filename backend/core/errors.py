@@ -32,4 +32,8 @@ def conflict(message: str, code: str = "conflict") -> ApiError:
 def handle_api_error(request: HttpRequest, exc: object) -> JsonResponse:
     if not isinstance(exc, ApiError):
         raise TypeError("handle_api_error received a non-ApiError exception")
-    return JsonResponse({"error": exc.code, "message": exc.message}, status=exc.status)
+    response = JsonResponse({"error": exc.code, "message": exc.message}, status=exc.status)
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after is not None:
+        response["Retry-After"] = str(retry_after)
+    return response

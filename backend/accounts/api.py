@@ -8,6 +8,7 @@ from ninja import Router, Schema
 from pydantic import EmailStr, Field
 
 from core.errors import conflict, not_found, unauthorized
+from core.ratelimit import by_email, rate_limit
 from moderation.services import audit
 
 from .models import User
@@ -53,6 +54,7 @@ def csrf(request: HttpRequest) -> CsrfOut:
 
 
 @router.post("/register", response={200: UserEnvelope}, summary="Create an engineer or company account")
+@rate_limit("register", limit=10, window=3600)
 def register(request: HttpRequest, payload: RegisterIn) -> UserEnvelope:
     ensure_groups()
     email = str(payload.email).lower()
@@ -68,6 +70,8 @@ def register(request: HttpRequest, payload: RegisterIn) -> UserEnvelope:
 
 
 @router.post("/login", response={200: UserEnvelope}, summary="Start a session")
+@rate_limit("login", limit=10, window=60)
+@rate_limit("login-email", limit=20, window=3600, key=by_email)
 def login_view(request: HttpRequest, payload: LoginIn) -> UserEnvelope:
     email = str(payload.email).lower()
     user = authenticate(request, username=email, password=payload.password)
@@ -103,6 +107,7 @@ def demo_accounts(request: HttpRequest) -> list[DemoAccountOut]:
 
 
 @router.post("/demo-login", response={200: UserEnvelope}, summary="Sign in as a seeded demo account (DEMO_LOGIN only)")
+@rate_limit("demo-login", limit=120, window=60)
 def demo_login(request: HttpRequest, payload: DemoLoginIn) -> UserEnvelope:
     _require_demo_login()
     user = User.objects.filter(email=str(payload.email).lower(), is_demo=True, is_active=True).first()

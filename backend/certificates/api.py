@@ -7,6 +7,7 @@ from ninja import Router, Schema
 from accounts.permissions import current_user, require_roles
 from accounts.roles import Role
 from core.errors import forbidden, not_found
+from core.ratelimit import rate_limit
 from submissions.models import Submission
 from submissions.services import reviewer_context
 
@@ -107,5 +108,6 @@ def approve(request: HttpRequest, submission_id: int) -> CertificateOut:
 
 
 @verify_router.get("/{public_id}", response=VerifyOut, summary="Public certificate verification")
+@rate_limit("certificate-verify", limit=60, window=60)
 def verify(request: HttpRequest, public_id: str, code: str = "") -> dict[str, Any]:
     return services.verify_public(public_id, code)

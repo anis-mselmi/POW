@@ -11,6 +11,7 @@ from accounts.roles import Role
 from challenges.models import Challenge
 from companies.permissions import owned_company
 from core.errors import bad_request, not_found
+from core.ratelimit import by_user, rate_limit
 
 from . import services
 from .models import AuditLog, FraudFlag, Report
@@ -133,6 +134,7 @@ def _flag_out(flag: FraudFlag) -> FlagOut:
 
 
 @router.post("/reports", response=ReportOut, summary="Report a user, company, challenge or submission")
+@rate_limit("report", limit=20, window=3600, key=by_user)
 def create_report(request: HttpRequest, payload: ReportIn) -> ReportOut:
     user = current_user(request)
     report = services.file_report(
@@ -155,6 +157,7 @@ def my_flags(request: HttpRequest) -> list[FlagOut]:
 
 
 @router.post("/flags/{flag_id}/appeal", response=FlagOut, summary="Appeal a flag about your account")
+@rate_limit("appeal", limit=10, window=3600, key=by_user)
 def appeal(request: HttpRequest, flag_id: int, payload: AppealIn) -> FlagOut:
     user = current_user(request)
     return _flag_out(services.appeal(user, flag_id, payload.text))

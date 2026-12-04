@@ -90,14 +90,16 @@
 
 ## Known gaps and deferred
 - **Phase 7 (frontend):** foundation done: `web/openapi.json` exported from Django, `web/src/api/schema.ts` generated (`npm run gen:api`, openapi-typescript 6 because v7 needs TypeScript 5), `api/client.ts` (openapi-fetch with Django CSRF), `api/query.ts` (TanStack Query). Pages still read `src/data/` and the browser store until migrated. The `x-pow-csrf` header is replaced by Django's CSRF token. The quiz page sends `time_ms` per answer and reads its timer from `deadline_at`.
-- **Phase 8:** rate limits (auth, AI, reports), email (reset, verification), CSP, and removal of the legacy `server/` and `shared/` after parity.
+- **Phase 8 (in progress, step D):**
+  - **Rate limits — done.** `core/ratelimit.py`: fixed windows on the shared cache (Redis in `prod`, local memory in dev/tests), 429 + `Retry-After`. Login 10/min per IP and 20/h per email (hashed key); register 10/h per IP; demo login 120/min per IP; `/api/matches`, candidates and AI draft 60/min per user; public certificate verify 60/min per IP; evidence upload 30/h per user; reports 20/h and appeals 10/h per user. Client IP is `REMOTE_ADDR` unless `TRUSTED_PROXY_COUNT` > 0 (then counted from the right of `X-Forwarded-For`; set it at deploy). `RATE_LIMIT_ENABLED` switches it off.
+  - Next: secure cookies + CSP, upload limits, encrypted OAuth tokens, password reset + email verification, then removal of `server/` and `shared/` once parity is proven.
 - **Phase 9:** Railway worker and beat, a production image with a pinned pow-ml tag (the dev image uses the local path), Vercel `/api` rewrite, docs.
 - **Not built:** OAuth connections (GitHub and Figma authorship stays "unverified"), company suspension, scheduled fraud scan (command only), Celery beat, self-declared skills.
 - **Not verified:** the worker and beat containers under compose, and the seed run inside the container.
 - **Assumption:** the pow-ml CHANGELOG documents no skill-level mapping; the 1–5 mapping above is the app's.
 
 ## Blocked
-- pow-dev Storage bucket (`pow-private`) and the signed-URL test: S3 keys are not in `backend/.env`.
+- pow-dev Storage bucket (`pow-private`) and the signed-URL test: the S3 keys are now in `backend/.env` (2026-12-04); wiring django-storages is part of step F.
 
 ## Contract requests
 - #1–#4 done, implemented against v0.5.0.

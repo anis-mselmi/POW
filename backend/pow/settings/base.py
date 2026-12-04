@@ -19,6 +19,9 @@ env = environ.Env(
     MODEL_CACHE_DIR=(str, str(BASE_DIR / ".model-cache")),
     ADMIN_EMAILS=(list, []),
     SESSION_COOKIE_SECURE=(bool, False),
+    RATE_LIMIT_ENABLED=(bool, True),
+    TRUSTED_PROXY_COUNT=(int, 0),
+    CACHE_BACKEND=(str, "locmem"),
     CELERY_TASK_ALWAYS_EAGER=(bool, False),
     DEMO_LOGIN=(bool, False),
 )
@@ -131,6 +134,17 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 SIGNED_URL_TTL_SECONDS = 300
 GITHUB_TOKEN = env("GITHUB_TOKEN", default="")
 CERTIFICATE_SIGNING_KEY = env("CERTIFICATE_SIGNING_KEY", default=SECRET_KEY)
+
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": env("REDIS_URL"), "KEY_PREFIX": "pow"}
+        if env("CACHE_BACKEND") == "redis"
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "pow-default"}
+    )
+}
+RATE_LIMIT_ENABLED = env("RATE_LIMIT_ENABLED")
+RATE_LIMIT_CACHE = "default"
+TRUSTED_PROXY_COUNT = env("TRUSTED_PROXY_COUNT")
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")
