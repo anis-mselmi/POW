@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import HttpRequest, JsonResponse
 from ninja import NinjaAPI
 from ninja.errors import ValidationError
@@ -42,7 +43,7 @@ api = NinjaAPI(
     title="POW API",
     version="2.0.0",
     urls_namespace="pow-api",
-    docs_url="/docs",
+    docs_url="/docs" if settings.DEBUG else None,
     openapi_url="/openapi.json",
     auth=require_csrf,
 )

@@ -10,6 +10,7 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
 SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_NAME = "__Host-pow_session"
 CSRF_COOKIE_SECURE = True
 CACHES = {
     "default": {
