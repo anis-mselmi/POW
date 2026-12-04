@@ -84,7 +84,13 @@ def with_hours(user: Any, hours: int | None = 20, difficulty: str = "intermediat
 
 def fake_model(version: str = "model-test-1") -> MagicMock:
     model = MagicMock(spec=RulesPredictor)
-    model.info.return_value = {"name": "model", "version": "9", "model_version": version, "feature_schema_version": "1"}
+    model.info.return_value = {
+        "name": "model",
+        "version": "9",
+        "model_version": version,
+        "feature_schema_version": "1",
+        "rank_source": "model",
+    }
     model.rank.return_value = RankResult(items=[], source="model", model_version=version)
     return model
 
@@ -133,7 +139,8 @@ def test_rules_backend_never_attempts_a_model_load() -> None:
     assert rt.model_error is None
 
 
-def test_missing_model_loader_falls_back_to_rules_without_crashing(caplog: Any) -> None:
+def test_missing_model_loader_falls_back_to_rules_without_crashing(monkeypatch: pytest.MonkeyPatch, caplog: Any) -> None:
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", None)
     with override_settings(AI_BACKEND="model"):
         rt = runtime.build("model", {"embed": None})
     assert rt.model is None
@@ -142,23 +149,23 @@ def test_missing_model_loader_falls_back_to_rules_without_crashing(caplog: Any) 
 
 
 def test_loader_exception_is_contained_and_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    module = types.ModuleType("pow_ml.serving")
+    module = types.ModuleType("pow_ml.serve")
 
-    def broken(revisions: dict[str, Any]) -> Any:
+    def broken(revisions: dict[str, Any], **_: Any) -> Any:
         raise RuntimeError("corrupt artifact")
 
     module.load_all = broken  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "pow_ml.serving", module)
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", module)
     rt = runtime.build("model", {})
     assert rt.model is None
     assert rt.model_error == "Model loading failed: RuntimeError"
 
 
 def test_successful_loader_is_used_for_routed_traffic(monkeypatch: pytest.MonkeyPatch) -> None:
-    module = types.ModuleType("pow_ml.serving")
+    module = types.ModuleType("pow_ml.serve")
     predictor = fake_model()
-    module.load_all = lambda revisions: predictor  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "pow_ml.serving", module)
+    module.load_all = lambda revisions, **_: predictor  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", module)
     runtime.reset()
     with override_settings(AI_BACKEND="model", AI_MODEL_TRAFFIC_PERCENT=100):
         user = with_hours(engineer())
@@ -178,9 +185,9 @@ def test_model_backend_without_model_serves_rules_and_marks_fallback() -> None:
 
 
 def test_partial_traffic_split_serves_rules_outside_the_bucket(monkeypatch: pytest.MonkeyPatch) -> None:
-    module = types.ModuleType("pow_ml.serving")
-    module.load_all = lambda revisions: fake_model()  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "pow_ml.serving", module)
+    module = types.ModuleType("pow_ml.serve")
+    module.load_all = lambda revisions, **_: fake_model()  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", module)
     user = with_hours(engineer())
     with override_settings(AI_BACKEND="model", AI_MODEL_TRAFFIC_PERCENT=0):
         runtime.reset()
@@ -396,3 +403,14 @@ def test_rank_candidates_service_directly() -> None:
     ranked = services.rank_candidates(company.owner, challenge)
     assert [int(i.id) for i in ranked.items] == [ready.pk]
     assert ranked.source == "rules"
+
+
+def test_real_loader_with_no_revisions_serves_rules_and_reports_reasons(tmp_path: Any) -> None:
+    from pow_ml.serve import load_all
+
+    predictor = load_all({"skill": None, "embed": None, "rank": None, "score": None}, cache_dir=tmp_path)
+    info = predictor.info()
+    assert info["skill_source"] == "rules"
+    assert info["rank_source"] == "rules"
+    assert info["score_source"] == "rules"
+    assert info["skill_reason"]

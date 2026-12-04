@@ -16,6 +16,7 @@ env = environ.Env(
     MODEL_REVISIONS=(dict, {"embed": None, "skill": None, "rank": None, "score": None}),
     AI_SHADOW=(bool, False),
     AI_MODEL_TRAFFIC_PERCENT=(int, 100),
+    MODEL_CACHE_DIR=(str, str(BASE_DIR / ".model-cache")),
     ADMIN_EMAILS=(list, []),
     SESSION_COOKIE_SECURE=(bool, False),
     CELERY_TASK_ALWAYS_EAGER=(bool, False),
@@ -116,6 +117,7 @@ SESSION_COOKIE_AGE = 60 * 60 * 72
 
 AI_BACKEND = env("AI_BACKEND")
 MODEL_REVISIONS = env("MODEL_REVISIONS")
+MODEL_CACHE_DIR = env("MODEL_CACHE_DIR")
 AI_SHADOW = env("AI_SHADOW")
 AI_MODEL_TRAFFIC_PERCENT = env("AI_MODEL_TRAFFIC_PERCENT")
 ADMIN_EMAILS = [e.lower() for e in env("ADMIN_EMAILS")]

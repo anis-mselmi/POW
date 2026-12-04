@@ -10,6 +10,15 @@ from accounts.roles import Role, grant
 from tests.factories import UserFactory
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Tests create and drop databases. Refuse to run against a hosted Supabase database."""
+    from django.conf import settings as django_settings
+
+    host = str(django_settings.DATABASES["default"].get("HOST", ""))
+    if "supabase" in host:
+        pytest.exit(f"Refusing to run tests against a hosted database ({host}). Use a local DATABASE_URL.", returncode=2)
+
+
 @pytest.fixture(autouse=True)
 def private_media(settings: SettingsWrapper, tmp_path: Path) -> Iterator[Path]:
     target = tmp_path / "private_media"
