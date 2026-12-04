@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { isLive } from '@/services/api'
-import { useLiveSession } from '@/services/live-session'
+import { useMe } from '@/api/session'
 import { adminApi, type AuditEntry, type FlagStatus, type FraudFlag, type LiveReport, type QueueRow } from '@/services/admin'
 import { STATUS_COPY } from '@/services/verification'
 import { formatDateTime, timeAgo } from '@/lib/format'
@@ -20,12 +19,10 @@ import { CheckList } from '@/components/shared/CheckList'
 import { Pill } from '@/components/shared/Pill'
 
 export function LiveAdminGate({ children }: { children: ReactNode }) {
-  const user = useLiveSession((s) => s.user)
-  const ready = useLiveSession((s) => s.ready)
-  if (!isLive) return <EmptyState title="Live mode required" description="Real verification requests, fraud flags and audit logs live in the backend. This build runs in demo mode." />
-  if (!ready) return null
-  if (!user) return <EmptyState title="Sign in to a live admin account" description="Sensitive actions are authorized by the server, not by the demo role switcher." action={<Button asChild><Link to="/account">Open live account</Link></Button>} />
-  if (user.role !== 'admin') return <EmptyState title="Administrator account required" description={`${user.email} is a live ${user.role}. Admin rights come from the server's ADMIN_EMAILS setting.`} />
+  const me = useMe()
+  if (me.isPending) return null
+  if (!me.data) return <EmptyState title="Sign in to an admin account" description="Sensitive actions are authorized by the server." action={<Button asChild><Link to="/login">Sign in</Link></Button>} />
+  if (!me.data.roles.includes('admin')) return <EmptyState title="Administrator account required" description={`${me.data.email} is not an administrator. Admin rights come from the server's ADMIN_EMAILS setting.`} />
   return <>{children}</>
 }
 

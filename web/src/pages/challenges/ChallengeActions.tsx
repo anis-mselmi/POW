@@ -112,7 +112,7 @@ export function ChallengeActions({ challenge, user }: { challenge: ChallengeDeta
         </Button>
       </div>
       <div className="flex justify-end">
-        <ReportDialog type="challenge" targetId={String(challenge.id)} targetLabel={challenge.title} apiTarget={{ targetType: 'challenge', targetId: String(challenge.id) }} />
+        <ReportDialog type="challenge" targetLabel={challenge.title} apiTarget={{ targetType: 'challenge', targetId: String(challenge.id) }} />
       </div>
     </Card>
   )

@@ -1988,7 +1988,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDataOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -6394,6 +6401,90 @@
           "data"
         ],
         "title": "InfoOut",
+        "type": "object"
+      },
+      "AiDataOut": {
+        "properties": {
+          "funnel": {
+            "$ref": "#/components/schemas/FunnelOut"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "gate_b": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/GateItemOut"
+            },
+            "title": "Gate B",
+            "type": "object"
+          },
+          "synthetic_excluded": {
+            "title": "Synthetic Excluded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "funnel",
+          "counts",
+          "gate_b",
+          "synthetic_excluded"
+        ],
+        "title": "AiDataOut",
+        "type": "object"
+      },
+      "FunnelOut": {
+        "properties": {
+          "shown": {
+            "title": "Shown",
+            "type": "integer"
+          },
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shown",
+          "applied",
+          "passed",
+          "accepted"
+        ],
+        "title": "FunnelOut",
+        "type": "object"
+      },
+      "GateItemOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "met"
+        ],
+        "title": "GateItemOut",
         "type": "object"
       },
       "ReportOut": {

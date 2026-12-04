@@ -12,7 +12,7 @@ from accounts.roles import Role, grant
 from certificates.models import Certificate
 from certificates.services import verification_code
 from challenges.models import Application, Challenge
-from companies.models import Company, CompanyMembership
+from companies.models import Company, CompanyMembership, VerificationRequest
 from quizzes.models import QuizAttempt
 from recruitment.models import Invitation, PipelineEntry, StageChange
 from submissions.models import Evaluation, Submission, SubmissionEvent
@@ -38,6 +38,7 @@ def seed_activity(data: dict[str, Any], refs: DemoRefs, offset: timedelta) -> No
     _certificates(data, refs, submissions, reviewers, offset)
     entries = _pipeline(data, refs, offset)
     _invitations(data, refs, entries, offset)
+    _verification_requests(refs)
 
 
 def _engineer(refs: DemoRefs, engineer_id: str) -> User:
@@ -204,3 +205,12 @@ def _invitations(data: dict[str, Any], refs: DemoRefs, entries: dict[str, Pipeli
             responded_at=shift(row["respondedAt"], offset) if row.get("respondedAt") else None,
         )
         Invitation.objects.filter(pk=invitation.pk).update(created_at=shift(row["createdAt"], offset))
+
+
+def _verification_requests(refs: DemoRefs) -> None:
+    """Companies seeded as pending get an open request, so an admin can review them in the demo."""
+    for company in refs.companies.values():
+        if company.status == Company.Status.PENDING_REVIEW:
+            VerificationRequest.objects.create(
+                company=company, status=Company.Status.PENDING_REVIEW, submitted_by=company.owner, checks=[]
+            )

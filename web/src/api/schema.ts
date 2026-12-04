@@ -1727,6 +1727,40 @@ export interface components {
         [key: string]: unknown;
       };
     };
+    /** AiDataOut */
+    AiDataOut: {
+      funnel: components["schemas"]["FunnelOut"];
+      /** Counts */
+      counts: {
+        [key: string]: number;
+      };
+      /** Gate B */
+      gate_b: {
+        [key: string]: components["schemas"]["GateItemOut"];
+      };
+      /** Synthetic Excluded */
+      synthetic_excluded: boolean;
+    };
+    /** FunnelOut */
+    FunnelOut: {
+      /** Shown */
+      shown: number;
+      /** Applied */
+      applied: number;
+      /** Passed */
+      passed: number;
+      /** Accepted */
+      accepted: number;
+    };
+    /** GateItemOut */
+    GateItemOut: {
+      /** Current */
+      current: number;
+      /** Target */
+      target: number;
+      /** Met */
+      met: boolean;
+    };
     /** ReportOut */
     ReportOut: {
       /** Id */
@@ -3136,7 +3170,9 @@ export interface operations {
     responses: {
       /** @description OK */
       200: {
-        content: never;
+        content: {
+          "application/json": components["schemas"]["AiDataOut"];
+        };
       };
     };
   };

@@ -257,7 +257,7 @@ export default function EvaluationPage() {
             </Card>
           )}
           <div className="flex justify-end">
-            <ReportDialog type="user" targetId={String(sub.engineer_id)} targetLabel={`Engineer ${sub.engineer_name}`} apiTarget={{ targetType: 'user', targetId: String(sub.engineer_id) }} />
+            <ReportDialog type="user" targetLabel={`Engineer ${sub.engineer_name}`} apiTarget={{ targetType: 'user', targetId: String(sub.engineer_id) }} />
           </div>
         </div>
 

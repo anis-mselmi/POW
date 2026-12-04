@@ -167,3 +167,9 @@ def test_recruiter_sees_the_companies_they_recruit_for(demo: None) -> None:
     assert _demo_client("leila@novagrid.example").get("/api/recruiter/companies").json() == [
         {"id": Company.objects.get(legal_name="NovaGrid Systems").pk, "name": "NovaGrid Systems"}
     ]
+
+
+def test_pending_demo_company_has_a_request_for_the_admin(demo: None) -> None:
+    queue = _demo_client("alex@pow.example").get("/api/admin/verification/queue").json()
+    orbitly = next(row for row in queue if row["legal_name"] == "Orbitly")
+    assert orbitly["status"] == "PENDING_REVIEW" and orbitly["request_id"] is not None

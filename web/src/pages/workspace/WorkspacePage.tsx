@@ -265,7 +265,6 @@ export default function WorkspacePage() {
             <div className="flex justify-end">
               <ReportDialog
                 type="dispute"
-                targetId={String(sub.id)}
                 targetLabel={`Submission — ${challenge.title}`}
                 apiTarget={{ targetType: 'submission', targetId: String(sub.id) }}
                 trigger={

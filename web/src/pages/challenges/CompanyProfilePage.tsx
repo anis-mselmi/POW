@@ -56,7 +56,7 @@ export default function CompanyProfilePage() {
               )}
             </div>
           </div>
-          <ReportDialog type="user" targetId={String(company.id)} targetLabel={`Company “${company.name}”`} apiTarget={{ targetType: 'company', targetId: String(company.id) }} />
+          <ReportDialog type="user" targetLabel={`Company “${company.name}”`} apiTarget={{ targetType: 'company', targetId: String(company.id) }} />
         </div>
         {company.description && <p className="text-sm text-muted-foreground">{company.description}</p>}
       </Card>
