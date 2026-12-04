@@ -3005,11 +3005,21 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "verified",
+          "synthetic"
         ],
         "title": "CompanyRef",
         "type": "object"

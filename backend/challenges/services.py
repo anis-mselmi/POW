@@ -84,7 +84,7 @@ def engineer_state(challenge: Challenge, engineer: User, now: datetime | None = 
 
 
 def published_queryset() -> QuerySet[Challenge]:
-    return Challenge.objects.filter(status=Challenge.Status.PUBLISHED).select_related("company", "quiz")
+    return Challenge.objects.filter(status=Challenge.Status.PUBLISHED).select_related("company__owner", "quiz")
 
 
 def apply_filters(queryset: QuerySet[Challenge], filters: ChallengeFilters, user: User) -> QuerySet[Challenge]:

@@ -3,6 +3,7 @@ from ninja import Query, Router
 
 from accounts.models import User
 from accounts.permissions import current_user
+from companies.models import Company
 from core.errors import bad_request, not_found
 
 from . import services
@@ -38,7 +39,12 @@ def card(challenge: Challenge) -> ChallengeCardOut:
         id=challenge.pk,
         title=challenge.title,
         summary=challenge.summary,
-        company=CompanyRef(id=challenge.company_id, name=challenge.company.legal_name),
+        company=CompanyRef(
+            id=challenge.company_id,
+            name=challenge.company.legal_name,
+            verified=challenge.company.status == Company.Status.VERIFIED,
+            synthetic=challenge.company.owner.is_synthetic,
+        ),
         field=challenge.field,
         category=challenge.category,
         difficulty=challenge.difficulty,
@@ -136,7 +142,7 @@ def saved_ids(request: HttpRequest) -> SavedIdsOut:
 @router.get("/{challenge_id}", response=ChallengeDetailOut, summary="Challenge details for the current user")
 def get_challenge(request: HttpRequest, challenge_id: int) -> ChallengeDetailOut:
     user = current_user(request)
-    challenge = Challenge.objects.select_related("company", "quiz").filter(pk=challenge_id).first()
+    challenge = Challenge.objects.select_related("company__owner", "quiz").filter(pk=challenge_id).first()
     if challenge is None or not services.viewable_by(user, challenge):
         raise not_found("Challenge not found")
     if challenge.status == Challenge.Status.PUBLISHED and user.groups.filter(name="engineer").exists():

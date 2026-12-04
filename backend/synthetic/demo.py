@@ -18,7 +18,7 @@ from django.utils.dateparse import parse_datetime
 
 from accounts.models import EngineerProfile, User
 from accounts.roles import Role, ensure_groups, grant
-from challenges.models import Challenge, Milestone
+from challenges.models import Challenge, Milestone, SavedChallenge
 from companies.models import Company, CompanyMembership
 from quizzes.models import QuizBank
 
@@ -77,6 +77,7 @@ def seed(now: datetime | None = None) -> DemoRefs:
     _companies(data, refs)
     _engineers(data, refs)
     _challenges(data, refs, offset)
+    _saved(data, refs)
     return refs
 
 
@@ -175,3 +176,11 @@ def _challenges(data: dict[str, Any], refs: DemoRefs, offset: timedelta) -> None
             Milestone(challenge=challenge, position=i, title=title) for i, title in enumerate(row["milestones"])
         )
         refs.challenges[row["id"]] = challenge
+
+
+def _saved(data: dict[str, Any], refs: DemoRefs) -> None:
+    SavedChallenge.objects.bulk_create(
+        SavedChallenge(user=refs.users[user_id], challenge=refs.challenges[challenge_id])
+        for user_id, challenge_ids in data["saved"].items()
+        for challenge_id in challenge_ids
+    )

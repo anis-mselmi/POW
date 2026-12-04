@@ -6,7 +6,6 @@ import { quizById } from '@/data/quizzes'
 import { renderRoute } from '@/test/render'
 import { mockApi } from '@/test/api'
 import { RequireRole } from '@/components/layout/Guards'
-import MarketplacePage from './challenges/MarketplacePage'
 import ChallengeFormPage from './company/ChallengeFormPage'
 import QuizPage from './quiz/QuizPage'
 import QuizResultsPage from './quiz/QuizResultsPage'
@@ -18,34 +17,6 @@ const s = () => useAppStore.getState()
 beforeEach(() => {
   s().resetDemo()
   s().logout()
-})
-
-describe('MarketplacePage', () => {
-  it('filters challenges by search and difficulty', async () => {
-    s().login('u-eng-yasmine')
-    const user = userEvent.setup()
-    renderRoute(<MarketplacePage />)
-    expect(screen.getByText('12 challenges', { exact: false })).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Search challenges'), 'docker')
-    expect(screen.getByText('1 challenge', { exact: false })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Debug a Docker deployment' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Expert' }))
-    expect(screen.getByText('No challenges match these filters')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Reset filters' }))
-    expect(screen.getByText('12 challenges', { exact: false })).toBeInTheDocument()
-  })
-
-  it('saves challenges and filters to saved ones', async () => {
-    s().login('u-eng-yasmine')
-    const user = userEvent.setup()
-    renderRoute(<MarketplacePage />)
-    await user.click(screen.getByRole('switch', { name: /Saved/ }))
-    expect(screen.getByText('2 challenges', { exact: false })).toBeInTheDocument()
-    const saveButtons = screen.getAllByRole('button', { name: 'Remove from saved' })
-    await user.click(saveButtons[0])
-    expect(screen.getByText('1 challenge', { exact: false })).toBeInTheDocument()
-    expect(s().saved['u-eng-yasmine']).toHaveLength(1)
-  })
 })
 
 describe('Role guards', () => {

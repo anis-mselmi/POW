@@ -135,3 +135,32 @@ export function MatchDetails({ match, compact = false, summary, summarySource, f
     </div>
   )
 }
+
+/** Why a challenge matched (from the predictor's reasons) and which listed skills are missing. */
+export function MatchReasons({ reasons, missing, eligible = true, max = 2 }: { reasons: string[]; missing: string[]; eligible?: boolean; max?: number }) {
+  if (!eligible) return <p className="text-xs text-destructive">Not eligible: {reasons.join('; ') || 'closed or not published'}</p>
+  if (reasons.length === 0 && missing.length === 0) return null
+  return (
+    <div className="space-y-1.5 text-xs" aria-label="Match reasons">
+      {reasons.length > 0 && (
+        <ul className="space-y-0.5 text-foreground/75">
+          {reasons.slice(0, max).map((r) => (
+            <li key={r} className="flex items-start gap-1.5">
+              <Check className="mt-0.5 size-3 shrink-0 text-teal" aria-hidden /> {r}
+            </li>
+          ))}
+        </ul>
+      )}
+      {missing.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="text-muted-foreground">Missing:</span>
+          {missing.map((m) => (
+            <span key={m} className="inline-flex items-center gap-0.5 rounded-[3px] border border-dashed border-warning/50 px-1 py-px text-warning">
+              <Minus className="size-2.5" aria-hidden /> {m}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

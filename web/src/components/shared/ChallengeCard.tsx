@@ -1,22 +1,43 @@
 import { Bookmark, BookmarkCheck, Briefcase, CalendarClock, Clock, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import type { Challenge, Company } from '@/types'
-import type { UnifiedMatch } from '@/services/matching'
+import type { Challenge, Company, VerificationStatus } from '@/types'
 import { daysUntil, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CompanyAvatar, VerificationBadge } from './Avatars'
+import { CompanyAvatar, LiveVerificationBadge, VerificationBadge } from './Avatars'
 import { CategoryBadge, DifficultyBadge } from './Pill'
 import { TechTags } from './Blocks'
-import { MatchPending, MatchRing, SourceTag } from './MatchScore'
+import { MatchPending, MatchReasons, MatchRing, SourceTag } from './MatchScore'
+
+export type CardChallenge = Pick<
+  Challenge,
+  'title' | 'summary' | 'category' | 'difficulty' | 'recruitmentOpportunity' | 'technologies' | 'estimatedHours' | 'maxEffortHours' | 'compensation' | 'deadline'
+> & { id: string | number }
+
+/** Company shown on a card. `synthetic: false` marks a real company, which gets the real verification badge. */
+export type CardCompany = Pick<Company, 'name' | 'initials' | 'color'> & { verification: VerificationStatus; synthetic?: boolean }
+
+export interface CardMatch {
+  score: number
+  source: 'ai' | 'rules'
+  model?: string
+  reasons?: string[]
+  missing?: string[]
+  eligible?: boolean
+}
+
+function CompanyBadge({ company }: { company: CardCompany }) {
+  if (company.synthetic === false) return company.verification === 'verified' ? <LiveVerificationBadge status="VERIFIED" /> : null
+  return <VerificationBadge status={company.verification} />
+}
 
 interface Props {
-  challenge: Challenge
-  company?: Company
+  challenge: CardChallenge
+  company?: CardCompany
   applicants: number
-  match?: UnifiedMatch | 'pending'
+  match?: CardMatch | 'pending'
   saved?: boolean
   onToggleSave?: () => void
   index?: number
@@ -32,7 +53,7 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="truncate">{company?.name}</span>
-              {company && <VerificationBadge status={company.verification} />}
+              {company && <CompanyBadge company={company} />}
             </div>
             <Link to={`/challenges/${challenge.id}`} className="mt-0.5 block font-[family-name:var(--font-display)] text-[17px] font-bold leading-snug tracking-tight after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
               {challenge.title}
@@ -57,6 +78,11 @@ export function ChallengeCard({ challenge, company, applicants, match, saved, on
           </div>
         </div>
         <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{challenge.summary}</p>
+        {match && match !== 'pending' && match.reasons && (
+          <div className="mt-3">
+            <MatchReasons reasons={match.reasons} missing={match.missing ?? []} eligible={match.eligible} />
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap gap-1.5">
           <CategoryBadge category={challenge.category} />
           <DifficultyBadge difficulty={challenge.difficulty} />

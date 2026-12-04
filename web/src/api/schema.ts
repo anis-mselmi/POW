@@ -534,6 +534,10 @@ export interface components {
       id: number;
       /** Name */
       name: string;
+      /** Verified */
+      verified: boolean;
+      /** Synthetic */
+      synthetic: boolean;
     };
     /** CompensationOut */
     CompensationOut: {

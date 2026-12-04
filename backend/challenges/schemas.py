@@ -20,6 +20,8 @@ SortValue = Literal["newest", "deadline", "compensation", "applicants"]
 class CompanyRef(Schema):
     id: int
     name: str
+    verified: bool
+    synthetic: bool
 
 
 class CompensationOut(Schema):

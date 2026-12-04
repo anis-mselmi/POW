@@ -26,7 +26,9 @@ def _owner_company(request: HttpRequest) -> Company:
 
 def _own_challenge(request: HttpRequest, challenge_id: int) -> Challenge:
     company = _owner_company(request)
-    challenge = Challenge.objects.select_related("company", "quiz").filter(pk=challenge_id, company=company).first()
+    challenge = (
+        Challenge.objects.select_related("company__owner", "quiz").filter(pk=challenge_id, company=company).first()
+    )
     if challenge is None:
         raise not_found("Challenge not found")
     return challenge
@@ -73,7 +75,7 @@ def list_own(request: HttpRequest) -> list[OwnChallengeOut]:
             applicants=c.applications.count(),
             updated_at=c.updated_at,
         )
-        for c in Challenge.objects.filter(company=company).select_related("company")
+        for c in Challenge.objects.filter(company=company).select_related("company__owner")
     ]
 
 

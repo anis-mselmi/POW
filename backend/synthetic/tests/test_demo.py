@@ -10,7 +10,7 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.roles import Role, has_role
 from ai import pilot
-from challenges.models import Challenge
+from challenges.models import Challenge, SavedChallenge
 from companies.models import CompanyMembership
 from synthetic.demo import load, seed
 from synthetic.purge import purge
@@ -35,6 +35,7 @@ def test_seed_matches_the_fixture_and_is_synthetic(demo: None) -> None:
     assert has_role(nadia, Role.COMPANY) and nadia.company.legal_name == "NovaGrid Systems"
     rafael = User.objects.get(email="rafael@novagrid.example")
     assert CompanyMembership.objects.get(user=rafael).role == CompanyMembership.Role.REVIEWER
+    assert SavedChallenge.objects.filter(user__email="yasmine@demo.pow.example").count() == 2
     assert pilot.counters()["counts"]["ranking_outcomes"] == 0
 
 

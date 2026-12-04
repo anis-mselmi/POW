@@ -11,6 +11,7 @@ from pow_ml.events import EventType
 
 from accounts.roles import Role, grant
 from challenges.models import Application, Challenge, SavedChallenge
+from companies.models import Company
 from events.models import Event
 from tests.factories import ChallengeFactory, CompanyFactory, UserFactory, engineer
 
@@ -42,6 +43,18 @@ def test_only_published_challenges_are_listed(banks: None) -> None:
     ChallengeFactory(title="Hidden draft", status=Challenge.Status.DRAFT)
     ChallengeFactory(title="Hidden archived", status=Challenge.Status.ARCHIVED)
     assert names(as_user(user).get("/api/challenges")) == ["Live one"]
+
+
+def test_cards_say_whether_the_company_is_verified_and_synthetic(banks: None) -> None:
+    user = engineer()
+    ChallengeFactory(title="Real")
+    synthetic = CompanyFactory(
+        owner=UserFactory(email="o@synthetic.invalid", is_synthetic=True), status=Company.Status.VERIFIED
+    )
+    ChallengeFactory(title="Synthetic", company=synthetic)
+    body = {c["title"]: c["company"] for c in as_user(user).get("/api/challenges").json()}
+    assert body["Real"]["synthetic"] is False and body["Synthetic"]["synthetic"] is True
+    assert body["Real"]["verified"] is False and body["Synthetic"]["verified"] is True
 
 
 def test_search_matches_title_company_and_technology(banks: None) -> None:
