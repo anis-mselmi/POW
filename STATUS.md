@@ -1,7 +1,7 @@
 # pow v2 — STATUS
 
 ## Current state
-- **Phase:** 6 done (AI integration). Phase 7 (frontend migration) is next.
+- **Phase:** 6 done (AI integration). Phase 7 (frontend migration) in progress: the foundation is done (typed API client generated from the backend schema, CSRF handling, query provider). No page has been migrated yet; the marketplace is the first one.
 - **Branch:** `v2` only. `main` holds the v0 app and the merged v2 workspace (PR #1). Nothing is merged to `main` from this work.
 - **CI access:** `anis-mselmi/pow-ml` must stay public for the GitHub Actions checkout (it was made private once and every run failed). Confirmed green on `12158c6` and `ff60346` after making it public again.
 - **pow-ml pin:** `v0.5.0`. CI checks out this tag, and `backend/uv.lock` is regenerated against it with `--locked`. Bump it deliberately when a new tag is adopted.
@@ -25,7 +25,7 @@
 - **Match impressions** are logged only when the predictor returns a feature vector, which the rules predictor does. No snapshot is invented.
 
 ## Known gaps and deferred
-- **Phase 7 (frontend):** every page still reads `src/data/` and the browser store. The `x-pow-csrf` header is replaced by Django's CSRF token. The quiz page sends `time_ms` per answer and reads its timer from `deadline_at`.
+- **Phase 7 (frontend):** foundation done: `web/openapi.json` exported from Django, `web/src/api/schema.ts` generated (`npm run gen:api`, openapi-typescript 6 because v7 needs TypeScript 5), `api/client.ts` (openapi-fetch with Django CSRF), `api/query.ts` (TanStack Query). Pages still read `src/data/` and the browser store until migrated. The `x-pow-csrf` header is replaced by Django's CSRF token. The quiz page sends `time_ms` per answer and reads its timer from `deadline_at`.
 - **Phase 8:** rate limits (auth, AI, reports), email (reset, verification), CSP, and removal of the legacy `server/` and `shared/` after parity.
 - **Phase 9:** Railway worker and beat, a production image with a pinned pow-ml tag (the dev image uses the local path), Vercel `/api` rewrite, docs.
 - **Not built:** OAuth connections (GitHub and Figma authorship stays "unverified"), company suspension, scheduled fraud scan (command only), Celery beat, self-declared skills.
