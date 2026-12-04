@@ -105,8 +105,12 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U pow -d pow_e2e"
           --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
     env:
       E2E_DATABASE_URL: postgres://pow:pow@localhost:5432/pow_e2e
+      REDIS_URL: redis://localhost:6379/0
       SECRET_KEY: ci-only-secret-not-used-elsewhere
       DJANGO_SETTINGS_MODULE: pow.settings.dev
     defaults:

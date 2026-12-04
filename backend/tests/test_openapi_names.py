@@ -21,7 +21,8 @@ PROJECT_APPS = (
 
 def _subclasses(cls: type) -> set[type]:
     found: set[type] = set()
-    for sub in cls.__subclasses__():
+    subclasses: list[type] = type.__subclasses__(cls)
+    for sub in subclasses:
         found.add(sub)
         found |= _subclasses(sub)
     return found

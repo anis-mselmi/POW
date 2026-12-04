@@ -322,7 +322,7 @@ def test_quiz_submission_schedules_skill_refresh() -> None:
             data=json.dumps({"answers": answers}),
             content_type="application/json",
         )
-    send.assert_any_call("ai.tasks.refresh_skill_levels", args=[candidate.pk])
+    send.assert_any_call("ai.tasks.refresh_skill_levels", args=[candidate.pk], retry=False)
 
 
 def test_my_skills_labels_measured_levels_and_has_no_self_declared_yet() -> None:

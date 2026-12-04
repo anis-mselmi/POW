@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
-from celery import current_app
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -19,6 +18,7 @@ from pow_ml.schemas import ChallengeIn, EngineerIn, MatchOut, RankResult
 from accounts.models import User
 from challenges.models import Application, Challenge
 from core.errors import conflict
+from core.tasks import enqueue
 from events.models import Event
 from events.services import build_event, log_event
 from submissions.models import Evaluation, Submission
@@ -140,7 +140,7 @@ def _maybe_shadow(user_id: int, serving: Serving, challenge_ids: list[int]) -> N
     rt = runtime.current()
     if not settings.AI_SHADOW or rt.model is None or serving.source != "rules":
         return
-    transaction.on_commit(lambda: current_app.send_task(SHADOW_TASK, args=[user_id, challenge_ids]))
+    enqueue(SHADOW_TASK, [user_id, challenge_ids])
 
 
 def rank_candidates(recruiter: User, challenge: Challenge) -> Ranked:

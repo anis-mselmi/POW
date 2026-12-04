@@ -2,7 +2,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from celery import current_app
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -15,6 +14,7 @@ from challenges.models import Application, Challenge, Milestone
 from companies.models import Company
 from companies.permissions import can_review, company_staff_ids
 from core.errors import ApiError, bad_request, conflict, forbidden, not_found
+from core.tasks import enqueue
 from events.services import log_event
 from moderation.services import raise_flag
 from notifications.services import notify
@@ -256,7 +256,7 @@ def submit(
         Application.objects.filter(challenge=challenge, engineer=user).update(status=Application.Status.SUBMITTED)
     run_evidence_checks(submission, fetch=fetch)
     _notify_submitted(user, submission)
-    transaction.on_commit(lambda: current_app.send_task("ai.tasks.prescore_submission", args=[submission.pk]))
+    enqueue("ai.tasks.prescore_submission", [submission.pk])
     return submission
 
 
