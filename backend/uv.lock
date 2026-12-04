@@ -686,7 +686,7 @@ dev = [
 
 [[package]]
 name = "pow-ml"
-version = "0.4.0"
+version = "0.3.3"
 source = { editable = "../../pow-ml" }
 dependencies = [
     { name = "numpy" },
@@ -696,8 +696,6 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "accelerate", marker = "extra == 'serve'", specifier = ">=1.1.0" },
-    { name = "datasets", marker = "extra == 'serve'", specifier = ">=2.19" },
     { name = "huggingface-hub", marker = "extra == 'serve'", specifier = ">=0.24" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "jupyter", marker = "extra == 'train'", specifier = ">=1.0" },
