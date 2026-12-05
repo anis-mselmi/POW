@@ -6807,6 +6807,11 @@
             "title": "Ai Label",
             "type": "string"
           },
+          "synthetic_demo": {
+            "default": false,
+            "title": "Synthetic Demo",
+            "type": "boolean"
+          },
           "note": {
             "title": "Note",
             "type": "string"
@@ -6878,6 +6883,11 @@
             "title": "Ai Label",
             "type": "string"
           },
+          "synthetic_demo": {
+            "default": false,
+            "title": "Synthetic Demo",
+            "type": "boolean"
+          },
           "note": {
             "title": "Note",
             "type": "string"
@@ -6941,6 +6951,11 @@
             "title": "Ai Label",
             "type": "string"
           },
+          "synthetic_demo": {
+            "default": false,
+            "title": "Synthetic Demo",
+            "type": "boolean"
+          },
           "model_version": {
             "title": "Model Version",
             "type": "string"
@@ -6986,6 +7001,11 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "synthetic_demo": {
+            "default": false,
+            "title": "Synthetic Demo",
+            "type": "boolean"
           },
           "model_version": {
             "title": "Model Version",

@@ -37,7 +37,7 @@ function DraftPanel({ draft, onUse, disabled }: { draft: DraftOut | undefined; o
   const source = draft.ai_label === 'AI' ? 'ai' : 'rules'
   return (
     <Card className="gap-3 p-5" aria-label="AI draft">
-      <SectionTitle title={<span className="flex items-center gap-1.5"><Sparkles className="size-4" /> AI draft <SourceTag source={source} /></span>} className="mb-0" />
+      <SectionTitle title={<span className="flex items-center gap-1.5"><Sparkles className="size-4" /> AI draft <SourceTag source={source} demo={draft.synthetic_demo} /></span>} className="mb-0" />
       {draft.draft ? (
         <>
           <RubricBars scores={draftToSteps(draft.draft)} />

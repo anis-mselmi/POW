@@ -13,6 +13,7 @@ env = environ.Env(
     REDIS_URL=(str, "redis://localhost:6379/0"),
     CSRF_TRUSTED_ORIGINS=(list, ["http://localhost:5173"]),
     AI_BACKEND=(str, "rules"),
+    AI_ALLOW_SYNTHETIC_MODELS=(bool, False),
     MODEL_REVISIONS=(dict, {"embed": None, "skill": None, "rank": None, "score": None}),
     AI_SHADOW=(bool, False),
     AI_MODEL_TRAFFIC_PERCENT=(int, 100),
@@ -128,6 +129,7 @@ CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 SESSION_COOKIE_AGE = 60 * 60 * 72
 
 AI_BACKEND = env("AI_BACKEND")
+AI_ALLOW_SYNTHETIC_MODELS = env("AI_ALLOW_SYNTHETIC_MODELS")
 MODEL_REVISIONS = env("MODEL_REVISIONS")
 MODEL_CACHE_DIR = env("MODEL_CACHE_DIR")
 AI_SHADOW = env("AI_SHADOW")

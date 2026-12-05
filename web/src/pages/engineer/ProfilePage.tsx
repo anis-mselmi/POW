@@ -191,7 +191,7 @@ function MeasuredSkills() {
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="font-medium">{s.skill}</span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  {Math.round(s.level * 100)}% <SourceTag source={s.source === 'rules' ? 'rules' : 'ai'} />
+                  {Math.round(s.level * 100)}% <SourceTag source={s.source === 'rules' ? 'rules' : 'ai'} demo={s.synthetic_demo} />
                 </span>
               </div>
               <Progress value={Math.round(s.level * 100)} className="h-1.5" />

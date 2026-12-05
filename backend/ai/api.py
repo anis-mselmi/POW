@@ -3,6 +3,7 @@ from datetime import datetime
 from django.contrib.auth import get_user_model
 from django.http import HttpRequest
 from ninja import Router, Schema
+from pow_ml.serve import SYNTHETIC_SUFFIX as SYNTHETIC_DEMO_SUFFIX
 
 from accounts.permissions import current_user, require_roles
 from accounts.roles import Role
@@ -28,6 +29,11 @@ def _label(source: str) -> str:
     return "AI" if source == "model" else "Rules"
 
 
+def _synthetic_demo(model_version: str) -> bool:
+    """True when a synthetic-trained model served the result (local demo mode only, never production)."""
+    return model_version.endswith(SYNTHETIC_DEMO_SUFFIX)
+
+
 class MatchOut(Schema):
     challenge_id: int
     title: str
@@ -38,6 +44,7 @@ class MatchOut(Schema):
     missing_skills: list[str]
     source: str
     ai_label: str
+    synthetic_demo: bool = False
     note: str
     session_id: str | None = None
 
@@ -51,6 +58,7 @@ class CandidateOut(Schema):
     missing_skills: list[str]
     source: str
     ai_label: str
+    synthetic_demo: bool = False
     note: str
     excluded_without_availability: int
 
@@ -61,6 +69,7 @@ class DraftOut(Schema):
     confidence: float | None
     source: str
     ai_label: str
+    synthetic_demo: bool = False
     model_version: str
     reason: str | None
 
@@ -70,6 +79,7 @@ class SkillOut(Schema):
     level: float
     label: str
     source: str
+    synthetic_demo: bool = False
     model_version: str
     updated_at: datetime
 
@@ -107,6 +117,7 @@ def matches(request: HttpRequest) -> list[MatchOut]:
                 missing_skills=list(item.missing_skills),
                 source=ranked.source,
                 ai_label=_label(ranked.source),
+                synthetic_demo=_synthetic_demo(ranked.model_version),
                 note=RELEVANCE_NOTE,
                 session_id=ranked.session_id,
             )
@@ -137,6 +148,7 @@ def candidates(request: HttpRequest, challenge_id: int) -> list[CandidateOut]:
             missing_skills=list(item.missing_skills),
             source=ranked.source,
             ai_label=_label(ranked.source),
+            synthetic_demo=_synthetic_demo(ranked.model_version),
             note=RELEVANCE_NOTE,
             excluded_without_availability=len(ranked.excluded),
         )
@@ -162,6 +174,7 @@ def draft(request: HttpRequest, submission_id: int) -> DraftOut:
         confidence=result["confidence"],
         source=result["source"],
         ai_label=_label(result["source"]),
+        synthetic_demo=_synthetic_demo(result["model_version"]),
         model_version=result["model_version"],
         reason=result["reason"],
     )
@@ -178,6 +191,7 @@ def my_skills(request: HttpRequest) -> SkillsOut:
                 level=r.level,
                 label="measured by quiz",
                 source=r.source,
+                synthetic_demo=_synthetic_demo(r.model_version),
                 model_version=r.model_version,
                 updated_at=r.updated_at,
             )

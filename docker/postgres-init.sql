@@ -1,0 +1,1 @@
+CREATE DATABASE pow_demo;

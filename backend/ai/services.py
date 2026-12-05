@@ -3,6 +3,7 @@
 AI suggests, a human decides: every output carries its source (model or rules) and nothing here writes a decision.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -27,6 +28,8 @@ from submissions.rules import CONTRACT_DECISION, to_contract_scores
 from . import adapters, runtime
 from .models import DraftScore, PredictionRun, SkillLevel
 from .routing import routes_to_model
+
+logger = logging.getLogger(__name__)
 
 REPORT_WINDOW_DAYS = 30
 SHADOW_TASK = "ai.tasks.shadow_rank"
@@ -209,7 +212,14 @@ def latest_draft(submission: Submission) -> DraftScore | None:
 
 
 def draft_for_reviewer(reviewer: User, submission: Submission) -> dict[str, Any]:
+    """The stored draft; computed once here when the submit-time task never ran (worker down, seeded data)."""
     row = latest_draft(submission)
+    if row is None and submission.submitted_at is not None:
+        try:
+            prescore_submission(submission)
+        except Exception as exc:
+            logger.warning("on-demand draft for submission %s failed, none shown: %s", submission.pk, exc)
+        row = latest_draft(submission)
     rules_info = runtime.current().rules.info()
     draft = row.scores if row else None
     confidence = row.confidence if row else None

@@ -5,24 +5,30 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
 
-RUN pip install --no-cache-dir uv==0.5.*
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/
 
 COPY --from=pow_ml . /pow-ml
 
 WORKDIR /app/backend
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --no-dev --no-install-project
+RUN uv sync --locked --no-dev --no-install-project
+
+ARG AI_DEMO=0
+RUN if [ "$AI_DEMO" = "1" ]; then \
+      uv pip install --python .venv/bin/python "torch>=2.3" --index-url https://download.pytorch.org/whl/cpu && \
+      uv pip install --python .venv/bin/python "lightgbm>=4.7" "scikit-learn>=1.5" ; \
+    fi
 
 COPY . .
-RUN uv sync --no-dev
+RUN uv sync --locked --no-dev --inexact
 
 ENV PATH="/app/backend/.venv/bin:$PATH" \
     DJANGO_SETTINGS_MODULE=pow.settings.prod
 
-RUN python manage.py collectstatic --noinput
+RUN SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput
 
-RUN useradd --create-home --uid 10001 pow && chown -R pow /app
+RUN useradd --create-home --uid 10001 pow && mkdir -p private_media && chown pow private_media
 USER pow
 
 EXPOSE 8000

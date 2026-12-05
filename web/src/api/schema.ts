@@ -1800,6 +1800,11 @@ export interface components {
       source: string;
       /** Ai Label */
       ai_label: string;
+      /**
+       * Synthetic Demo
+       * @default false
+       */
+      synthetic_demo?: boolean;
       /** Note */
       note: string;
       /** Session Id */
@@ -1823,6 +1828,11 @@ export interface components {
       source: string;
       /** Ai Label */
       ai_label: string;
+      /**
+       * Synthetic Demo
+       * @default false
+       */
+      synthetic_demo?: boolean;
       /** Note */
       note: string;
       /** Excluded Without Availability */
@@ -1842,6 +1852,11 @@ export interface components {
       source: string;
       /** Ai Label */
       ai_label: string;
+      /**
+       * Synthetic Demo
+       * @default false
+       */
+      synthetic_demo?: boolean;
       /** Model Version */
       model_version: string;
       /** Reason */
@@ -1857,6 +1872,11 @@ export interface components {
       label: string;
       /** Source */
       source: string;
+      /**
+       * Synthetic Demo
+       * @default false
+       */
+      synthetic_demo?: boolean;
       /** Model Version */
       model_version: string;
       /**

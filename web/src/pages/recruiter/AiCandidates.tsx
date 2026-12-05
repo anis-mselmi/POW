@@ -20,7 +20,7 @@ export function AiCandidates({ companyIds }: { companyIds: number[] }) {
   if (mine.length === 0) return null
   return (
     <Card className="gap-4 p-5">
-      <SectionTitle title="Applicants ranked for a challenge" className="mb-0" action={rows[0] && <SourceTag source={rows[0].ai_label === 'AI' ? 'ai' : 'rules'} />} />
+      <SectionTitle title="Applicants ranked for a challenge" className="mb-0" action={rows[0] && <SourceTag source={rows[0].ai_label === 'AI' ? 'ai' : 'rules'} demo={rows[0].synthetic_demo} />} />
       <Select value={String(selected)} onValueChange={(v) => setChallengeId(Number(v))}>
         <SelectTrigger className="w-full" aria-label="Challenge">
           <SelectValue />

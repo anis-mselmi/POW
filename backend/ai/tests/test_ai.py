@@ -12,7 +12,7 @@ from django.test import Client
 from django.test.utils import override_settings
 from pow_ml.events import EventType
 from pow_ml.rules import RulesPredictor
-from pow_ml.schemas import EngineerIn, MatchOut, RankResult, ScoreResult, SkillLevels
+from pow_ml.schemas import EngineerIn, MatchOut, RankResult, RubricScores, ScoreResult, SkillLevels
 from pow_ml.serve import load_all
 from pydantic import ValidationError
 
@@ -24,6 +24,7 @@ from ai.routing import routes_to_model, stable_bucket
 from ai.tasks import prescore_submission_task, refresh_skill_levels_task, shadow_rank_task
 from challenges.models import Application
 from events.models import Event
+from pow.settings import prod
 from quizzes.models import Question, QuizAnswer, QuizAttempt
 from submissions.evidence import Response
 from submissions.models import Submission
@@ -434,3 +435,79 @@ def test_real_loader_with_no_revisions_serves_rules_and_reports_reasons(tmp_path
     assert info["rank_source"] == "rules"
     assert info["score_source"] == "rules"
     assert info["skill_reason"]
+
+
+def test_synthetic_opt_in_reaches_the_loader_only_when_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[dict[str, Any]] = []
+    module = types.ModuleType("pow_ml.serve")
+
+    def loader(revisions: dict[str, Any], **kwargs: Any) -> MagicMock:
+        calls.append(kwargs)
+        return fake_model()
+
+    module.load_all = loader  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", module)
+    for allow in (False, True):
+        with override_settings(AI_BACKEND="model", AI_ALLOW_SYNTHETIC_MODELS=allow):
+            runtime.reset()
+            runtime.current()
+    assert "allow_synthetic" not in calls[0]
+    assert calls[1]["allow_synthetic"] is True
+
+
+def test_results_from_a_synthetic_demo_model_are_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = fake_model("pow-rank-0+synthetic-demo")
+    rules = RulesPredictor()
+    model.rank.side_effect = lambda e, c: RankResult(
+        items=rules.rank(e, c).items, source="model", model_version="pow-rank-0+synthetic-demo"
+    )
+    module = types.ModuleType("pow_ml.serve")
+    module.load_all = lambda revisions, **_: model  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", module)
+    user = with_hours(engineer())
+    ChallengeFactory()
+    client = Client()
+    client.force_login(user)
+    with override_settings(AI_BACKEND="model", AI_MODEL_TRAFFIC_PERCENT=100, AI_ALLOW_SYNTHETIC_MODELS=True):
+        runtime.reset()
+        body = client.get("/api/matches").json()
+    assert body and all(m["ai_label"] == "AI" and m["synthetic_demo"] is True for m in body)
+    with override_settings(AI_BACKEND="rules"):
+        runtime.reset()
+        assert all(m["synthetic_demo"] is False for m in client.get("/api/matches").json())
+
+
+def test_production_never_allows_synthetic_models() -> None:
+    assert prod.AI_ALLOW_SYNTHETIC_MODELS is False
+
+
+def test_reviewer_draft_is_computed_on_demand_when_the_submit_task_never_ran(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = fake_model("pow-score-0+synthetic-demo")
+    model.score.return_value = ScoreResult(
+        draft=RubricScores(
+            correctness=70, code_quality=60, problem_solving=65, testing=40, documentation=55, communication=50
+        ),
+        confidence=0.7,
+        source="model",
+        model_version="pow-score-0+synthetic-demo",
+    )
+    module = types.ModuleType("pow_ml.serve")
+    module.load_all = lambda revisions, **_: model  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pow_ml.serve", module)
+    challenge = ChallengeFactory()
+    author = qualified_engineer(challenge)
+    submission = Submission.objects.create(
+        challenge=challenge, engineer=author, status="submitted", pr_url=PR, explanation=EXPLANATION
+    )
+    Submission.objects.filter(pk=submission.pk).update(submitted_at=submission.created_at)
+    reviewer = reviewer_for(challenge.company)
+    client = Client()
+    client.force_login(reviewer)
+    with override_settings(AI_BACKEND="model", AI_MODEL_TRAFFIC_PERCENT=100):
+        runtime.reset()
+        first = client.get(f"/api/submissions/{submission.pk}/draft").json()
+        second = client.get(f"/api/submissions/{submission.pk}/draft").json()
+    assert first["ai_label"] == "AI" and first["synthetic_demo"] is True
+    assert first["draft"]["correctness"] == 70
+    assert second["draft"] == first["draft"]
+    assert DraftScore.objects.filter(submission=submission).count() == 1

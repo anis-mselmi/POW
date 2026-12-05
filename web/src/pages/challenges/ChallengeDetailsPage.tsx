@@ -182,7 +182,7 @@ export default function ChallengeDetailsPage() {
           {isEngineer && (
             <Card className="p-5">
               {match ? (
-                <ApiMatchPanel score={match.score} source={match.ai_label === 'AI' ? 'ai' : 'rules'} reasons={match.reasons} missing={match.missing_skills} eligible={match.eligible} note={match.note} />
+                <ApiMatchPanel score={match.score} source={match.ai_label === 'AI' ? 'ai' : 'rules'} demo={match.synthetic_demo} reasons={match.reasons} missing={match.missing_skills} eligible={match.eligible} note={match.note} />
               ) : (
                 <p className="text-sm text-muted-foreground">
                   Your match score for this challenge is shown in the{' '}

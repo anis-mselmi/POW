@@ -35,7 +35,8 @@ def _load_model(revisions: dict[str, Any]) -> tuple[PredictorProtocol | None, st
     if loader is None:
         return None, f"{MODEL_LOADER_MODULE} does not provide {MODEL_LOADER_FUNCTION}."
     try:
-        predictor: PredictorProtocol = loader(revisions, cache_dir=Path(settings.MODEL_CACHE_DIR))
+        options = {"allow_synthetic": True} if settings.AI_ALLOW_SYNTHETIC_MODELS else {}
+        predictor: PredictorProtocol = loader(revisions, cache_dir=Path(settings.MODEL_CACHE_DIR), **options)
     except Exception as exc:
         return None, f"Model loading failed: {type(exc).__name__}"
     return predictor, None

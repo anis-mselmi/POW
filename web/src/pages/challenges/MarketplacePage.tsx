@@ -221,7 +221,7 @@ export default function MarketplacePage() {
         {isEngineer && sort === 'match' && matchResult?.status === 'ok' && ' · ranked by match score'}
         {matchSource && (
           <span className="ml-2 inline-flex items-center gap-1.5">
-            <SourceTag source={matchSource.ai_label === 'AI' ? 'ai' : 'rules'} />
+            <SourceTag source={matchSource.ai_label === 'AI' ? 'ai' : 'rules'} demo={matchSource.synthetic_demo} />
             <span className="text-xs">{matchSource.note}</span>
           </span>
         )}

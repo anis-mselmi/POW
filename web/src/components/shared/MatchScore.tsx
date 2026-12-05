@@ -19,7 +19,7 @@ export function MatchRing({ score, size = 44, className, label }: { score: numbe
   )
 }
 
-export function SourceTag({ source, model, reason, className }: { source: 'ai' | 'rules'; model?: string; reason?: string; className?: string }) {
+export function SourceTag({ source, model, reason, demo = false, className }: { source: 'ai' | 'rules'; model?: string; reason?: string; demo?: boolean; className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -31,12 +31,14 @@ export function SourceTag({ source, model, reason, className }: { source: 'ai' |
             className,
           )}
         >
-          {source === 'ai' ? 'AI' : 'rules'}
+          {source === 'ai' ? (demo ? 'AI · demo' : 'AI') : 'rules'}
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-72">
-        {source === 'ai'
-          ? `Semantic match from ${model ?? 'an embedding model'} combined with eligibility, difficulty and interest rules. A match score is not a probability of being hired.`
+        {source === 'ai' && demo
+          ? 'Synthetic demo model: trained on generated data for this local demo, not on real engineers. Treat it as a preview of the AI, not as evidence. A human decides.'
+          : source === 'ai'
+          ? `Machine-learning model${model ? ` ${model}` : ''}, combined with eligibility rules. A suggestion only; a human decides. A match score is not a probability of being hired.`
           : `Rule-based fallback (keyword overlap + weights), not machine learning${reason ? ` — ${reason}` : ''}.`}
       </TooltipContent>
     </Tooltip>
@@ -81,14 +83,14 @@ export function MatchReasons({ reasons, missing, eligible = true, max = 2 }: { r
 }
 
 /** The full match explanation from the API: score, AI/Rules label, reasons, missing skills and the relevance note. */
-export function ApiMatchPanel({ score, source, reasons, missing, eligible, note }: { score: number; source: 'ai' | 'rules'; reasons: string[]; missing: string[]; eligible: boolean; note: string }) {
+export function ApiMatchPanel({ score, source, demo = false, reasons, missing, eligible, note }: { score: number; source: 'ai' | 'rules'; demo?: boolean; reasons: string[]; missing: string[]; eligible: boolean; note: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <MatchRing score={score} size={58} />
         <div>
           <div className="flex items-center gap-2 font-semibold">
-            Match score <SourceTag source={source} />
+            Match score <SourceTag source={source} demo={demo} />
           </div>
           <p className="text-xs text-muted-foreground">{note}</p>
         </div>

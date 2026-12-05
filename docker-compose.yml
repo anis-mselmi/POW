@@ -1,14 +1,42 @@
 name: pow
 
+# Local full stack: `docker compose up --build`, then open http://localhost:8080.
+# AI runs in local demo mode: synthetic-trained pow-ml models, labelled "AI · demo" in the UI. Never used in production.
+# Models: build once with `python scripts/build_demo_models.py --out demo-models` in ../pow-ml.
+
+x-backend-build: &backend-build
+  context: ./backend
+  additional_contexts:
+    pow_ml: ../pow-ml
+  args:
+    AI_DEMO: "1"
+
 x-backend-env: &backend-env
   DJANGO_SETTINGS_MODULE: pow.settings.dev
   DEBUG: "true"
   SECRET_KEY: dev-only-not-a-secret
   ALLOWED_HOSTS: localhost,127.0.0.1,backend
-  DATABASE_URL: postgres://pow:pow@postgres:5432/pow
+  DATABASE_URL: postgres://pow:pow@postgres:5432/pow_demo
   REDIS_URL: redis://redis:6379/0
-  CSRF_TRUSTED_ORIGINS: http://localhost:5173
-  AI_BACKEND: rules
+  CACHE_BACKEND: redis
+  CSRF_TRUSTED_ORIGINS: http://localhost:8080
+  APP_ORIGIN: http://localhost:8080
+  SESSION_COOKIE_SECURE: "false"
+  TRUSTED_PROXY_COUNT: "1"
+  CELERY_TASK_ALWAYS_EAGER: "false"
+  ADMIN_EMAILS: ""
+  DEMO_LOGIN: "true"
+  AI_BACKEND: model
+  AI_ALLOW_SYNTHETIC_MODELS: "true"
+  AI_MODEL_TRAFFIC_PERCENT: "100"
+  AI_SHADOW: "false"
+  MODEL_REVISIONS: skill=demo,rank=demo,score=demo
+  MODEL_CACHE_DIR: /models
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+
+x-backend-volumes: &backend-volumes
+  - ../pow-ml/demo-models:/models:ro
 
 services:
   postgres:
@@ -21,6 +49,7 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-pow-demo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pow -d pow"]
       interval: 5s
@@ -38,17 +67,19 @@ services:
       retries: 20
 
   backend:
-    build:
-      context: ./backend
-      additional_contexts:
-        pow_ml: ../pow-ml
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    build: *backend-build
+    image: pow-backend:demo
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000"
     environment: *backend-env
-    volumes:
-      - ./backend:/app/backend
-      - /app/backend/.venv
+    volumes: *backend-volumes
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,33 +87,22 @@ services:
         condition: service_healthy
 
   worker:
-    build:
-      context: ./backend
-      additional_contexts:
-        pow_ml: ../pow-ml
-    command: celery -A pow worker --loglevel=info
+    image: pow-backend:demo
+    command: celery -A pow worker --loglevel=info --concurrency=2
     environment: *backend-env
-    volumes:
-      - ./backend:/app/backend
-      - /app/backend/.venv
+    volumes: *backend-volumes
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
+      backend:
         condition: service_healthy
 
-  beat:
+  web:
     build:
-      context: ./backend
-      additional_contexts:
-        pow_ml: ../pow-ml
-    command: celery -A pow beat --loglevel=info
-    environment: *backend-env
-    volumes:
-      - ./backend:/app/backend
-      - /app/backend/.venv
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "8080:80"
     depends_on:
-      redis:
+      backend:
         condition: service_healthy
 
 volumes:

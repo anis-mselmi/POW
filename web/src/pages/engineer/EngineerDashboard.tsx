@@ -103,7 +103,7 @@ export default function EngineerDashboard() {
           </div>
         </Card>
         <div className="lg:col-span-2">
-          <SectionTitle title="Recommended for you" action={recommended[0] && <SourceTag source={recommended[0].ai_label === 'AI' ? 'ai' : 'rules'} />} />
+          <SectionTitle title="Recommended for you" action={recommended[0] && <SourceTag source={recommended[0].ai_label === 'AI' ? 'ai' : 'rules'} demo={recommended[0].synthetic_demo} />} />
           <div className="grid gap-3">
             {recommended.map((m) => (
               <Link key={m.challenge_id} to={`/challenges/${m.challenge_id}`} className="group">
