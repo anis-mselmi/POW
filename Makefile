@@ -7,7 +7,7 @@ help:
 	@echo "make dev            run the web app on :5173 (proxies /api to :8000)"
 	@echo "make test           backend + web tests"
 	@echo "make lint           backend ruff + web eslint"
-	@echo "make typecheck      backend mypy + web tsc + legacy server tsc"
+	@echo "make typecheck      backend mypy + web tsc"
 	@echo "make openapi        export web/openapi.json and regenerate web/src/api/schema.ts"
 
 install:
