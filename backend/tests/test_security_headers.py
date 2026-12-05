@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.test import Client
 from pytest_django.fixtures import Settings as SettingsWrapper
@@ -46,3 +48,9 @@ def test_production_settings_harden_cookies_and_transport() -> None:
     assert prod.SECURE_SSL_REDIRECT and prod.SECURE_HSTS_SECONDS >= 31536000
     assert prod.DEMO_LOGIN is False and prod.DEBUG is False
     assert prod.CACHES["default"]["BACKEND"].endswith("RedisCache")
+
+
+def test_production_health_checks_skip_the_https_redirect() -> None:
+    assert prod.SECURE_SSL_REDIRECT is True
+    assert any(re.match(pattern, "api/health") for pattern in prod.SECURE_REDIRECT_EXEMPT)
+    assert not any(re.match(pattern, "api/auth/login") for pattern in prod.SECURE_REDIRECT_EXEMPT)

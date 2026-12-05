@@ -1,0 +1,29 @@
+# Render Blueprint: POW on Render's free web service (no card), database on Supabase (pow-prod), AI on rules.
+# Secrets marked `sync: false` are entered once in the Render dashboard; they are never stored in this repo.
+services:
+  - type: web
+    name: pow
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/cloudrun/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEYS
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PORT
+        value: "8080"
+      - key: ALLOWED_HOSTS
+        value: .onrender.com,localhost,127.0.0.1
+      - key: APP_ORIGIN
+        value: https://pow.onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://pow.onrender.com
+      - key: WEB_CONCURRENCY
+        value: "1"

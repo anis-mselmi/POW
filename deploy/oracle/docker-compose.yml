@@ -1,0 +1,103 @@
+name: pow
+
+# POW AI demo on an Oracle Always Free VM: Caddy (HTTPS) -> nginx (web) -> Django; Postgres and Redis stay private.
+# Demo data and synthetic-trained pow-ml models, labelled "AI · demo". Started by deploy/oracle/setup.sh.
+
+x-backend-env: &backend-env
+  DJANGO_SETTINGS_MODULE: pow.settings.demo
+  SECRET_KEY: ${SECRET_KEY:?set in deploy/oracle/.env}
+  ALLOWED_HOSTS: ${POW_HOST:?set in deploy/oracle/.env},localhost,backend
+  CSRF_TRUSTED_ORIGINS: https://${POW_HOST}
+  APP_ORIGIN: https://${POW_HOST}
+  DATABASE_URL: postgres://pow:${POSTGRES_PASSWORD:?set in deploy/oracle/.env}@postgres:5432/pow_demo
+  REDIS_URL: redis://redis:6379/0
+  CACHE_BACKEND: redis
+  TRUSTED_PROXY_COUNT: "2"
+  ADMIN_EMAILS: ""
+  AI_BACKEND: model
+  AI_ALLOW_SYNTHETIC_MODELS: "true"
+  AI_MODEL_TRAFFIC_PERCENT: "100"
+  AI_SHADOW: "false"
+  MODEL_REVISIONS: skill=demo,rank=demo,score=demo
+  MODEL_CACHE_DIR: /models
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: pow_demo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pow -d pow_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: ../../backend
+      additional_contexts:
+        pow_ml: ../../../pow-ml
+      args:
+        AI_DEMO: "1"
+    image: pow-backend:demo
+    restart: unless-stopped
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo && gunicorn pow.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 90"
+    environment: *backend-env
+    volumes:
+      - ../../../pow-ml/demo-models:/models:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ../..
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      POW_HOST: ${POW_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

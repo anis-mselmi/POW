@@ -1,0 +1,7 @@
+{$POW_HOST} {
+	encode gzip
+	reverse_proxy web:80 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+	header Strict-Transport-Security "max-age=31536000"
+}

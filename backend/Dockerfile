@@ -18,7 +18,7 @@ ARG AI_DEMO=0
 RUN if [ "$AI_DEMO" = "1" ]; then \
       apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/* && \
       uv pip install --python .venv/bin/python "torch>=2.3" --index-url https://download.pytorch.org/whl/cpu && \
-      uv pip install --python .venv/bin/python "lightgbm>=4.7" "scikit-learn>=1.5" ; \
+      uv pip install --python .venv/bin/python "lightgbm>=4.7" "scikit-learn>=1.5" "sqlalchemy>=2.0" ; \
     fi
 
 COPY . .
