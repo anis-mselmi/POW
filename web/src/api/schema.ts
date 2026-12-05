@@ -368,6 +368,10 @@ export interface paths {
     /** OAuth callback (redirects back to /integrations) */
     get: operations["integrations_api_callback"];
   };
+  "/api/integrations/{provider}/demo-connect": {
+    /** Link a labelled demo account (demo environments only) */
+    post: operations["integrations_api_demo_connect"];
+  };
   "/api/integrations/{provider}/sync": {
     /** Refresh the connected account's public details */
     post: operations["integrations_api_sync"];
@@ -2359,6 +2363,8 @@ export interface components {
     };
     /** AccountOut */
     AccountOut: {
+      /** Demo */
+      demo: boolean;
       /** Username */
       username: string;
       /** Display Name */
@@ -2387,6 +2393,11 @@ export interface components {
       label: string;
       /** Configured */
       configured: boolean;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "oauth" | "demo" | "unavailable";
       /** Requested Scopes */
       requested_scopes: string;
       /**
@@ -3866,6 +3877,22 @@ export interface operations {
       /** @description OK */
       200: {
         content: never;
+      };
+    };
+  };
+  /** Link a labelled demo account (demo environments only) */
+  integrations_api_demo_connect: {
+    parameters: {
+      path: {
+        provider: string;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AccountOut"];
+        };
       };
     };
   };

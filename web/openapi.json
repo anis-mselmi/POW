@@ -2985,6 +2985,38 @@
         ]
       }
     },
+    "/api/integrations/{provider}/demo-connect": {
+      "post": {
+        "operationId": "integrations_api_demo_connect",
+        "summary": "Link a labelled demo account (demo environments only)",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
     "/api/integrations/{provider}/sync": {
       "post": {
         "operationId": "integrations_api_sync",
@@ -8217,6 +8249,10 @@
       },
       "AccountOut": {
         "properties": {
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
           "username": {
             "title": "Username",
             "type": "string"
@@ -8257,6 +8293,7 @@
           }
         },
         "required": [
+          "demo",
           "username",
           "display_name",
           "profile_url",
@@ -8281,6 +8318,15 @@
           "configured": {
             "title": "Configured",
             "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "oauth",
+              "demo",
+              "unavailable"
+            ],
+            "title": "Mode",
+            "type": "string"
           },
           "requested_scopes": {
             "title": "Requested Scopes",
@@ -8312,6 +8358,7 @@
           "provider",
           "label",
           "configured",
+          "mode",
           "requested_scopes",
           "status",
           "account"

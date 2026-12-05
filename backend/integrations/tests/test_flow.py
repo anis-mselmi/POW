@@ -183,6 +183,7 @@ def test_expired_figma_token_is_refreshed(fake_http: FakeHttp) -> None:
 
 def test_unconfigured_provider_redirects_back_with_an_error(settings: SettingsWrapper) -> None:
     settings.LINKEDIN_CLIENT_ID = ""
+    settings.DEMO_LOGIN = False
     _, client = engineer_client()
     response = client.get("/api/integrations/linkedin/connect")
     assert "error=provider_unconfigured" in response["Location"]
@@ -206,3 +207,30 @@ def test_new_tables_get_row_level_security() -> None:
             "WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity"
         )
         assert cursor.fetchall() == []
+
+
+def test_demo_connection_is_labelled_tokenless_and_never_verifies(settings: SettingsWrapper) -> None:
+    settings.DEMO_LOGIN = True
+    settings.GITHUB_CLIENT_ID = ""
+    user, client = engineer_client()
+    github = next(i for i in client.get("/api/integrations").json()["integrations"] if i["provider"] == "github")
+    assert (github["mode"], github["status"], github["configured"]) == ("demo", "disconnected", False)
+    account = client.post("/api/integrations/github/demo-connect").json()
+    assert account["demo"] is True and account["display_name"].endswith("(demo)")
+    stored = ConnectedAccount.objects.get(user=user, provider="github")
+    assert OAuthToken.objects.filter(account=stored).count() == 0
+    assert access_token_for(stored) is None
+    stored.refresh_from_db()
+    assert stored.status == "connected"
+    assert client.post("/api/integrations/github/sync").status_code == 200
+    assert client.post("/api/integrations/github/disconnect").json() == {"ok": True}
+    assert ConnectedAccount.objects.count() == 0
+
+
+def test_demo_connection_is_refused_in_production_or_when_oauth_is_configured(settings: SettingsWrapper) -> None:
+    _, client = engineer_client()
+    settings.DEMO_LOGIN = True
+    assert client.post("/api/integrations/github/demo-connect").status_code == 404
+    settings.DEMO_LOGIN = False
+    settings.LINKEDIN_CLIENT_ID = ""
+    assert client.post("/api/integrations/linkedin/demo-connect").status_code == 404

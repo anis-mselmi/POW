@@ -24,6 +24,14 @@ export function useSyncIntegration() {
   })
 }
 
+export function useDemoConnect() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (provider: ProviderId) => unwrap(await api.POST('/api/integrations/{provider}/demo-connect', { params: { path: { provider } } })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['integrations'] }),
+  })
+}
+
 export function useDisconnectIntegration() {
   const client = useQueryClient()
   return useMutation({

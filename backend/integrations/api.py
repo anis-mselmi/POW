@@ -20,6 +20,7 @@ IntegrationStatus = Literal["connected", "expired", "revoked", "disconnected", "
 
 
 class AccountOut(Schema):
+    demo: bool
     username: str
     display_name: str
     profile_url: str
@@ -33,6 +34,7 @@ class IntegrationOut(Schema):
     provider: str
     label: str
     configured: bool
+    mode: Literal["oauth", "demo", "unavailable"]
     requested_scopes: str
     status: IntegrationStatus
     account: AccountOut | None
@@ -50,6 +52,7 @@ def _account_out(account: ConnectedAccount | None) -> AccountOut | None:
     if account is None:
         return None
     return AccountOut(
+        demo=services.is_demo(account),
         username=account.username,
         display_name=account.display_name,
         profile_url=account.profile_url,
@@ -75,16 +78,19 @@ def list_integrations(request: HttpRequest) -> IntegrationsOut:
             services.access_token_for(account)
             account.refresh_from_db()
         configured = services.is_available(provider)
+        demo = services.demo_mode_for(provider)
+        mode: Literal["oauth", "demo", "unavailable"] = "oauth" if configured else ("demo" if demo else "unavailable")
         status: IntegrationStatus
         if account is not None:
             status = account.status  # type: ignore[assignment]
         else:
-            status = "disconnected" if configured else "unavailable"
+            status = "disconnected" if configured or demo else "unavailable"
         items.append(
             IntegrationOut(
                 provider=provider.id,
                 label=provider.label,
                 configured=configured,
+                mode=mode,
                 requested_scopes=provider.scopes(),
                 status=status,
                 account=_account_out(account),
@@ -117,6 +123,17 @@ def callback(
     assert isinstance(user, User)
     result = services.finish_connect(user, target, code=code[:2000], state=state[:200], error=error[:200])
     return HttpResponseRedirect(result.url(target.id))
+
+
+@router.post(
+    "/{provider}/demo-connect", response=AccountOut, summary="Link a labelled demo account (demo environments only)"
+)
+@rate_limit("integration-demo-connect", limit=20, window=60, key=by_user)
+def demo_connect(request: HttpRequest, provider: str) -> AccountOut:
+    user = _engineer(request)
+    out = _account_out(services.connect_demo(user, services.provider_or_404(provider)))
+    assert out is not None
+    return out
 
 
 @router.post("/{provider}/sync", response=AccountOut, summary="Refresh the connected account's public details")

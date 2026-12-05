@@ -10,6 +10,7 @@ import { FigmaIcon, GithubIcon, LinkedinIcon } from '@/components/brand/BrandIco
 import {
   callbackMessage,
   connectUrl,
+  useDemoConnect,
   useDisconnectIntegration,
   useIntegrations,
   useSyncIntegration,
@@ -38,7 +39,9 @@ function IntegrationRow({ item }: { item: Integration }) {
   const Icon = ICONS[provider] ?? GithubIcon
   const sync = useSyncIntegration()
   const disconnect = useDisconnectIntegration()
+  const demoConnect = useDemoConnect()
   const linked = item.account !== null && item.account !== undefined
+  const demoAccount = linked && item.account?.demo === true
   const needsReconnect = item.status === 'expired' || item.status === 'revoked'
   return (
     <li className="flex flex-col gap-3 border-b py-4 last:border-b-0 sm:flex-row sm:items-start sm:justify-between">
@@ -47,7 +50,8 @@ function IntegrationRow({ item }: { item: Integration }) {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">{item.label}</span>
-            <Badge variant={item.status === 'connected' ? 'default' : 'outline'}>{STATUS_LABEL[item.status]}</Badge>
+            <Badge variant={item.status === 'connected' ? 'default' : 'outline'}>{demoAccount ? 'Connected (demo)' : STATUS_LABEL[item.status]}</Badge>
+            {item.mode === 'demo' && !linked ? <Badge variant="outline">Demo mode</Badge> : null}
           </div>
           {linked && item.account ? (
             <p className="text-sm">
@@ -61,6 +65,11 @@ function IntegrationRow({ item }: { item: Integration }) {
             </p>
           ) : null}
           <p className="text-sm text-muted-foreground">{PURPOSE[provider]}</p>
+          {item.mode === 'demo' ? (
+            <p className="text-xs text-muted-foreground">
+              Demo mode: no real {item.label} account is linked and nothing is read from {item.label}. Authorship stays <span className="font-medium">unverified</span> for reviewers.
+            </p>
+          ) : null}
           {item.configured ? <p className="text-xs text-muted-foreground">Requested access: {item.requested_scopes}</p> : null}
         </div>
       </div>
@@ -76,7 +85,7 @@ function IntegrationRow({ item }: { item: Integration }) {
               disabled={disconnect.isPending}
               onClick={() =>
                 disconnect.mutate(provider, {
-                  onSuccess: () => toast.success(`${item.label} disconnected and authorization revoked`),
+                  onSuccess: () => toast.success(demoAccount ? `${item.label} demo connection removed` : `${item.label} disconnected and authorization revoked`),
                   onError: (e) => toast.error(e.message),
                 })
               }
@@ -87,6 +96,19 @@ function IntegrationRow({ item }: { item: Integration }) {
         ) : item.configured ? (
           <Button size="sm" asChild>
             <a href={connectUrl(provider)}>{needsReconnect ? 'Reconnect' : 'Connect'}</a>
+          </Button>
+        ) : item.mode === 'demo' ? (
+          <Button
+            size="sm"
+            disabled={demoConnect.isPending}
+            onClick={() =>
+              demoConnect.mutate(provider, {
+                onSuccess: () => toast.success(`${item.label} connected (demo)`),
+                onError: (e) => toast.error(e.message),
+              })
+            }
+          >
+            Connect (demo)
           </Button>
         ) : null}
       </div>

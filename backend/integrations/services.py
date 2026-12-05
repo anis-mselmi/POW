@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import slugify
 
 from accounts.models import User
 from core import crypto
@@ -110,9 +111,49 @@ def _refreshed(account: ConnectedAccount, token: OAuthToken) -> str | None:
     return fresh.access_token
 
 
+def is_demo(account: ConnectedAccount) -> bool:
+    return bool(account.metadata.get("demo"))
+
+
+def demo_mode_for(provider: OAuthProvider) -> bool:
+    """Demo connections stand in for OAuth only where demo login is on and the real provider is not configured."""
+    return bool(settings.DEMO_LOGIN) and not is_available(provider)
+
+
+def connect_demo(user: User, provider: OAuthProvider) -> ConnectedAccount:
+    """Link a labelled demo account: no token, no call to the provider, and it never verifies authorship."""
+    if not demo_mode_for(provider):
+        raise not_found("Demo connections are not available here")
+    handle = slugify(user.name) or f"engineer-{user.pk}"
+    account, _ = ConnectedAccount.objects.update_or_create(
+        user=user,
+        provider=provider.id,
+        defaults={
+            "provider_user_id": f"demo-{user.pk}",
+            "username": f"{handle}-demo",
+            "display_name": f"{user.name} (demo)",
+            "profile_url": "",
+            "scopes": "",
+            "status": ConnectedAccount.Status.CONNECTED,
+            "metadata": {"demo": True},
+            "connected_at": timezone.now(),
+            "last_synced_at": timezone.now(),
+        },
+    )
+    OAuthToken.objects.filter(account=account).delete()
+    audit(
+        "integration.demo_connected",
+        actor=user,
+        subject_type="connected_account",
+        subject_id=account.pk,
+        details={"provider": provider.id},
+    )
+    return account
+
+
 def access_token_for(account: ConnectedAccount) -> str | None:
     """A usable access token, refreshed when possible; marks the account expired or revoked otherwise."""
-    if account.status != ConnectedAccount.Status.CONNECTED:
+    if account.status != ConnectedAccount.Status.CONNECTED or is_demo(account):
         return None
     token = OAuthToken.objects.filter(account=account).first()
     access = _usable_access(account, token)
@@ -265,6 +306,10 @@ def sync(user: User, provider: OAuthProvider) -> ConnectedAccount:
     account = ConnectedAccount.objects.filter(user=user, provider=provider.id).first()
     if account is None:
         raise not_found(f"{provider.label} is not connected")
+    if is_demo(account):
+        account.last_synced_at = timezone.now()
+        account.save(update_fields=["last_synced_at"])
+        return account
     token = access_token_for(account)
     if token is None:
         raise bad_request("Authorization expired or revoked — reconnect the account", "authorization_expired")
