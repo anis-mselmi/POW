@@ -1,0 +1,37 @@
+name: pow
+
+# Public demo link from this PC through a Cloudflare quick tunnel (https://<random>.trycloudflare.com).
+# Online only while this PC and Docker run. Hardened demo settings: DEBUG off, HTTPS-only cookies, real secret key.
+# Start: docker compose -f docker-compose.yml -f docker-compose.tunnel.yml --env-file <secrets>/tunnel.env up -d
+# Link:  docker logs pow-tunnel-1 2>&1 | grep trycloudflare.com
+
+x-tunnel-env: &tunnel-env
+  DJANGO_SETTINGS_MODULE: pow.settings.demo
+  DEBUG: "false"
+  SECRET_KEY: ${TUNNEL_SECRET_KEY:?set in the tunnel env file}
+  ALLOWED_HOSTS: .trycloudflare.com,localhost,127.0.0.1,backend
+  CSRF_TRUSTED_ORIGINS: https://*.trycloudflare.com,http://localhost:8080
+  APP_ORIGIN: ${TUNNEL_APP_ORIGIN:-http://localhost:8080}
+  TRUSTED_PROXY_COUNT: "2"
+
+services:
+  backend:
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo && gunicorn pow.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
+    environment: *tunnel-env
+    ports: !reset []
+
+  worker:
+    environment: *tunnel-env
+
+  postgres:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    command: tunnel --no-autoupdate --url http://web:80
+    restart: unless-stopped
+    depends_on:
+      - web
