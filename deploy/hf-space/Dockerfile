@@ -22,7 +22,7 @@ ENV PYTHONUNBUFFERED=1 \
     OMP_NUM_THREADS=1
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends postgresql nginx \
+    && apt-get install -y --no-install-recommends postgresql nginx libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /bin/
 
