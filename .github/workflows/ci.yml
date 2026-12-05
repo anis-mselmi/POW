@@ -79,13 +79,13 @@ jobs:
       - run: npm run build
 
   no-external-ai:
-    name: No external AI APIs in v2 code
+    name: No external AI APIs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fail if the backend or the web app references an external AI SDK or API
+      - name: Fail if any code references an external AI SDK or API
         run: |
-          if grep -rniE "gemini|generativeai|generativelanguage|openai|anthropic" backend web/src web/e2e web/package.json --exclude-dir=.venv; then
+          if grep -rniE "gemini|generativeai|generativelanguage|openai|anthropic" . --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=docs --exclude=ci.yml --exclude=*.md; then
             echo "External AI reference found in v2 code"
             exit 1
           fi

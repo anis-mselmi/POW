@@ -1,39 +1,38 @@
-# Security notes
+# Security (v2)
 
-Scope: hackathon prototype. The controls below are implemented and tested, but the system has **not** been audited and is not production-ready.
+What the Django + React app does today. Each control has tests; none has had an external audit.
 
-## Implemented
+## Accounts and sessions
+- Passwords: Argon2, Django validators (minimum 10 characters, common and numeric passwords refused).
+- Session cookie: HttpOnly, SameSite=Lax, 72 h. In production also Secure and named `__Host-pow_session` (host-only, path `/`).
+- CSRF: Django double-submit. The SPA reads the `csrftoken` cookie and sends `X-CSRFToken`; every state-changing request without it gets 403.
+- Password reset: `POST /api/auth/password-reset` gives the same answer for any address (no account enumeration). The link is valid for one hour, works once, and ends other sessions.
+- Email verification: a signed three-day link, invalid once the email changes. A company owner must verify before submitting the company for verification.
+- Demo quick login exists only with `DEMO_LOGIN`; production forces it off.
 
-| Area | Control |
-| --- | --- |
-| Secrets | API keys and OAuth client secrets only in `server/.env` (gitignored). Nothing secret is bundled into the frontend; the only frontend env var is `VITE_APP_MODE`. |
-| Passwords | scrypt (N=16384, r=8, p=1, 16-byte salt), timing-safe comparison. Minimum 10 characters. |
-| Sessions | 32-byte random token in an `httpOnly`, `SameSite=Lax` cookie (`Secure` when `APP_ORIGIN` is https). Only the SHA-256 hash is stored server-side. Server-side expiry and logout. |
-| CSRF | Non-GET requests must carry `x-pow-csrf: 1` (forces a CORS preflight cross-site), and are rejected if `Origin` is not `APP_ORIGIN`, an `ALLOWED_ORIGINS` entry, or this Vercel deployment's own URL. |
-| Authorization | Every sensitive route checks the session and role **on the server**. The demo role switcher is UI only and grants nothing. Admin role only from `ADMIN_EMAILS`. |
-| OAuth | Hashed, single-use, user-bound, 10-minute `state`; PKCE (S256) for GitHub; exact redirect URIs from `APP_ORIGIN`. |
-| Token storage | AES-256-GCM with `TOKEN_ENCRYPTION_KEY`, per-token random IV and auth tag. Undecryptable tokens mark the connection expired. Tokens are never returned to the browser. |
-| Revocation | Provider 401s and failed refreshes mark connections `revoked`/`expired`; disconnect calls the provider's revoke endpoint where one exists. |
-| SSRF | User-supplied URLs are parsed with strict regexes; the server only calls fixed provider API origins built from the parsed parts. Company websites are DNS-resolved, never fetched. |
-| Input validation | zod on every body and parameter; request body limit 512 KB; upload limit 10 MB; strings length-capped. |
-| Uploads | Type sniffed from content (PDF/PNG/JPEG only), random storage keys, path-traversal guard, mode 0600, sanitised file names, attachment download with `nosniff` and a sandboxing CSP, access restricted to owner and admins, every view audited. |
-| Rate limiting | Global 300/min; auth 10/min; matching 30/min; explain 15/min; evidence 20/min; uploads 10/min; reports 10/10 min. |
-| Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`. |
-| Logging | Fastify logger redacts `authorization`, `cookie` and `set-cookie`. Audit-log details are scrubbed of keys matching token/secret/password/cookie. |
-| External content | Rendered as text by React (no `dangerouslySetInnerHTML`). External links use `rel="noreferrer noopener"`. |
-| Demo/live separation | Live identities are never stored in localStorage and never merged with demo accounts. |
+## Abuse limits
+- Rate limits on a shared Redis cache (fixed windows, 429 with `Retry-After`): login 10/min per IP and 20/h per address; register 10/h per IP; password reset 5/h per IP and 3/h per address; AI endpoints 60/min per user; public certificate verify 60/min per IP; uploads 30/h; reports 20/h; appeals 10/h.
+- Client IP is `REMOTE_ADDR` unless `TRUSTED_PROXY_COUNT` is set for the proxies in front of Django.
+- Uploads: a declared body above `MAX_UPLOAD_MB` + 1 MB is refused before it is read; streamed uploads stop at `MAX_UPLOAD_MB`; one file per request; files are checked by content signature (PDF, PNG, JPEG), hashed, and stored privately behind short-lived signed links.
 
-## Required configuration for anything beyond local use
+## Secrets at rest
+- OAuth tokens (GitHub, Figma, LinkedIn) are AES-256-GCM encrypted with versioned keys (`TOKEN_ENCRYPTION_KEYS`) and bound to their account. `manage.py rotate_token_key` re-encrypts them so an old key can be removed. Tokens are never returned by the API.
+- OAuth connect state is single-use, stored as a SHA-256 hash, bound to the user, and expires after 10 minutes; GitHub uses PKCE.
+- Audit logs scrub keys that look like tokens, secrets, passwords or cookies.
 
-- Set `TOKEN_ENCRYPTION_KEY`. Without it, development uses an ephemeral key and stored OAuth tokens become unreadable on restart. Production refuses to start without it.
-- Serve over HTTPS (secure cookies) and set `APP_ORIGIN` accordingly.
-- Use managed Postgres with backups via `DATABASE_URL`, and move uploads to private object storage.
-- Rotate the Gemini key that was shared during development.
+## Headers
+- API: `Content-Security-Policy: default-src 'none'`, `Permissions-Policy`, nosniff, `X-Frame-Options: DENY`; HSTS and HTTPS redirect in production.
+- SPA (`vercel.json`, and `web/nginx.conf` for Docker): `script-src 'self'` with no inline scripts, `connect-src 'self'`, `frame-ancestors 'none'`, HSTS, COOP.
+
+## Database
+- Every public table has row level security (a `post_migrate` hook enables it), so Supabase's API roles read nothing.
+- `pow_ml_reader` (pow-ml training) has SELECT, through a policy, on exactly eight tables and no write rights.
+
+## AI
+- No external AI APIs; CI fails on any reference to one.
+- Every score is labelled AI or Rules. A human makes every decision. Synthetic-trained models are refused in production (`AI_ALLOW_SYNTHETIC_MODELS` is forced off).
 
 ## Known gaps
-
-- No email verification, password reset, MFA or account lockout (only rate limiting).
-- No malware scanning of uploaded documents.
-- No key-rotation tooling for `TOKEN_ENCRYPTION_KEY`.
-- Rate limits are in-memory per process.
-- The browser-side demo store is not a security boundary, and certificates are not signed.
+- No external penetration test; no WAF beyond the host's.
+- Email delivery depends on the SMTP provider configured at deploy.
+- Admin accounts come from `ADMIN_EMAILS`; there is no second factor yet.
