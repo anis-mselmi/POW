@@ -1,0 +1,63 @@
+name: pow
+
+# POW demo on an Oracle Always Free AMD micro VM (1 OCPU, 1 GB RAM): demo data, AI on rules.
+# The app image is built by GitHub Actions (ghcr.io/anis-mselmi/pow-app); this VM only pulls and runs it.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: pow_demo
+    command: postgres -c shared_buffers=64MB -c max_connections=30 -c work_mem=2MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pow -d pow_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    image: ghcr.io/anis-mselmi/pow-app:latest
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: pow.settings.demo
+      SECRET_KEY: ${SECRET_KEY:?set in .env}
+      DATABASE_URL: postgres://pow:${POSTGRES_PASSWORD}@postgres:5432/pow_demo
+      ALLOWED_HOSTS: ${POW_HOST:?set in .env},localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: https://${POW_HOST}
+      APP_ORIGIN: https://${POW_HOST}
+      SEED_DEMO: "true"
+      CACHE_BACKEND: locmem
+      CELERY_TASK_ALWAYS_EAGER: "true"
+      TRUSTED_PROXY_COUNT: "2"
+      AI_BACKEND: rules
+      AI_ALLOW_SYNTHETIC_MODELS: "false"
+      WEB_CONCURRENCY: "1"
+      ADMIN_EMAILS: ""
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      POW_HOST: ${POW_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
