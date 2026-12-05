@@ -14,9 +14,9 @@ SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_NAME = "__Host-pow_session"
 CSRF_COOKIE_SECURE = True
 CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("REDIS_URL"),
-        "KEY_PREFIX": "pow",
-    }
+    "default": (
+        {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "pow-default"}
+        if env("CACHE_BACKEND") == "locmem" and env.bool("SINGLE_INSTANCE", default=False)
+        else {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": env("REDIS_URL"), "KEY_PREFIX": "pow"}
+    )
 }

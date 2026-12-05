@@ -1,0 +1,16 @@
+**/node_modules
+.git
+**/.venv
+**/.env
+**/.env.local
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+backend/private_media
+backend/staticfiles
+web/dist
+web/test-results
+web/playwright-report
+docs
+*.jpg
